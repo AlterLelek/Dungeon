@@ -5485,6 +5485,13 @@ function shopSceneDetails(kind,t){
     P('chest',R(210,96,54,18,'#6b4426',' stroke="#241a14" stroke-width="2"')+R(232,102,8,6,'#fbbf24'))
   ];
 }
+function shopSceneIconSrcs(icons){
+  const fallback=(SHOP_SCENE_FALLBACK_ICONS[icons.kind]||[]).map(x=>'../../assets/items/'+x);
+  return [...new Set((icons.list||[]).filter(x=>/^\.\.\/\.\.\/assets\/items\/.*\.svg$/i.test(x||'')).concat(fallback))].slice(0,6);
+}
+function shopGoodsSvg(srcs){
+  return srcs.map((src,i)=>'<image data-goods="1" data-src="'+esc(src)+'" href="'+esc(src)+'" x="'+(28+i*48)+'" y="78" width="30" height="30" preserveAspectRatio="xMidYMid meet"/>').join('');
+}
 function shopSceneSvg(kind,now,name,icons){
   const theme=SHOP_SCENE_COLORS[kind]||SHOP_SCENE_COLORS.market;
   const t=now/620;
@@ -5499,17 +5506,30 @@ function shopSceneSvg(kind,now,name,icons){
     P('lamp',C(600,28,12,theme[2],' opacity="0.35"')+C(600,28,5,'#fff3c4')+L(600,0,600,16,'#8a8f98',2))
   ];
   const details=shopSceneDetails(kind,t);
-  const fallback=(SHOP_SCENE_FALLBACK_ICONS[kind]||[]).map(x=>'../../assets/items/'+x);
-  const srcs=[...new Set((icons||[]).filter(x=>/^\.\.\/\.\.\/assets\/items\/.*\.svg$/i.test(x||'')).concat(fallback))].slice(0,6);
-  const goods=srcs.map((src,i)=>'<image data-goods="1" data-src="'+esc(src)+'" href="'+esc(src)+'" x="'+(28+i*48)+'" y="78" width="30" height="30" preserveAspectRatio="xMidYMid meet"/>').join('');
+  const srcs=shopSceneIconSrcs({kind,list:icons});
   return '<rect width="640" height="150" fill="'+theme[0]+'"/>'+common.join('')+details.join('')+
-    '<g id="shopGoods">'+goods+'</g>'+
+    '<g id="shopGoods">'+shopGoodsSvg(srcs)+'</g>'+
     '<text x="12" y="14" fill="#ffe9b0" font-size="13" font-family="monospace" font-weight="700">'+esc(name||'')+'</text>'+
     '<text x="12" y="30" fill="#a8b4d8" font-size="10" font-family="monospace">Продавец за прилавком</text>';
 }
+// Сцена меняется на месте: при покупке/продаже/квесте/воскрешении сохраняются
+// и контейнер #shopArt, и все его <g data-part>, и узел продавца. Пересобираем
+// SVG только при смене типа лавки или названия; витрину обновляем только когда
+// реально изменился набор видимых SVG-иконок.
 function drawShopInterior(kind,now,name,icons){
   const art=document.getElementById('shopArt'); if(!art) return;
-  art.innerHTML=shopSceneSvg(kind,now,name,icons);
+  const sceneKey=kind+'|'+String(name||'');
+  const srcs=shopSceneIconSrcs({kind,list:icons});
+  const goodsKey=srcs.join('|');
+  if(art.dataset.sceneKey!==sceneKey){
+    art.innerHTML=shopSceneSvg(kind,now,name,icons);
+    art.dataset.sceneKey=sceneKey;
+    art.dataset.goodsKey=goodsKey;
+  }else if(art.dataset.goodsKey!==goodsKey){
+    const goods=art.querySelector('#shopGoods');
+    if(goods) goods.innerHTML=shopGoodsSvg(srcs);
+    art.dataset.goodsKey=goodsKey;
+  }
   // Продавец — постоянный DOM-слой поверх SVG; перерисовываем только типаж и жест.
   const seller=$('shopSeller');
   if(seller){ seller.dataset.kind=kind; seller.setAttribute('class','gesture-'+npcGestureFor(kind)); }
@@ -8811,6 +8831,7 @@ window.__mm6Debug={
       x:+el.getAttribute('x'),y:+el.getAttribute('y')})):[];
     return {tag:art?art.tagName.toLowerCase():null,viewBox:art?art.getAttribute('viewBox'):null,
       parts:art?[...art.querySelectorAll('[data-part]')].map(el=>el.getAttribute('data-part')):[],
+      sceneKey:art&&art.dataset.sceneKey||null,goodsKey:art&&art.dataset.goodsKey||null,
       goods,listIcons:visibleShopIconSrcs(),kind:seller&&seller.dataset.kind||null,
       gesture:seller&&seller.getAttribute('class')||null,
       bodyChildren:$('shopBody')?[...$('shopBody').children].map(el=>el.id):[],
