@@ -119,10 +119,12 @@ body:has(#party.in-battle) #btnLog{right:8px}
 #enemyHud .ecard.dead{opacity:.36;filter:grayscale(.9)}
 #enemyHud .ecard.target{border-color:#fde68a;box-shadow:0 0 8px rgba(253,230,138,.35)}
 body:has(#party.in-battle) .rightDock{right:6px;bottom:58px}
-/* В бою на ПК D-pad не нужен: остаются кнопки поворота и боевые действия. */
+/* D-pad — только для телефона: на ПК остаются кнопки поворота и действий. */
 @media (hover:hover) and (pointer:fine){
-  body:has(#party.in-battle) .dpad{display:none}
+  .dpad{display:none}
 }
+/* Контекстные кнопки: боевые — только в бою, лавка и задания — только на карте. */
+#controls button[data-context]:not(.context-on){display:none}
 @media (max-width:700px){
   #enemyHud{grid-template-columns:repeat(3,78px)}
   #enemyHud .ecard,#party.in-battle .pcard{width:78px;flex-basis:78px}
@@ -578,13 +580,12 @@ body:has(#party.in-battle) #controls .leftDock{top:auto;bottom:120px}
       </div>
     </div>
     <div class="rightDock">
-      <button id="btnAttack" aria-label="Атака" title="Атака [Пробел]">⚔</button>
-      <button id="btnSpell" aria-label="Заклинание" title="Заклинание [F]">✨</button>
-      <button id="btnFlee" aria-label="Бегство" title="Бегство [R]">🏃</button>
+      <button id="btnAttack" data-context="battle" aria-label="Атака" title="Атака [Пробел]">⚔</button>
+      <button id="btnSpell" data-context="battle" aria-label="Заклинание" title="Заклинание [F]">✨</button>
+      <button id="btnFlee" data-context="battle" aria-label="Бегство" title="Бегство [R]">🏃</button>
       <button id="btnInv" aria-label="Инвентарь" title="Инвентарь [I]">🎒</button>
-      <button id="btnShop" aria-label="Магазин" title="Магазин [B]">🛒</button>
-      <button id="btnQuests" aria-label="Задания" title="Журнал заданий [J]">🏛</button>
-      <button id="btnInteract" aria-label="Взаимодействие" title="Взаимодействие [Enter]">↵</button>
+      <button id="btnShop" data-context="map" aria-label="Магазин" title="Магазин [B]">🛒</button>
+      <button id="btnQuests" data-context="map" aria-label="Задания" title="Журнал заданий [J]">🏛</button>
       <button id="btnSettings" aria-label="Настройки" title="Настройки [P]">⚙</button>
     </div>
     <button id="btnLog" aria-label="Журнал [L]" title="Открыть журнал сообщений [L]">📜 Журнал [L]</button>
@@ -3224,6 +3225,28 @@ function openBuilding(cell){
   if(!kinds.length) return interactBuilding(cell);
   return openShop(kinds[0],buildingTitleOf(cell),cell);
 }
+// Клик по зданию заменяет отдельную кнопку входа: ищем фасад среди видимых клеток.
+// Геометрия повторяет drawMap: рядом — с шагом 96, вторым рядом — 60 и масштабом .62.
+function visibleBuildingAt(px,py){
+  const m=currentMap(), p=game&&game.player; if(!m||!p) return null;
+  const f=DIRS[p.dir], r=DIRS[(p.dir+1)%4];
+  let best=null,bestDist=Infinity;
+  for(let d=2;d>=1;d--){
+    for(let side=-2;side<=2;side++){
+      const x=Math.round(p.px)+f[0]*d+r[0]*side, y=Math.round(p.py)+f[1]*d+r[1]*side;
+      if(x<0||y<0||x>=m.size||y>=m.size) continue;
+      const cell=m.cells[y][x];
+      if(!cell||(cell.t!=='shop'&&cell.t!=='house')||!m.seen.has(ckey(x,y))) continue;
+      const sc=d===1?1:.62, sx=W/2+side*(d===1?96:60), sy=d===1?272:210;
+      const halfW=54*sc, top=sy-70*sc, bottom=sy+36*sc;
+      if(px>=sx-halfW&&px<=sx+halfW&&py>=top&&py<=bottom){
+        const dist=Math.abs(px-sx)+Math.abs(py-sy);
+        if(dist<bestDist){ best=cell; bestDist=dist; }
+      }
+    }
+  }
+  return best;
+}
 function battleGroup(seed){
   const m=currentMap();
   const list=m.monsters.filter(e=>e.alive&&Math.max(Math.abs(e.x-game.player.x),Math.abs(e.y-game.player.y))<=2);
@@ -3615,7 +3638,8 @@ function updateControls(){
   setActionButton('btnFlee',!!fleeReason,fleeReason||FLEE_TITLE);
   setActionButton('btnShop',inBattle,'Лавка закрыта во время боя');
   setActionButton('btnQuests',inBattle,'Журнал заданий закрыт во время боя');
-  setActionButton('btnInteract',!canInteractHere(),'Рядом не с чем взаимодействовать');
+  ['btnAttack','btnSpell','btnFlee'].forEach(id=>$(id).classList.toggle('context-on',inBattle));
+  ['btnShop','btnQuests'].forEach(id=>$(id).classList.toggle('context-on',!inBattle));
   $('party').style.display=(settings.showHints===false&&!inBattle)?'none':'';
 }
 
@@ -7645,7 +7669,6 @@ $('btnSpell').onclick=openSpellMenu;
 $('btnFlee').onclick=fleeBattle;
 $('btnInv').onclick=()=>toggleInventory(!(game&&game.invOpen));
 $('btnShop').onclick=()=>toggleShop(!(game&&game.shopOpen));
-$('btnInteract').onclick=tryInteract;
 $('heroName').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); startGame(); } });
 function pointerCanvasPos(e){
   const rect=cv.getBoundingClientRect();
@@ -7675,6 +7698,8 @@ cv.addEventListener('pointerdown',e=>{
     if(minimapOpenAt(p.x,p.y)){ toggleBigMap(true); return; } // ссылка под миникартой открывает весь мир
     const mini=minimapCellAt(p.x,p.y);
     if(mini){ showCellInfo(mini.x,mini.y,'Миникарта'); return; } // клик по миникарте не двигает героя
+    const building=visibleBuildingAt(p.x,p.y);
+    if(building){ openBuilding(building); return; } // вход по клику по самому зданию
     showMapHintAt(p.x,p.y);
   }
   const b=game&&game.battle; if(!b||b.end) return;
@@ -8476,7 +8501,7 @@ function controlsReport(){
       border:st.borderTopColor,fontSize:parseFloat(st.fontSize)||0};
   };
   const ids=['turnLeft','turnRight','btnAttack','btnSpell','btnFlee','btnInv','btnShop',
-    'btnQuests','btnInteract','btnSettings','btnLog'];
+    'btnQuests','btnSettings','btnLog'];
   const buttons=Object.fromEntries(ids.map(id=>[id,info($(id))]));
   document.querySelectorAll('[data-move]').forEach(b=>{ buttons['move-'+b.dataset.move]=info(b); });
   return {
@@ -8511,6 +8536,7 @@ window.__mm6Debug={
   castSpell:(id,target)=>castSpell(id,target),
   heroAttack:()=>heroAttack(),
   tryMove:(dx,dy)=>tryMove(dx,dy),
+  canInteract:()=>canInteractHere(),
   fleeBattle:()=>fleeBattle(),
   closeBattle:()=>closeBattleKeep(),
   toggleShop:(open,type)=>toggleShop(open,type),

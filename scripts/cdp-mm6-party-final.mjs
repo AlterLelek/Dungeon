@@ -203,14 +203,15 @@ runCdp('PARTY FINAL PART 8', async api => {
 
   // Часть 7: крупные полупрозрачные кнопки, скрытие на ПК и постоянная видимость на тач-экране.
   const controls = await api.ev('window.__mm6Debug.controlsReport()');
-  api.check('Часть 7 — крупные кнопки видны на ПК, полупрозрачны и не пересекают HUD',
-    controls.visible && controls.setting && !controls.hiddenClass &&
-    controls.buttons['move-up'].rect.w >= 48 && controls.buttons.btnAttack.rect.h >= 44 &&
-    controls.buttons['move-up'].alpha >= 0.2 && controls.buttons['move-up'].alpha <= 0.7 &&
+  api.check('Часть 7 — крупные кнопки видны на ПК, D-pad и боевые кнопки скрыты',
+    controls.visible && controls.setting && !controls.hiddenClass && !controls.dpad &&
+    controls.buttons.turnLeft.rect.w >= 48 && controls.buttons.turnLeft.rect.h >= 44 &&
+    controls.buttons.turnLeft.alpha >= 0.2 && controls.buttons.turnLeft.alpha <= 0.7 &&
+    !controls.buttons.btnAttack.visible && controls.buttons.btnShop.visible &&
     controls.overlaps.length === 0,
-    JSON.stringify({ visible: controls.visible, setting: controls.setting,
-      up: controls.buttons['move-up'], attack: controls.buttons.btnAttack,
-      overlaps: controls.overlaps }));
+    JSON.stringify({ visible: controls.visible, setting: controls.setting, dpad: controls.dpad,
+      turn: controls.buttons.turnLeft, attackVisible: controls.buttons.btnAttack.visible,
+      shopVisible: controls.buttons.btnShop.visible, overlaps: controls.overlaps }));
   const beforeTurn = await api.ev(`(()=>{const p=window.__mm6State().player;return {dir:p.dir};})()`);
   await press(api, '#turnLeft');
   const afterTurn = await api.ev(`(()=>{const p=window.__mm6State().player;return {dir:p.dir};})()`);

@@ -20,16 +20,17 @@ runCdp('TOUCH CONTROLS PART 7', async api => {
 
   const portrait = await api.ev('window.__mm6Debug.controlsReport()');
   const ids = ['move-up','move-down','move-left','move-right','turnLeft','turnRight',
-    'btnAttack','btnSpell','btnInv','btnShop','btnLog','btnSettings'];
+    'btnInv','btnShop','btnQuests','btnLog','btnSettings'];
   api.check('скрытые на ПК кнопки остаются крупными и видимыми на тач-экране',
     portrait.touch && !portrait.setting && portrait.hiddenClass && portrait.visible &&
     ids.every(id => portrait.buttons[id] && portrait.buttons[id].visible) &&
-    ['move-up','turnLeft','btnAttack','btnInv'].every(id =>
+    !['btnAttack','btnSpell','btnFlee'].some(id => portrait.buttons[id]?.visible) &&
+    ['move-up','turnLeft','btnShop','btnInv'].every(id =>
       portrait.buttons[id].rect.w >= 44 && portrait.buttons[id].rect.h >= 44) &&
-    ['move-up','btnAttack','btnInv'].every(id =>
+    ['move-up','turnLeft','btnInv'].every(id =>
       portrait.buttons[id].alpha >= 0.2 && portrait.buttons[id].alpha <= 0.7),
     JSON.stringify({ touch: portrait.touch, visible: portrait.visible, setting: portrait.setting,
-      up: portrait.buttons['move-up'], attack: portrait.buttons.btnAttack,
+      up: portrait.buttons['move-up'], turn: portrait.buttons.turnLeft,
       inv: portrait.buttons.btnInv }));
   api.check('на тач-экране кнопки не перекрывают HUD',
     portrait.overlaps.length === 0, JSON.stringify(portrait.overlaps));
@@ -69,9 +70,13 @@ runCdp('TOUCH CONTROLS PART 7', async api => {
   await api.waitFor(`(()=>{const b=window.__mm6State()&&window.__mm6State().battle;
     return !!b&&b.turn==='hero'&&!b.busy;})()`, 8000);
   const battle = await api.ev('window.__mm6Debug.controlsReport()');
-  api.check('в бою на тач-экране кнопки тоже видны и не наезжают на HUD',
-    battle.visible && battle.touch && battle.overlaps.length === 0,
-    JSON.stringify({ visible: battle.visible, overlaps: battle.overlaps }));
+  api.check('в бою на тач-экране боевые кнопки видны, лавка скрыта и нет наложений',
+    battle.visible && battle.touch && battle.overlaps.length === 0 &&
+    ['btnAttack','btnSpell','btnFlee','move-up'].every(id => battle.buttons[id]?.visible) &&
+    !['btnShop','btnQuests'].some(id => battle.buttons[id]?.visible),
+    JSON.stringify({ visible: battle.visible, overlaps: battle.overlaps,
+      battleShown: ['btnAttack','btnSpell','btnFlee'].filter(id => battle.buttons[id]?.visible),
+      mapShown: ['btnShop','btnQuests'].filter(id => battle.buttons[id]?.visible) }));
 
   const enemy = await api.ev(`(()=>{const q=window.__mm6Debug.battleEnemyCanvasPoint(0),
     r=document.getElementById('cv').getBoundingClientRect();
