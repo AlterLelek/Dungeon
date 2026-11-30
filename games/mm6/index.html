@@ -270,33 +270,34 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .containerTab.locked{opacity:.5;cursor:not-allowed}
 .containerTab:hover,.containerTab:focus-visible{border-color:#fbbf24;outline:none}
 .containerTab.locked:hover,.containerTab.locked:focus-visible{border-color:rgba(255,255,255,.14)}
-.invCell .moveBtn{position:absolute;right:1px;top:1px;width:15px;height:15px;padding:0;border:1px solid rgba(251,191,36,.4);
-  border-radius:4px;background:rgba(10,14,26,.85);color:#ffe9b0;font-size:10px;line-height:13px;cursor:pointer;z-index:2}
+.invCell .moveBtn{position:absolute;right:1px;top:1px;width:20px;height:20px;padding:0;border:1px solid rgba(251,191,36,.4);
+  border-radius:4px;background:rgba(10,14,26,.85);color:#ffe9b0;font-size:14px;line-height:18px;cursor:pointer;z-index:2}
 #bigMapCanvas{display:block;width:min(100%,66vh);height:auto;border:1px solid rgba(251,191,36,.35);
   border-radius:9px;background:#05070f;image-rendering:pixelated;cursor:crosshair}
 .bigMapInfo{margin-top:7px;padding:6px 8px;border:1px solid rgba(255,255,255,.12);border-radius:8px;
   background:rgba(255,255,255,.035);color:#c8d2f0;font-size:11px;line-height:1.4;min-height:30px}
 .bigMapInfo b{color:#ffe9b0}
-/* Фиксированная сетка 9×16 (жёсткий максимум 144 клеток, без скролла). */
-.invGrid{display:grid;grid-template-columns:repeat(9,minmax(0,42px));grid-template-rows:repeat(16,38px);gap:2px;justify-content:start;align-content:start;
-  overflow:hidden;padding:5px;border:1px solid rgba(255,255,255,.1);border-radius:10px;
+/* Фиксированная сетка 5×5 (жёсткий максимум 25 клеток, без скролла).
+   Иконки в два раза крупнее прежних 32 px. */
+.invGrid{display:grid;grid-template-columns:repeat(5,minmax(0,70px));grid-template-rows:repeat(5,70px);gap:3px;justify-content:start;align-content:start;
+  overflow:hidden;padding:6px;border:1px solid rgba(255,255,255,.1);border-radius:10px;
   background:rgba(0,0,0,.2);min-height:0}
 .invCell{position:relative;width:100%;height:100%;padding:2px;margin:0;border:1px solid rgba(255,255,255,.13);border-radius:6px;
   background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(0,0,0,.38));display:flex;align-items:center;justify-content:center;overflow:hidden;
   cursor:pointer;color:#c8d2f0}
 .invCell.empty{cursor:default;opacity:.35;background:rgba(0,0,0,.18)}
 .invCell.emptyNote{opacity:.7;color:#9fb0d8;font-size:8px;line-height:1.1;text-align:center;padding:2px;overflow:hidden}
-.itemStack{position:relative;display:block;width:32px;height:32px;flex:0 0 32px}
+.itemStack{position:relative;display:block;width:64px;height:64px;flex:0 0 64px}
 .itemStack img{position:absolute;inset:0;width:100%;height:100%;margin:0}
 .invCell:hover,.invCell:focus-visible{border-color:#fbbf24;box-shadow:0 0 10px rgba(251,191,36,.3);outline:none}
 .invCell.craftable{border-color:rgba(125,255,178,.45)}
 .invCell.blocked{border-color:rgba(248,113,113,.35)}
-.invCell img{display:block;flex:0 1 auto;width:32px;height:32px;max-width:32px;max-height:32px;object-fit:contain;image-rendering:pixelated;pointer-events:none}
-.itemStack img{width:32px;height:32px;max-width:32px;max-height:32px}
-.invCell .ph{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:5px;
-  background:rgba(12,18,30,.55);border:1px solid rgba(200,220,255,.25);color:#c8d2f0;font-size:15px;font-weight:800}
-.invCell .cnt{position:absolute;right:2px;bottom:0;font-size:9px;font-weight:800;color:#fff3c4;text-shadow:0 0 3px #000,0 0 3px #000}
-.invCell .spellRune{display:flex;align-items:center;justify-content:center;width:36px;height:36px;color:#e9d5ff;font-size:22px;font-weight:800}
+.invCell img{display:block;flex:0 1 auto;width:64px;height:64px;max-width:64px;max-height:64px;object-fit:contain;image-rendering:pixelated;pointer-events:none}
+.itemStack img{width:64px;height:64px;max-width:64px;max-height:64px}
+.invCell .ph{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:8px;
+  background:rgba(12,18,30,.55);border:1px solid rgba(200,220,255,.25);color:#c8d2f0;font-size:30px;font-weight:800}
+.invCell .cnt{position:absolute;right:3px;bottom:0;font-size:15px;font-weight:800;color:#fff3c4;text-shadow:0 0 3px #000,0 0 3px #000}
+.invCell .spellRune{display:flex;align-items:center;justify-content:center;width:64px;height:64px;color:#e9d5ff;font-size:44px;font-weight:800}
 .invDetail{padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);font-size:10px;line-height:1.4;color:#a8afc8;min-height:46px;max-height:46px;overflow-y:auto;overflow-wrap:anywhere}
 .invDetail b{color:#ffe9b0;display:block;font-size:11px;margin-bottom:1px}
 .invNote{padding:10px;border-radius:9px;border:1px dashed rgba(255,255,255,.12);color:#8b94b2;font-size:11px;line-height:1.45;text-align:center}
@@ -492,7 +493,7 @@ body.map-open #party .pface,body.map-open #worldNpcSprite{display:none}
   .npcDialogue:not(.in-shop){left:8px!important;right:8px!important;width:auto!important}
   #worldNpcSprite{width:92px;height:102px}
 }
-@media (max-width:620px){.invBody,#shopBody{flex-direction:column;align-items:stretch}.mannequin{width:100%;flex:none}.mq-stage{max-width:min(220px,72vw)}.invGrid{grid-template-columns:repeat(9,minmax(0,1fr))}#shopCategories{position:static;flex:none}.box{padding:13px}}
+@media (max-width:620px){.invBody,#shopBody{flex-direction:column;align-items:stretch}.mannequin{width:100%;flex:none}.mq-stage{max-width:min(220px,72vw)}.invGrid{grid-template-columns:repeat(5,minmax(0,1fr))}#shopCategories{position:static;flex:none}.box{padding:13px}}
 /* ===== РАЗМЕР ЭКРАНА: ПК / ГОРИЗОНТАЛЬ / ВЕРТИКАЛЬ ТЕЛЕФОНА ===== */
 @media (min-width:1100px) and (min-height:700px){
   #start .box{width:min(748px,92vw)}
@@ -3441,11 +3442,11 @@ function addItem(o){
   const it=makeItem(o);
   /* Авто-подбор кладёт находку в подходящий контейнер. Если все подходящие
      контейнеры полны, предмет остаётся в общем инвентаре — но только пока
-     есть свободная клетка сетки 9×16; лишнее не добавляется и не теряется. */
+     есть свободная клетка сетки 5×5; лишнее не добавляется и не теряется. */
   const target=pickContainerFor(it);
   if(!target&&looseInventoryCount()>=INVENTORY_GRID.cells){
     lastAddBlocked=true;
-    toast('Инвентарь полон: сетка 9×16 занята.');
+    toast('Инвентарь полон: сетка '+INVENTORY_GRID.cols+'×'+INVENTORY_GRID.rows+' занята.');
     return null;
   }
   it.container=target||null;
@@ -6442,7 +6443,7 @@ function renderInventory(){
   }
   if(cells.length>INVENTORY_GRID.cells){
     const over=document.createElement('div'); over.className='invNote';
-    over.textContent='Сетка 9×16 заполнена: ещё '+(cells.length-INVENTORY_GRID.cells)+' предметов не показаны.';
+    over.textContent='Сетка '+INVENTORY_GRID.cols+'×'+INVENTORY_GRID.rows+' заполнена: ещё '+(cells.length-INVENTORY_GRID.cells)+' предметов не показаны.';
     list.appendChild(over);
   }
   list.appendChild(grid);

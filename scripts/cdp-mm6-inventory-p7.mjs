@@ -25,8 +25,8 @@ runCdp('INVENTORY PART 7', async api => {
     JSON.stringify(hits.filter(h => h.id !== h.hit)));
 
   const grid = await api.ev(`window.__mm6Debug.inventoryGridReport()`);
-  api.check('сетка инвентаря фиксирована 9×16 и не прокручивается',
-    grid.columns === 9 && grid.rows === 16 && grid.cells === 144 &&
+  api.check('сетка инвентаря фиксирована 5×5 и не прокручивается',
+    grid.columns === 5 && grid.rows === 5 && grid.cells === 25 &&
     grid.overflow === 'hidden' && grid.scroll.content <= grid.scroll.height,
     JSON.stringify(grid));
 
@@ -122,7 +122,7 @@ runCdp('INVENTORY PART 7', async api => {
   const finalGrid = await api.ev(`window.__mm6Debug.inventoryGridReport()`);
   const finalDoll = await api.ev(`window.__mm6Debug.paperDollLayoutReport()`);
   api.check('после всех действий сетка и манекен остаются целыми',
-    finalGrid.columns === 9 && finalGrid.rows === 16 && finalGrid.scroll.content <= finalGrid.scroll.height &&
+    finalGrid.columns === 5 && finalGrid.rows === 5 && finalGrid.scroll.content <= finalGrid.scroll.height &&
     finalDoll.overlaps.length === 0,
     JSON.stringify({ grid: finalGrid, overlaps: finalDoll.overlaps }));
 });

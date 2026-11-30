@@ -99,7 +99,7 @@ try {
   await waitFor('!!window.__mm6State() && document.getElementById("unified-launch").classList.contains("ul-hidden")', 8000);
   check('игра запущена реальным кликом', await ev(`!!window.__mm6State()`));
 
-  // 1. Инвентарь: фиксированная сетка 9×16 без прокрутки, стат-блоки +10%.
+  // 1. Инвентарь: фиксированная сетка 5×5 без прокрутки, стат-блоки +10%.
   await ev(`window.__mm6Debug.toggleInventory(true)`);
   await sleep(140);
   const inv = await ev(`(()=>{const g=document.querySelector('.invGrid'),s=getComputedStyle(g);
@@ -110,8 +110,8 @@ try {
       desc:[cell('.mq-desc').minHeight,cell('.mq-desc').maxHeight],
       detail:[cell('.invDetail').minHeight,cell('.invDetail').maxHeight],
       log:cell('#logList').maxHeight};})()`);
-  check('инвентарь: сетка 9×16 без скролла, 144 ячейки',
-    inv.cells === 144 && inv.columns === 9 && inv.overflow === 'hidden' && inv.scrollH === inv.clientH,
+  check('инвентарь: сетка 5×5 без скролла, 25 ячеек',
+    inv.cells === 25 && inv.columns === 5 && inv.overflow === 'hidden' && inv.scrollH === inv.clientH,
     JSON.stringify(inv));
   check('стат-окна и описания увеличены на 10%',
     inv.stats[0] === '141px' && inv.stats[1] === '141px' &&
@@ -134,8 +134,8 @@ try {
     uids.forEach(uid=>{const ix=g.bag.findIndex(x=>x.uid===uid);if(ix>=0)g.bag.splice(ix,1);});
     d.toggleInventory(true);
     return {added:uids.length,items:r.items,note};})()`);
-  check('свыше 144 клеток предметы не добавляются и не прячутся',
-    capacity.added === 144 && capacity.items === 144 && capacity.note === 0,
+  check('свыше 25 клеток предметы не добавляются и не прячутся',
+    capacity.added === 25 && capacity.items === 25 && capacity.note === 0,
     JSON.stringify(capacity));
 
   const chestUid = await ev(`window.__mm6Debug.addCatalogItem('chest_plain')`);
