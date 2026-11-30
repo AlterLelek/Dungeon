@@ -12,7 +12,8 @@ const PARTS = Object.freeze({
   3: ['cdp-mm6-items-icons-part3.mjs', 'cdp-mm6-items-icons.mjs'],
   4: ['cdp-mm6-signs-layout-part4.mjs', 'cdp-mm6-signs-layout.mjs', 'cdp-mm6-buildings-render.mjs',
     'cdp-mm6-shop-scenes.mjs', 'cdp-mm6-shop-inplace.mjs'],
-  5: ['cdp-mm6-npc-dialogue-part5.mjs', 'cdp-mm6-npc-dialogue.mjs'],
+  5: ['cdp-mm6-npc-dialogue-part5.mjs', 'cdp-mm6-npc-dialogue.mjs',
+    'cdp-mm6-npc-frames-part6.mjs'],
   6: ['cdp-mm6-terrain-render-part6.mjs', 'cdp-mm6-terrain-render.mjs'],
   7: ['cdp-mm6-touch-controls-part7.mjs', 'cdp-mm6-touch-controls.mjs'],
   8: ['cdp-mm6-party-final.mjs']
