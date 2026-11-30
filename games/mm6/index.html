@@ -3121,7 +3121,7 @@ function generateMap(i,total,slot,d,pos,cols,rows,worldSeed){
     if(lairCell&&Math.abs(s.x-lairCell.x)+Math.abs(s.y-lairCell.y)<2) continue;
     const band=effectiveBand(s.x,s.y);
     const defs=poolFor(band);
-    const count=band.id==='near'?rngInt(rng,6,8):rngInt(rng,4,8);
+    const count=band.id==='near'?rngInt(rng,5,6):rngInt(rng,3,6);
     let spawned=0;
     for(let n=0;n<count;n++){
       const spot=n===0?s:spotForBand(band.id); if(!spot) break;
@@ -3779,7 +3779,7 @@ function startBattle(list,mapRef,opts){
   clearArmedAction();
   const all=list.filter(e=>e&&e.alive);
   if(!all.length) return null;
-  /* Активных не больше 12: остальные — зрители, они же очередь подкрепления. */
+  /* Активных не больше 9 (на четверть меньше прежних 12): остальные — зрители и подкрепление. */
   const enemies=all.slice(0,ACTIVE_ENEMY_LIMIT);
   const spectators=(opts&&Array.isArray(opts.spectators)?opts.spectators:all.slice(ACTIVE_ENEMY_LIMIT)).filter(e=>e&&e.alive);
   const b={enemies,fromMap:!mapRef,map:mapRef,units:[],order:[],clock:0,turnIndex:-1,
@@ -8179,11 +8179,11 @@ function monsterReport(){
   if(!archerGate) errors.push('Лучники должны быть только у гуманоидов, не у мышей и черепах');
   if(ARCHER_MISS_RANGE[0]<.15||ARCHER_MISS_RANGE[1]>.2) errors.push('Промах стрел вне диапазона 15–20%');
   const budget=battleBudget({levels:[1,2,3],heroes:3,elites:1});
-  if(ACTIVE_ENEMY_LIMIT!==12||budget!==Math.max(16,Math.min(80,6*2+3*6+4)))
+  if(ACTIVE_ENEMY_LIMIT!==9||budget!==Math.max(12,Math.min(60,Math.round(6*1.5+3*4.5+3))))
     errors.push('Неверный бюджет боя или лимит активных врагов');
   const packs=(game?game.world.maps:[]).flatMap(m=>m.packSizes||[]);
-  const badPacks=packs.filter(n=>n<4||n>8);
-  if(badPacks.length) errors.push('Стаи вне диапазона 4–8: '+badPacks.join(','));
+  const badPacks=packs.filter(n=>n<3||n>6);
+  if(badPacks.length) errors.push('Стаи вне диапазона 3–6: '+badPacks.join(','));
   const lairs={};
   Object.values(LAIR_TEMPLATES).forEach(t=>{
     const min=t.enemies.reduce((s,g)=>s+(Array.isArray(g.count)?Math.min(g.count[0],g.count[1]):Math.max(1,Number(g.count)||1)),0);
