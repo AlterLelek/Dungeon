@@ -41,6 +41,7 @@ runCdp('SIGNS LAYOUT PART 4', async api => {
         order:!!type&&!!shop&&type.textContent.trim()+' «'+shop.textContent.trim()+'»'===e.sign_text,
         contrast:text.includes('fill="#100c08"')&&text.includes('stroke="#f6c453"')&&
           text.includes('stroke-width="3"')&&!!type&&!!shop&&
+          type.getAttribute('font-weight')==='900'&&shop.getAttribute('font-weight')==='900'&&
           type.getAttribute('fill')==='#ffd84a'&&shop.getAttribute('fill')==='#fffdf2',
         hatch:/data-part="den-hatch"/.test(text)&&/data-lair="bandit"/.test(text)&&
           !/data-part="hidden-entrance"/.test(text),board:!!board});

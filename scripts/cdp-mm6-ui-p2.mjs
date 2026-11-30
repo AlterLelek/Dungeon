@@ -110,11 +110,11 @@ try {
 
   // --- Размеры панелей ---
   const hud = await ev(`window.__mm6Debug.battleHudReport()`);
-  check('враги в отдельных компактных окнах слева, равных окнам героев',
-    hud.enemyCards.length === 3 && hud.enemyCards.every(c => c.w >= 80 && c.w <= 90 &&
-      c.h >= 36 && c.h <= 44 && c.face && /^\d+\/\d+$/.test(String(c.hpText)) &&
-      /^\d+\/\d+$/.test(String(c.mpText))),
-    JSON.stringify(hud.enemyCards));
+  check('враги собраны в одну панель слева с полными именами и HP',
+    hud.enemyCards.length === 0 && hud.panel.w >= 250 && hud.panel.h >= 120 &&
+    hud.enemyRows.length === 3 && hud.enemyRows.every(r => !!r.name &&
+      /^\d+\/\d+$/.test(String(r.hp + '/' + r.maxHp))),
+    JSON.stringify({ panel: hud.panel, rows: hud.enemyRows }));
   check('бейдж хода не перекрывает окна врагов',
     hud.panel.x + hud.panel.w < hud.badge.x, JSON.stringify({ panel: hud.panel, badge: hud.badge }));
   check('окно лога компактное', hud.msg.h <= 72 && hud.msg.h >= 60, JSON.stringify(hud.msg));
@@ -123,18 +123,18 @@ try {
     return {emoji:q('.pemoji').fontSize,nums:q('.nums').fontSize,miniDisplay:q('.mini').display,
       bar:q('.pbar').height,mpBar:q('.pbar.mp').height,stats:q('.pstats').display,
       level:q('.plevel').display,face:q('.pface').width,cardClass:e.dataset.class};})()`);
-  check('плашки героев компактные и одинаковые с плашками врагов',
-    cardStyle && parseFloat(cardStyle.nums) >= 7 && parseFloat(cardStyle.nums) <= 9 &&
-    parseFloat(cardStyle.bar) >= 3 && parseFloat(cardStyle.bar) <= 4 &&
-    parseFloat(cardStyle.mpBar) >= 3 && parseFloat(cardStyle.mpBar) <= 4 &&
-    parseFloat(cardStyle.face) >= 18, JSON.stringify(cardStyle));
-  check('в бою портрет справа, старая длинная строка и статы скрыты',
-    cardStyle && cardStyle.miniDisplay === 'none' && cardStyle.stats === 'none' &&
-    cardStyle.level === 'none' && parseFloat(cardStyle.face) >= 18 && !!cardStyle.cardClass,
+  check('плашки героев увеличены, полосы и портреты крупнее',
+    cardStyle && parseFloat(cardStyle.nums) >= 9 && parseFloat(cardStyle.nums) <= 11 &&
+    parseFloat(cardStyle.bar) >= 5 && parseFloat(cardStyle.bar) <= 6 &&
+    parseFloat(cardStyle.mpBar) >= 5 && parseFloat(cardStyle.mpBar) <= 6 &&
+    parseFloat(cardStyle.face) >= 40, JSON.stringify(cardStyle));
+  check('в бою портрет справа, старая длинная строка и статы скрыты, статы боя видны',
+    cardStyle && cardStyle.miniDisplay !== 'none' && cardStyle.stats === 'none' &&
+    cardStyle.level === 'none' && parseFloat(cardStyle.face) >= 40 && !!cardStyle.cardClass,
     JSON.stringify(cardStyle));
   const stageBottom = await ev(`document.getElementById('stage').getBoundingClientRect().bottom`);
   check('три портрета героев остаются внизу',
-    hud.party.length === 3 && hud.party.every(c => c.h >= 36 && c.h <= 44) &&
+    hud.party.length === 3 && hud.party.every(c => c.h >= 80 && c.h <= 90) &&
     hud.party.every(c => Math.abs(c.bottom - stageBottom) <= 10),
     JSON.stringify({ heights: hud.party.map(c => c.h), bottom: hud.party[0]?.bottom, stageBottom }));
   const queue = await ev(`window.__mm6Debug.turnQueueReport()`);
@@ -149,12 +149,12 @@ try {
 
   // --- Честные имена в отдельных окнах ---
   check('разные враги перечислены полными именами',
-    JSON.stringify(hud.enemyCards.map(c => c.name)) === JSON.stringify(['Черт', 'Скелет', 'Зелёный Паук']),
-    JSON.stringify(hud.enemyCards.map(c => c.name)));
+    JSON.stringify(hud.enemyRows.map(c => c.name)) === JSON.stringify(['Черт', 'Скелет', 'Зелёный Паук']),
+    JSON.stringify(hud.enemyRows.map(c => c.name)));
   await startBattle(['Черт', 'Черт', 'Черт']);
   await waitFor(`(()=>{const b=window.__mm6State().battle;return !!b&&b.turn==='hero'&&!b.busy;})()`);
   await sleep(100);
-  const same = await ev(`window.__mm6Debug.battleHudReport().enemyCards.map(c=>c.name)`);
+  const same = await ev(`window.__mm6Debug.battleHudReport().enemyRows.map(c=>c.name)`);
   check('одинаковые враги получают стабильные номера',
     JSON.stringify(same) === JSON.stringify(['Черт 1', 'Черт 2', 'Черт 3']), JSON.stringify(same));
 

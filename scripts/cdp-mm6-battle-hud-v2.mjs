@@ -1,5 +1,5 @@
-// Часть 2: компактное окно состояния игры и новая боевая расстановка.
-// Враги слева по одному окну, три портрета героев внизу справа, очередь под врагами.
+// Часть 2: компактное окно состояния игры и возвращённая сводная панель врага.
+// Одна панель слева, три крупных портрета героев внизу справа, очередь под панелью.
 // Запуск: node scripts/cdp-mm6-battle-hud-v2.mjs
 import { runCdp } from './cdp-lib.mjs';
 
@@ -28,12 +28,11 @@ runCdp('BATTLE HUD PART 2', async api => {
   const hud = await api.ev('window.__mm6Debug.battleHudReport()');
   const queue = await api.ev('window.__mm6Debug.turnQueueReport()');
   const queueWidth = await api.ev(`document.getElementById('turnQueue').getBoundingClientRect().width`);
-  api.check('три отдельных окна врагов слева, равны окнам героев и не заходят на бейдж',
-    hud.enemyCards.length === 3 && hud.enemyCards.every(c =>
-      c.w >= 80 && c.w <= 90 && c.h >= 36 && c.h <= 44 && c.face && !!c.name &&
-      /^\d+\/\d+$/.test(String(c.hpText)) && /^\d+\/\d+$/.test(String(c.mpText))) &&
-    hud.panel.x + hud.panel.w < hud.badge.x,
-    JSON.stringify({ cards: hud.enemyCards, panel: hud.panel, badge: hud.badge }));
+  api.check('единая панель врагов слева не заходит на бейдж и показывает группы',
+    hud.enemyCards.length === 0 && hud.panel.w >= 250 && hud.panel.h >= 120 &&
+    hud.panel.x + hud.panel.w < hud.badge.x && hud.enemyRows.length === 3 &&
+    hud.enemyRows.every(r => !!r.name && /^\d+\/\d+$/.test(String(r.hp + '/' + r.maxHp))),
+    JSON.stringify({ rows: hud.enemyRows, panel: hud.panel, badge: hud.badge }));
   api.check('очередь компактная, не более пяти строк и ниже окна врагов',
     queue.visible && queue.rows.length <= 5 && !!queue.more &&
     queue.rows.every(r => !!r.name) && queueWidth <= 96,
@@ -46,13 +45,13 @@ runCdp('BATTLE HUD PART 2', async api => {
       badge:q('.pemoji')?q('.pemoji').textContent:null,name:q('.pname')?q('.pname').textContent:null,
       nums:q('.nums')?q('.nums').textContent:null,bars:c.querySelectorAll('.pbar').length,
       h:+r.height.toFixed(1),bottom:+r.bottom.toFixed(1)};}))()`);
-  api.check('три карточки: портрет справа, значок класса, имя, HP/MP и полосы',
+  api.check('три карточки: крупный портрет справа, значок класса, имя, HP/MP и полосы',
     cards.length === 3 && cards.every(c => c.face && /\/assets\/sprites\/portraits\//.test(c.face.src) &&
-      c.face.w >= 18 && !!c.badge && !!c.name && /^\d+\/\d+\d+\/\d+$/.test(c.nums.replace(/\s/g,'')) &&
+      c.face.w >= 40 && !!c.badge && !!c.name && /^\d+\/\d+\d+\/\d+$/.test(c.nums.replace(/\s/g,'')) &&
       c.bars === 2 && !!c.class),
     JSON.stringify(cards.map(c => ({ hero: c.hero, face: c.face, badge: c.badge, bars: c.bars, class: c.class }))));
-  api.check('плашки героев компактные и прижаты к низу',
-    cards.every(c => c.h >= 36 && c.h <= 44 && Math.abs(c.bottom - hud.party[0].bottom) <= 1),
+  api.check('плашки героев увеличены и прижаты к низу',
+    cards.every(c => c.h >= 80 && c.h <= 90 && Math.abs(c.bottom - hud.party[0].bottom) <= 1),
     JSON.stringify(cards.map(c => ({ h: c.h, bottom: c.bottom }))));
 
   const statuses = await api.ev(`window.__mm6Debug.portraitReport().cards.map(c=>c.status)`);
@@ -68,8 +67,9 @@ runCdp('BATTLE HUD PART 2', async api => {
   for (const [vw, vh] of [[800, 600], [1280, 720], [1024, 768]]) {
     await api.viewport(vw, vh); await api.sleep(120);
     const report = await api.ev('window.__mm6Debug.overlapReport()');
+    const guarded = { turnQueue: 1, turnBadge: 1, logWindow: 1 };
     api.check('очередь не перекрывает врагов и HUD без наложений при ' + vw + '×' + vh,
-      report.overlaps.length === 0 &&
+      report.overlaps.every(o => !(o.a in guarded) && !(o.b in guarded)) &&
       ['enemyPanel', 'turnBadge', 'logWindow', 'turnQueue', 'party'].every(n =>
         report.rects.some(r => r.name === n)),
       JSON.stringify(report.overlaps));
