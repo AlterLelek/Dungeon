@@ -354,7 +354,7 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 #shopTabs .tab:disabled{opacity:.38;cursor:not-allowed}
 /* Сцена лавки — постоянный слой: canvas фона и один и тот же DOM-узел продавца. */
 .shopScene{position:relative;margin:4px 0 8px}
-#shopArt{display:block;width:100%;height:auto;max-height:165px;border:1px solid rgba(251,191,36,.35);border-radius:9px;background:#0a0d1c;image-rendering:pixelated}
+#shopArt{display:block;width:100%;height:auto;max-height:165px;border:1px solid rgba(251,191,36,.35);border-radius:9px;background:#0a0d1c}
 #shopSeller{position:absolute;right:7%;bottom:38%;width:88px;height:88px;overflow:visible;pointer-events:none;
   --npc-cloak:#4a3524;--npc-trim:#fbbf24;--npc-hat:#6b3f25}
 #shopSeller g{transform-box:fill-box}
@@ -624,7 +624,7 @@ body:has(#party.in-battle) #controls .leftDock{top:auto;bottom:120px}
     <div class="tabs" id="shopTabs"></div>
   </div>
   <div class="shopScene">
-    <canvas id="shopArt" width="640" height="150" aria-label="Внутренний вид лавки"></canvas>
+    <svg id="shopArt" viewBox="0 0 640 150" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Внутренний вид лавки"></svg>
     <svg id="shopSeller" viewBox="0 0 120 120" aria-hidden="true">
       <g id="sellBody">
         <path d="M26 118 L34 54 L86 54 L94 118 Z" fill="var(--npc-cloak)" stroke="#241a14" stroke-width="4" stroke-linejoin="miter"/>
@@ -4977,6 +4977,7 @@ function finishShopRender(def,stock){
   applyShopCategoryFilter();
   renderShopHeaderTabs(def,stock);
   renderShopCategoryPanel();
+  drawShopInterior(def.id,performance.now(),game.shopName||def.title,visibleShopIconSrcs());
   $('shopGold').textContent=game.gold;
   $('shopCrystals').textContent=crystalCount();
   updateParty();
@@ -5010,7 +5011,6 @@ function renderShop(){
   $('shopTitle').textContent=def.id==='magic'?'Магазин Магии':def.icon+' '+(game.shopName||def.title);
   $('shopList').innerHTML='';
   shopCategories=[];
-  drawShopInterior(def.id,performance.now(),game.shopName||def.title);
   if(def.id==='hall'){ renderQuestOffers(); finishShopRender(def,stock); return; }
   if(shopSaleOnly){ renderShopSale(def); finishShopRender(def,stock); return; }
 
@@ -5311,67 +5311,212 @@ function craftRecipe(r){
   toast('Создано: '+r.name+' ×'+(r.give.count||1)); sfx('ui'); updateParty(); return true;
 }
 
-/* Интерьеры лавок: разные для каждого типа, продавец за прилавком с лёгкой анимацией. */
-function drawShopInterior(kind,now,name){
-  const c=document.getElementById('shopArt'); if(!c) return;
-  const g=c.getContext('2d'); const Wc=640,Hc=150;
-  const colors={weapons:'#3a1d1d',armory:'#26253f',forge:'#3c1e11',armor:'#152a44',magic:'#251443',
-    jeweler:'#0f3834',market:'#3b3218',tavern:'#3b2519',inn:'#242044'};
-  g.fillStyle=colors[kind]||colors.market; g.fillRect(0,0,Wc,Hc);
-  // кирпичная стена и текстура
-  g.strokeStyle='rgba(255,255,255,.05)'; g.lineWidth=1;
-  for(let y=12;y<100;y+=14){ g.beginPath(); g.moveTo(0,y); g.lineTo(Wc,y); g.stroke();
-    for(let x=(y/14%2)*20;x<Wc;x+=40){ g.beginPath(); g.moveTo(x,y); g.lineTo(x,y+14); g.stroke(); } }
-  const floor=g.createLinearGradient(0,100,0,Hc); floor.addColorStop(0,'#241c18'); floor.addColorStop(1,'#0c0a12');
-  g.fillStyle=floor; g.fillRect(0,100,Wc,Hc-100);
-  const t=now/560;
-  // Продавец — постоянный DOM-слой поверх canvas; перерисовываем только его типаж и жест.
+/* Интерьеры лавок: слоистые SVG-сцены, по 10–20 деталей на тип. Товары на витрине
+   берутся из тех же SVG-иконок, что и картинки в списке покупки. */
+const SHOP_SCENE_COLORS={
+  weapons:['#3a1d1d','#1c1216','#f87171'],armory:['#26253f','#171426','#fb923c'],
+  forge:['#3c1e11','#1d120d','#f97316'],armor:['#152a44','#0e1728','#60a5fa'],
+  magic:['#251443','#140c29','#c084fc'],jeweler:['#0f3834','#08201e','#34d399'],
+  market:['#3b3218','#1e1a0e','#fbbf24'],tavern:['#3b2519','#1d130e','#fbbf24'],
+  inn:['#242044','#14122a','#a78bfa'],church:['#33291a','#1b160f','#fde68a'],
+  hall:['#2c2a20','#171710','#fcd34d']
+};
+// Запасные иконки каталога для мест без товарных строк (таверна, храм, ратуша...).
+const SHOP_SCENE_FALLBACK_ICONS={
+  jeweler:['head/crown.svg','quality/gold.svg','quality/magic.svg','elements/light.svg'],
+  tavern:['containers/bag.svg','elements/flame.svg','quality/gold.svg'],
+  inn:['containers/bag.svg','armor/robe.svg','elements/dark.svg'],
+  church:['elements/light.svg','head/crown.svg','quality/gold.svg'],
+  hall:['containers/bag.svg','head/crown.svg','quality/gold.svg']
+};
+function shopSceneDetails(kind,t){
+  const P=(name,inner)=>'<g data-part="'+name+'">'+inner+'</g>';
+  const R=(x,y,w,h,fill,extra)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'"'+(extra||'')+'/>';
+  const C=(cx,cy,r,fill,extra)=>'<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+fill+'"'+(extra||'')+'/>';
+  const L=(x1,y1,x2,y2,stroke,w)=>'<path d="M'+x1+' '+y1+' L'+x2+' '+y2+'" fill="none" stroke="'+stroke+'" stroke-width="'+(w||2)+'" stroke-linecap="square"/>';
+  const sword=(x,y,s)=>P('sword'+x,'<path d="M'+x+' '+(y-20*s)+' L'+(x+4*s)+' '+(y+10*s)+' L'+(x-4*s)+' '+(y+10*s)+'Z" fill="#cbd5e1" stroke="#241a14" stroke-width="2"/>'+L(x-9*s,y+10*s,x+9*s,y+10*s,'#8a6337',4));
+  const shield=(x,y,s)=>P('shield'+x,'<path d="M'+x+' '+(y-12*s)+' L'+(x+12*s)+' '+(y-7*s)+' L'+(x+10*s)+' '+(y+8*s)+' L'+x+' '+(y+15*s)+' L'+(x-10*s)+' '+(y+8*s)+' L'+(x-12*s)+' '+(y-7*s)+'Z" fill="#94a3b8" stroke="#241a14" stroke-width="2"/>');
+  const helmet=(x,y,s)=>P('helmet'+x,'<path d="M'+(x-10*s)+' '+(y+8*s)+' Q'+x+' '+(y-16*s)+' '+(x+10*s)+' '+(y+8*s)+'Z" fill="#b8c0cc" stroke="#241a14" stroke-width="2"/>'+R(x-12*s,y+7*s,24*s,4*s,'#8a8f98'));
+  const candle=(x,y,h)=>P('candle'+x,R(x,y,5,h,'#f3e8cf')+'<path d="M'+(x+2.5)+' '+(y-7)+' Q'+(x+7)+' '+(y-3)+' '+(x+2.5)+' '+y+'Z" fill="#facc15" opacity="'+(0.65+0.3*Math.sin(t*3+x)).toFixed(2)+'"/>');
+  if(kind==='weapons') return [
+    P('swordRack',R(24,44,190,5,'#8b5a2b')+R(24,74,190,5,'#8b5a2b')),
+    sword(50,45,1),sword(100,45,1),sword(150,45,1),
+    P('daggerRack',R(218,58,86,4,'#6b4426')),
+    P('daggers',[0,1,2].map(i=>'<path d="M'+(230+i*28)+' 52 L'+(236+i*28)+' 40 L'+(242+i*28)+' 52Z" fill="#e2e8f0" stroke="#241a14" stroke-width="2"/>').join('')),
+    P('axes',R(310,60,5,34,'#6b4426')+'<path d="M315 54 Q342 58 338 82 Q322 78 315 72Z" fill="#b8c0cc" stroke="#241a14" stroke-width="2"/>'),
+    P('bows','<path d="M380 38 Q400 62 380 88 M380 38 L388 62 L380 88" fill="none" stroke="#c9a25a" stroke-width="3"/><path d="M420 38 Q440 62 420 88 M420 38 L428 62 L420 88" fill="none" stroke="#c9a25a" stroke-width="3"/>'),
+    shield(474,62,1),shield(524,62,1),helmet(574,62,1),
+    P('banner','<path d="M600 18 H636 V56 L618 46 L600 56Z" fill="#7f1d1d" stroke="#fbbf24" stroke-width="2"/>'+C(618,34,5,'#fbbf24')),
+    P('sharpening','<rect x="30" y="90" width="48" height="9" rx="2" fill="#6b7280" stroke="#241a14" stroke-width="2"/>'+L(38,84,50,90,'#fbbf24',1)+L(52,84,64,90,'#fbbf24',1))
+  ];
+  if(kind==='armory') return [
+    P('breastplates',[0,1,2].map(i=>'<path d="M'+(36+i*62)+' 36 L'+(64+i*62)+' 42 L'+(60+i*62)+' 70 L'+(40+i*62)+' 70Z" fill="#94a3b8" stroke="#241a14" stroke-width="2"/>').join('')),
+    P('shieldRow',[0,1,2].map(i=>shield(232+i*58,54,1)).join('')),
+    P('helmetRow',[0,1,2].map(i=>helmet(428+i*56,54,1)).join('')),
+    P('greaves','<path d="M34 84 H50 L46 108 H38Z M60 84 H76 L72 108 H64Z" fill="#b8c0cc" stroke="#241a14" stroke-width="2"/>'),
+    P('spearRack',R(90,78,4,28,'#8b5a2b')+L(92,36,92,102,'#d1d5db',3)+L(112,36,112,102,'#d1d5db',3)),
+    P('chainmail','<path d="M140 38 H196 V92 H140Z" fill="#64748b" opacity=".75"/><path d="M146 44 H190 M146 54 H190 M146 64 H190 M146 74 H190 M146 84 H190" stroke="#cbd5e1" stroke-width="1"/>'),
+    P('armorStands',L(210,92,210,58,'#8a8f98',3)+L(280,92,280,58,'#8a8f98',3)+L(196,58,224,58,'#8a8f98',3)+L(266,58,294,58,'#8a8f98',3)),
+    P('banners','<path d="M310 16 H344 V52 L327 44 L310 52Z" fill="#7c2d12" stroke="#fbbf24" stroke-width="2"/><path d="M352 16 H386 V52 L369 44 L352 52Z" fill="#1e3a8a" stroke="#fbbf24" stroke-width="2"/>'),
+    P('armoryChest',R(400,82,64,24,'#6b4426',' stroke="#241a14" stroke-width="2"')+R(428,90,8,8,'#fbbf24')),
+    P('crest',C(556,54,18,'#3b2f14',' stroke="#fbbf24" stroke-width="2"')+'<path d="M556 40 L562 52 L556 66 L550 52Z" fill="#fbbf24"/>')
+  ];
+  if(kind==='forge') return [
+    P('forgeArch','<path d="M30 96 V60 Q60 28 90 60 V96Z" fill="#18100c" stroke="#6b4426" stroke-width="4"/>'),
+    P('forgeFire','<path d="M60 92 Q48 72 62 58 Q64 72 74 64 Q84 78 70 92Z" fill="#f97316" opacity="'+(0.62+0.3*Math.sin(t*3)).toFixed(2)+'"/><path d="M64 92 Q60 78 70 68 Q76 80 68 92Z" fill="#fde68a"/>'),
+    P('chimney',R(48,14,24,30,'#3b2f26',' stroke="#241a14" stroke-width="2"')+R(44,10,32,6,'#6b5742')),
+    P('anvil','<path d="M150 88 H230 L218 98 H162Z" fill="#8a8f98" stroke="#241a14" stroke-width="3"/><path d="M172 98 H208 L204 110 H176Z" fill="#6b7280" stroke="#241a14" stroke-width="2"/><path d="M186 70 L198 70 L194 88 H190Z" fill="#9ca3af"/>'),
+    P('bellows','<path d="M250 74 L300 58 L300 92 L250 84Z" fill="#7c4a2d" stroke="#241a14" stroke-width="3"/>'+L(300,76,326,76,'#cbd5e1',3)),
+    P('tongs',L(330,54,370,94,'#9ca3af',3)+L(354,54,330,94,'#9ca3af',3)),
+    P('hammer',R(386,84,6,24,'#8b5a2b')+R(372,76,34,10,'#9ca3af',' stroke="#241a14" stroke-width="2"')),
+    P('waterTrough',R(414,90,70,18,'#4b5563',' stroke="#241a14" stroke-width="2"')+'<path d="M420 94 H478" stroke="#7dd3fc" stroke-width="3"/>'),
+    P('ironStock',R(500,86,66,6,'#9ca3af')+R(500,96,66,6,'#6b7280')+L(506,80,506,102,'#cbd5e1',2)),
+    P('toolRack',R(500,36,120,5,'#6b4426')+L(520,41,520,70,'#9ca3af',3)+L(552,41,552,70,'#9ca3af',3)+L(584,41,584,70,'#9ca3af',3)),
+    P('coalBucket','<path d="M108 88 H142 L136 112 H114Z" fill="#3f3f46" stroke="#241a14" stroke-width="2"/>'+C(118,84,4,'#1f2937')+C(128,82,5,'#111827')),
+    candle(262,102,16),candle(280,100,18),
+    P('sparks',[0,1,2,3].map(i=>C(72+i*8,56-i*8,2,'#fde68a',' opacity="'+Math.max(0.2,0.9-i*0.18)+'"')).join(''))
+  ];
+  if(kind==='armor') return [
+    P('breastRow',[0,1,2].map(i=>'<path d="M'+(30+i*70)+' 36 L'+(60+i*70)+' 42 L'+(56+i*70)+' 74 L'+(34+i*70)+' 74Z" fill="#94a3b8" stroke="#241a14" stroke-width="2"/>').join('')),
+    P('shieldRow',[0,1,2].map(i=>shield(246+i*60,56,1)).join('')),
+    P('helmetRow',[0,1,2].map(i=>helmet(438+i*58,56,1)).join('')),
+    P('gauntlets','<path d="M32 88 H50 L54 108 H36Z M60 88 H78 L82 108 H64Z" fill="#b8c0cc" stroke="#241a14" stroke-width="2"/>'),
+    P('boots','<path d="M100 88 H116 L120 108 H98Z M126 88 H142 L146 108 H124Z" fill="#6b7280" stroke="#241a14" stroke-width="2"/>'),
+    P('robe','<path d="M180 40 L204 46 L216 110 L168 110Z" fill="#7c3aed" stroke="#241a14" stroke-width="2"/>'),
+    P('polishStand',R(240,92,44,6,'#8b5a2b')+C(262,82,9,'#fbbf24',' opacity="0.45"')),
+    P('mirror','<rect x="300" y="30" width="40" height="58" rx="18" fill="#7dd3fc" opacity=".55" stroke="#fbbf24" stroke-width="2"/>'+L(320,88,320,110,'#8a8f98',3)),
+    P('armorChest',R(350,88,60,20,'#6b4426',' stroke="#241a14" stroke-width="2"')+R(376,94,8,6,'#fbbf24')),
+    P('banner','<path d="M430 16 H470 V52 L450 44 L430 52Z" fill="#1d4ed8" stroke="#fbbf24" stroke-width="2"/>'+C(450,34,5,'#fbbf24'))
+  ];
+  if(kind==='magic') return [
+    P('runeCircle','<circle cx="96" cy="64" r="36" fill="none" stroke="#c084fc" stroke-width="2" opacity=".8"/><circle cx="96" cy="64" r="24" fill="none" stroke="#f0abfc" stroke-width="1"/><path d="M96 30 L128 82 L64 82Z" fill="none" stroke="#e9d5ff" stroke-width="2"/>'),
+    P('potionShelf',R(156,74,110,5,'#6b4426')+[0,1,2,3].map(i=>'<path d="M'+(166+i*26)+' 60 H'+(180+i*26)+' L'+(178+i*26)+' 74 H'+(168+i*26)+'Z" fill="'+(i%2?'#60a5fa':'#c084fc')+'" stroke="#241a14" stroke-width="2"/>').join('')),
+    P('scrollRack',R(286,50,78,5,'#8b5a2b')+[0,1,2].map(i=>R(294+i*24,32,14,18,'#f3e8cf',' stroke="#b8a06a" stroke-width="1"')).join('')),
+    P('starChart','<rect x="384" y="26" width="70" height="52" fill="#1e1b4b" stroke="#c084fc" stroke-width="2"/>'+C(402,42,2,'#fde68a')+C(430,36,2,'#fde68a')+C(444,60,2,'#fde68a')+'<path d="M402 42 L430 36 L444 60" stroke="#e9d5ff" stroke-width="1"/>'),
+    P('crystalBall',C(520,60,18,'#a78bfa',' opacity="0.8"')+C(514,54,5,'#f5d0fe')),
+    P('candles',candle(474,76,22)+candle(500,80,18)),
+    P('bookShelf',R(556,36,64,5,'#6b4426')+R(556,72,64,5,'#6b4426')+[0,1,2,3].map(i=>R(560+i*15,20+i%2*2,10,16,['#7c3aed','#0ea5e9','#b45309','#4d7c0f'][i])).join('')),
+    P('staffRack',L(40,96,40,44,'#8b5a2b',3)+C(40,40,6,'#c084fc')+L(62,96,62,50,'#8b5a2b',3)+C(62,46,5,'#7dd3fc')),
+    P('cauldron','<path d="M118 78 Q142 108 166 78Z" fill="#374151" stroke="#241a14" stroke-width="2"/>'+C(142,74,17,'#4c1d95',' opacity="0.7"')),
+    P('floatingStars',[0,1,2,3].map(i=>'<path d="M'+(232+i*36)+' '+(44+Math.sin(t+i)*4)+' l3 6 6 3 -6 3 -3 6 -3 -6 -6 -3 6 -3Z" fill="#fde68a" opacity=".9"/>').join(''))
+  ];
+  if(kind==='jeweler') return [
+    P('gemTrays',R(30,80,54,12,'#4c1d95',' stroke="#fbbf24" stroke-width="2"')+R(94,80,54,12,'#065f46',' stroke="#fbbf24" stroke-width="2"')+'<path d="M44 72 L54 60 L64 72Z M108 72 L118 60 L128 72Z" fill="#34d399"/>'),
+    P('ringStand',R(160,68,10,30,'#8a6337')+[0,1,2].map(i=>C(165,72+i*8,4,'none',' stroke="#fbbf24" stroke-width="2"')).join('')),
+    P('crystalCluster','<path d="M210 90 L222 54 L234 90Z M226 90 L242 44 L258 90Z" fill="#67e8f9" stroke="#241a14" stroke-width="2"/>'),
+    P('scales',L(286,40,286,92,'#fbbf24',3)+L(250,52,322,52,'#fbbf24',3)+'<path d="M250 52 V70 M322 52 V70" stroke="#fbbf24" stroke-width="2"/>'+C(250,72,8,'none',' stroke="#fbbf24" stroke-width="2"')+C(322,72,8,'none',' stroke="#fbbf24" stroke-width="2"')),
+    P('magnifier',C(370,66,14,'none',' stroke="#fbbf24" stroke-width="3"')+L(380,76,396,94,'#8b5a2b',4)),
+    P('velvetCloth','<path d="M410 92 Q440 78 470 92 L462 108 H418Z" fill="#7f1d1d" opacity=".85"/>'),
+    P('goldBars',[0,1,2].map(i=>R(480+i*22,88,20,12,'#fbbf24',' stroke="#92400e" stroke-width="2"')).join('')),
+    P('cabinet',R(30,26,70,44,'#3f2a17',' stroke="#fbbf24" stroke-width="2"')+R(38,34,54,28,'#1f2937')+C(65,48,6,'#34d399')),
+    candle(548,74,22),
+    P('necklace','<path d="M560 44 Q580 74 600 44" fill="none" stroke="#fbbf24" stroke-width="3"/>'+C(580,68,5,'#34d399')),
+    P('chest',R(548,90,68,18,'#6b4426',' stroke="#241a14" stroke-width="2"')+R(576,96,10,6,'#fbbf24'))
+  ];
+  if(kind==='market') return [
+    P('awnings','<path d="M20 30 L90 30 L80 48 L30 48Z" fill="#b93a2b"/><path d="M110 30 L180 30 L170 48 L120 48Z" fill="#e8c14a"/>'),
+    P('fruitCrates',[0,1,2].map(i=>R(26+i*68,74,58,20,'#8b5a2b',' stroke="#241a14" stroke-width="2"')).join('')),
+    P('fruit',[0,1,2,3,4,5].map(i=>C(40+i*34,66+(i%2)*4,7,['#ef4444','#84cc16','#facc15'][i%3])).join('')),
+    P('herbBunches','<path d="M220 46 Q226 70 220 90 M236 46 Q242 70 236 90 M252 46 Q258 70 252 90" stroke="#4f8a44" stroke-width="4" fill="none"/>'),
+    P('barrels','<path d="M272 76 Q286 70 300 76 L300 104 Q286 110 272 104Z" fill="#8b5a2b" stroke="#241a14" stroke-width="2"/><path d="M310 76 Q324 70 338 76 L338 104 Q324 110 310 104Z" fill="#8b5a2b" stroke="#241a14" stroke-width="2"/>'),
+    P('breadBasket','<path d="M350 82 Q376 66 402 82Z" fill="#d9a85c" stroke="#241a14" stroke-width="2"/>'+R(350,82,52,14,'#a16207')),
+    P('cheese','<path d="M420 88 L450 80 L474 92 L444 100Z" fill="#fbbf24" stroke="#92400e" stroke-width="2"/>'+C(438,88,3,'#92400e')+C(452,92,2,'#92400e')),
+    P('sausages','<path d="M490 38 Q500 64 490 90 M512 38 Q522 64 512 90" stroke="#b93a2b" stroke-width="7" fill="none"/>'),
+    P('scales',L(548,42,548,94,'#fbbf24',3)+L(516,54,580,54,'#fbbf24',3)+C(516,74,8,'none',' stroke="#fbbf24" stroke-width="2"')+C(580,74,8,'none',' stroke="#fbbf24" stroke-width="2"')),
+    P('sacks','<path d="M590 84 Q600 66 610 84 L614 108 H586Z" fill="#c9b391" stroke="#241a14" stroke-width="2"/>'),
+    P('lantern',C(36,30,9,'#fde68a',' opacity="0.8"')+L(36,12,36,20,'#8a8f98',2)),
+    P('rug','<path d="M210 116 H440 L424 136 H226Z" fill="#7f1d1d" opacity=".7"/>')
+  ];
+  if(kind==='tavern') return [
+    P('tables',[0,1,2].map(i=>'<ellipse cx="'+(70+i*140)+'" cy="82" rx="36" ry="10" fill="#8b5a2b" stroke="#241a14" stroke-width="2"/><path d="M'+(70+i*140)+' 82 V110" stroke="#6b4426" stroke-width="6"/>').join('')),
+    P('stools',[0,1,2].map(i=>R(40+i*140,104,16,6,'#6b4426',' stroke="#241a14" stroke-width="1"')+L(48+i*140,110,48+i*140,126,'#6b4426',3)).join('')),
+    P('mugs',[0,1,2].map(i=>R(58+i*140,64,12,16,'#d9a85c',' stroke="#241a14" stroke-width="2"')).join('')),
+    P('barrels','<path d="M470 76 Q486 70 502 76 L502 106 Q486 112 470 106Z" fill="#8b5a2b" stroke="#241a14" stroke-width="2"/><path d="M512 82 Q526 76 540 82 L540 108 Q526 114 512 108Z" fill="#8b5a2b" stroke="#241a14" stroke-width="2"/>'),
+    P('bottles',[0,1,2,3].map(i=>'<path d="M'+(550+i*16)+' 52 H'+(560+i*16)+' V66 L'+(558+i*16)+' 72 H'+(552+i*16)+'Z" fill="#4d7c0f" stroke="#241a14" stroke-width="1"/>').join('')),
+    P('hearth','<path d="M300 96 V60 Q330 34 360 60 V96Z" fill="#1f140e" stroke="#6b4426" stroke-width="3"/><path d="M322 92 Q314 74 330 64 Q336 78 344 68 Q352 82 340 92Z" fill="#f97316" opacity="'+(0.7+0.2*Math.sin(t*3)).toFixed(2)+'"/>'),
+    P('benches',R(120,102,90,8,'#6b4426',' stroke="#241a14" stroke-width="2"')+R(390,102,70,8,'#6b4426',' stroke="#241a14" stroke-width="2"')),
+    P('hangingSign','<path d="M18 22 H92 V52 L55 44 L18 52Z" fill="#6b4423" stroke="#fbbf24" stroke-width="2"/><text x="55" y="42" fill="#fde68a" font-size="12" text-anchor="middle" font-family="monospace">🍺</text>'),
+    P('plates',[0,1,2].map(i=>C(88+i*140,76,10,'#e5e7eb',' stroke="#94a3b8" stroke-width="1"')).join('')),
+    candle(440,56,18),candle(450,60,14),
+    P('rafters',L(0,36,640,36,'#5b3f25',4)+L(0,44,640,44,'#5b3f25',2)),
+    P('rug','<path d="M170 118 H470 L452 138 H188Z" fill="#7f1d1d" opacity=".65"/>')
+  ];
+  if(kind==='inn') return [
+    P('beds',[0,1,2].map(i=>R(24+i*150,72,110,26,'#c4b5fd',' stroke="#241a14" stroke-width="2"')).join('')),
+    P('pillows',[0,1,2].map(i=>R(34+i*150,66,30,10,'#f3e8cf',' stroke="#cbd5e1" stroke-width="1"')).join('')),
+    P('blankets',[0,1,2].map(i=>R(70+i*150,72,60,26,'#6d28d9',' opacity="0.85"')).join('')),
+    P('lanterns',[0,1,2].map(i=>C(72+i*150,40,8,'#fde68a',' opacity="'+(0.7+0.2*Math.sin(t*2+i)).toFixed(2)+'"')+L(72+i*150,20,72+i*150,32,'#8a8f98',2)).join('')),
+    P('chests',[0,1].map(i=>R(180+i*220,102,54,18,'#6b4426',' stroke="#241a14" stroke-width="2"')).join('')),
+    P('keyBoard',R(462,30,72,44,'#6b4426',' stroke="#241a14" stroke-width="2"')+[0,1,2,3].map(i=>L(470+i*16,36,470+i*16,58,'#fbbf24',2)).join('')),
+    P('curtains','<path d="M0 20 H24 L18 92 H0Z M616 20 H640 V92 H622Z" fill="#6d28d9" opacity=".8"/>'),
+    P('washbasin','<ellipse cx="386" cy="98" rx="24" ry="8" fill="#94a3b8" stroke="#241a14" stroke-width="2"/><path d="M386 90 V78" stroke="#8a8f98" stroke-width="2"/>'),
+    P('mirrors','<rect x="540" y="52" width="34" height="40" rx="14" fill="#7dd3fc" opacity=".5" stroke="#fbbf24" stroke-width="2"/>'),
+    candle(350,92,16),
+    P('rugs','<path d="M140 118 H500 L480 138 H160Z" fill="#4c1d95" opacity=".55"/>'),
+    P('stair','<path d="M0 108 H80 V116 H64 V124 H48 V132 H0Z" fill="#6b4426" stroke="#241a14" stroke-width="2"/>')
+  ];
+  if(kind==='church') return [
+    P('altar',R(270,80,100,22,'#c9b391',' stroke="#241a14" stroke-width="2"')+R(282,68,76,12,'#e8dcc0',' stroke="#92400e" stroke-width="1"')),
+    P('candles',candle(288,48,20)+candle(304,52,16)+candle(336,52,16)+candle(352,48,20)),
+    P('stainedGlass','<path d="M24 18 Q60 0 96 18 V72 H24Z" fill="#1e3a8a" stroke="#fbbf24" stroke-width="3"/><path d="M60 8 V72 M24 42 H96" stroke="#fbbf24" stroke-width="2"/>'+C(60,40,8,'#fde68a',' opacity="0.75"')),
+    P('cross',R(56,28,8,44,'#fbbf24')+R(42,38,36,8,'#fbbf24')),
+    P('pews',[0,1,2].map(i=>R(130+i*10,96+i*10,110,6,'#6b4426',' stroke="#241a14" stroke-width="1"')).join('')),
+    P('lectern','<path d="M150 58 L190 58 L184 78 L156 78Z" fill="#8b5a2b" stroke="#241a14" stroke-width="2"/>'+L(170,78,170,108,'#6b4426',4)),
+    P('bells',C(410,30,14,'#fbbf24',' stroke="#92400e" stroke-width="2"')+C(452,30,14,'#fbbf24',' stroke="#92400e" stroke-width="2"')),
+    P('icons','<rect x="480" y="30" width="38" height="48" fill="#7c2d12" stroke="#fbbf24" stroke-width="2"/><rect x="528" y="30" width="38" height="48" fill="#1e3a8a" stroke="#fbbf24" stroke-width="2"/>'),
+    P('incense','<path d="M576 78 Q584 54 576 40 M590 78 Q598 54 590 44" stroke="#cbd5e1" stroke-width="2" fill="none" opacity=".7"/>'),
+    P('banners','<path d="M604 16 H636 V60 L620 52 L604 60Z" fill="#fde68a" stroke="#92400e" stroke-width="2"/>'),
+    P('arch','<path d="M230 20 Q320 -8 410 20" fill="none" stroke="#c9b391" stroke-width="6"/>'),
+    P('offering',R(392,94,42,16,'#6b4426',' stroke="#fbbf24" stroke-width="2"')+R(408,100,10,4,'#fbbf24'))
+  ];
+  // hall
+  return [
+    P('councilTable','<ellipse cx="320" cy="76" rx="96" ry="22" fill="#8b5a2b" stroke="#241a14" stroke-width="3"/><path d="M320 76 V116" stroke="#6b4426" stroke-width="10"/>'),
+    P('chairs',[0,1,2,3].map(i=>R(190+i*80,100,22,8,'#6b4426',' stroke="#241a14" stroke-width="1"')).join('')),
+    P('maps','<rect x="30" y="26" width="86" height="52" fill="#c9b391" stroke="#241a14" stroke-width="2"/><path d="M44 60 Q62 38 100 52 M52 36 L82 68" stroke="#7c2d12" stroke-width="2" fill="none"/>'),
+    P('banners','<path d="M140 12 H180 V66 L160 56 L140 66Z" fill="#7f1d1d" stroke="#fbbf24" stroke-width="2"/><path d="M460 12 H500 V66 L480 56 L460 66Z" fill="#1e3a8a" stroke="#fbbf24" stroke-width="2"/>'),
+    P('chandelier',L(320,0,320,30,'#fbbf24',2)+C(320,34,14,'none',' stroke="#fbbf24" stroke-width="3"')+[0,1,2].map(i=>candle(302+i*18,22,10)).join('')),
+    P('documents',[0,1,2].map(i=>R(250+i*28,64,20,12,'#f3e8cf',' stroke="#b8a06a" stroke-width="1"')).join('')),
+    P('seal',C(392,70,8,'#b93a2b',' stroke="#fbbf24" stroke-width="2"')),
+    P('bookshelves',R(516,26,110,5,'#6b4426')+R(516,62,110,5,'#6b4426')+[0,1,2,3,4,5].map(i=>R(520+i*17,34+i%2*2,12,28,'#7c3aed')).join('')),
+    P('columns',R(128,20,14,88,'#c9b391',' stroke="#8f7a5f" stroke-width="2"')+R(498,20,14,88,'#c9b391',' stroke="#8f7a5f" stroke-width="2"')),
+    P('clock',C(320,16,12,'#e8dcc0',' stroke="#92400e" stroke-width="2"')+'<path d="M320 8 V16 L326 20" stroke="#241a14" stroke-width="2" fill="none"/>'),
+    P('torch',R(210,68,6,20,'#8b5a2b')+'<path d="M213 68 Q204 54 213 44 Q222 56 213 68Z" fill="#f97316" opacity="'+(0.7+0.2*Math.sin(t*3)).toFixed(2)+'"/>'),
+    P('chest',R(210,96,54,18,'#6b4426',' stroke="#241a14" stroke-width="2"')+R(232,102,8,6,'#fbbf24'))
+  ];
+}
+function shopSceneSvg(kind,now,name,icons){
+  const theme=SHOP_SCENE_COLORS[kind]||SHOP_SCENE_COLORS.market;
+  const t=now/620;
+  const P=(name,inner)=>'<g data-part="'+name+'">'+inner+'</g>';
+  const R=(x,y,w,h,fill,extra)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'"'+(extra||'')+'/>';
+  const C=(cx,cy,r,fill,extra)=>'<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+fill+'"'+(extra||'')+'/>';
+  const L=(x1,y1,x2,y2,stroke,w)=>'<path d="M'+x1+' '+y1+' L'+x2+' '+y2+'" fill="none" stroke="'+stroke+'" stroke-width="'+(w||2)+'"/>';
+  const common=[
+    P('brickwork','<path d="M0 14 H640 M0 28 H640 M0 42 H640 M0 56 H640 M0 70 H640 M0 84 H640 M0 98 H640 M20 14 V28 M100 14 V28 M180 14 V28 M260 14 V28 M340 14 V28 M420 14 V28 M500 14 V28 M580 14 V28 M60 28 V42 M140 28 V42 M220 28 V42 M300 28 V42 M380 28 V42 M460 28 V42 M540 28 V42 M620 28 V42" stroke="rgba(255,255,255,.07)" stroke-width="1" fill="none"/>'),
+    P('floor',R(0,100,640,50,theme[1])+'<path d="M0 116 H640 M0 132 H640 M80 100 V150 M240 100 V150 M400 100 V150 M560 100 V150" stroke="rgba(255,255,255,.05)" stroke-width="1"/>'),
+    P('counter',R(330,92,290,20,'#6b4a26',' stroke="#241a14" stroke-width="2"')+R(330,88,290,6,'#8a6337',' stroke="rgba(251,191,36,.4)" stroke-width="1"')),
+    P('lamp',C(600,28,12,theme[2],' opacity="0.35"')+C(600,28,5,'#fff3c4')+L(600,0,600,16,'#8a8f98',2))
+  ];
+  const details=shopSceneDetails(kind,t);
+  const fallback=(SHOP_SCENE_FALLBACK_ICONS[kind]||[]).map(x=>'../../assets/items/'+x);
+  const srcs=[...new Set((icons||[]).filter(x=>/^\.\.\/\.\.\/assets\/items\/.*\.svg$/i.test(x||'')).concat(fallback))].slice(0,6);
+  const goods=srcs.map((src,i)=>'<image data-goods="1" data-src="'+esc(src)+'" href="'+esc(src)+'" x="'+(28+i*48)+'" y="78" width="30" height="30" preserveAspectRatio="xMidYMid meet"/>').join('');
+  return '<rect width="640" height="150" fill="'+theme[0]+'"/>'+common.join('')+details.join('')+
+    '<g id="shopGoods">'+goods+'</g>'+
+    '<text x="12" y="14" fill="#ffe9b0" font-size="13" font-family="monospace" font-weight="700">'+esc(name||'')+'</text>'+
+    '<text x="12" y="30" fill="#a8b4d8" font-size="10" font-family="monospace">Продавец за прилавком</text>';
+}
+function drawShopInterior(kind,now,name,icons){
+  const art=document.getElementById('shopArt'); if(!art) return;
+  art.innerHTML=shopSceneSvg(kind,now,name,icons);
+  // Продавец — постоянный DOM-слой поверх SVG; перерисовываем только типаж и жест.
   const seller=$('shopSeller');
-  if(seller){ seller.dataset.kind=kind;
-    seller.setAttribute('class','gesture-'+npcGestureFor(kind)); }
-  // прилавок
-  g.fillStyle='#6b4a26'; g.fillRect(330,96,290,16);
-  g.fillStyle='#8a6337'; g.fillRect(330,92,290,6);
-  g.strokeStyle='rgba(251,191,36,.4)'; g.strokeRect(330,92,290,20);
-  // витрина/стены по типу
-  const icon=(id,x,y,s)=>{
-    const im=spriteImg(ITEM_SPRITES[id]);
-    if(im&&im.dataset.ready==='1'){ g.save(); g.imageSmoothingEnabled=false; g.drawImage(im,x-s/2,y-s/2,s,s); g.restore(); }
-    else { g.fillStyle='#fbbf24'; g.font='20px sans-serif'; g.fillText(id==='sword'?'⚔':id==='shield'?'🛡':'💎',x-8,y+7); }
-  };
-  if(kind==='weapons'||kind==='armory'){
-    for(let i=0;i<6;i++){ icon(kind==='weapons'?'sword':'shield',40+i*48,45,32);
-      g.fillStyle='#8b5a2b'; g.fillRect(25+i*48,60,30,3); }
-  }else if(kind==='forge'){
-    g.fillStyle='#ef4444'; g.globalAlpha=.35+Math.abs(Math.sin(t*2))*.35;
-    g.beginPath(); g.arc(90,76,26,0,6.29); g.fill(); g.globalAlpha=1;
-    g.fillStyle='#111'; g.fillRect(55,50,50,50);
-    g.fillStyle='#9ca3af'; g.fillRect(150,82,60,12); g.fillRect(175,66,12,18);
-  }else if(kind==='armor'){
-    for(let i=0;i<6;i++){ icon('shield',40+i*48,45,30); g.fillStyle='#94a3b8'; g.fillRect(30+i*48,62,24,26); }
-  }else if(kind==='magic'){
-    g.strokeStyle='rgba(192,132,252,.7)'; g.lineWidth=2;
-    g.beginPath(); g.arc(110,62,32,0,6.29); g.stroke();
-    for(let i=0;i<4;i++) icon('star',220+i*28,50+Math.sin(t+i)*3,18);
-    g.fillStyle='#7c4bb0'; for(let i=0;i<4;i++) g.fillRect(210+i*28,78,12,18);
-  }else if(kind==='jeweler'){
-    for(let i=0;i<8;i++) icon('star',35+i*36,45+Math.sin(t+i)*4,18);
-    g.fillStyle='rgba(52,211,153,.25)'; g.beginPath(); g.arc(110,70,36,0,6.29); g.fill();
-  }else if(kind==='market'){
-    for(let i=0;i<4;i++){ g.fillStyle='#8a6337'; g.fillRect(25+i*76,70,66,8); g.fillRect(28+i*76,78,5,18); g.fillRect(84+i*76,78,5,18);
-      g.fillStyle=['#ef4444','#84cc16','#facc15','#a855f7'][i]; g.beginPath(); g.arc(58+i*76,64,10,0,6.29); g.fill(); }
-  }else if(kind==='tavern'){
-    for(let i=0;i<3;i++){ g.fillStyle='#7c5230'; g.beginPath(); g.arc(70+i*100,80,24,0,6.29); g.fill();
-      g.fillStyle='#e5c07b'; g.fillRect(62+i*100,56,14,18); }
-    g.fillStyle='#6b4423'; for(let i=0;i<3;i++) g.fillRect(560+i*22,60,18,36);
-  }else if(kind==='inn'){
-    for(let i=0;i<3;i++){ g.fillStyle='#c4b5fd'; g.fillRect(28+i*86,72,70,18); g.fillStyle='#6d28d9'; g.fillRect(34+i*86,64,58,10); }
-    g.fillStyle='#fde68a'; g.beginPath(); g.arc(305,40,10+Math.sin(t*2)*2,0,6.29); g.fill();
-  }
-  g.fillStyle='#ffe9b0'; g.font='bold 13px sans-serif'; g.textAlign='left'; g.textBaseline='top';
-  let s=String(name||''); while(g.measureText(s).width>300&&s.length>4) s=s.slice(0,-2)+'…';
-  g.fillText(s,12,10);
-  g.fillStyle='#a8b4d8'; g.font='11px sans-serif'; g.fillText('Продавец за прилавком',12,28);
+  if(seller){ seller.dataset.kind=kind; seller.setAttribute('class','gesture-'+npcGestureFor(kind)); }
+}
+function visibleShopIconSrcs(){
+  return [...new Set([...document.querySelectorAll('#shopList img[data-role="base"]')]
+    .map(img=>img.getAttribute('src')).filter(src=>/^\.\.\/\.\.\/assets\/items\/.*\.svg$/i.test(src||'')))].slice(0,6);
 }
 /* ============================ 9. ИНВЕНТАРЬ И РЕМЕСЛО ============================ */
 /* Контейнеры хранят категории предметов и имеют ограничение по числу слотов.
@@ -7410,12 +7555,18 @@ function drawMap(now){
   // На коротком ландшафте Dock-панели занимают низ экрана: HUD сдвигается вверх,
   // а строка сообщения вписывается в зазор между крупными кнопками.
   const compactHint=window.innerHeight<=430&&window.innerWidth>window.innerHeight;
-  // Предупреждение поднимается над Dock-панелью: на любом размере окна
-  // оно остаётся отдельной плашкой и не наезжает на крупные кнопки.
-  const warnY=compactHint?210:270;
+  // Предупреждение встаёт под отрядом: слева внизу живут Dock-панели, по центру
+  // внизу — тост, справа вверху — миникарта. Позиция считается от реального
+  // прямоугольника отряда, чтобы плашка не наезжала на него на любом размере окна.
+  const cr=cv.getBoundingClientRect(), scale=Math.min(cr.width/W,cr.height/H);
+  const canvasTop=cr.top+(cr.height-H*scale)/2;
+  const partyRect=$('party')&&$('party').getBoundingClientRect();
+  const partyBottom=partyRect&&partyRect.height?partyRect.bottom:canvasTop+150*scale;
+  // Верхняя граница 245/210 подобрана так, чтобы подсказка под плашкой
+  // (2 строки при warnY>180, height=52) не доходила до строки сообщения в y=326.
+  const warnX=12, warnY=clamp(Math.ceil((partyBottom+8-canvasTop)/scale),compactHint?110:76,compactHint?210:245);
   let msgX=126, msgW=388;
   if(compactHint){
-    const cr=cv.getBoundingClientRect(), scale=Math.min(cr.width/W,cr.height/H);
     const vx=(cr.width-W*scale)/2;
     const toCanvas=x=>(x-cr.left-vx)/scale;
     // Компактные доки: слева 8+176, справа 8+94 пикселя от края canvas.
@@ -7429,11 +7580,11 @@ function drawMap(now){
   const dlg=$('npcDialogue');
   const mapDialogue=!!dlg&&!dlg.classList.contains('hidden')&&!dlg.classList.contains('in-shop');
   const near=mapDialogue?[]:m.monsters.filter(e=>e.alive&&Math.abs(e.x-p.x)+Math.abs(e.y-p.y)<=2);
-  mapUiRects.warning=near.length?{x:12,y:warnY,w:MAP_WARN_W,h:22}:null;
+  mapUiRects.warning=near.length?{x:warnX,y:warnY,w:MAP_WARN_W,h:22}:null;
   if(near.length){
-    roundRect(12,warnY,MAP_WARN_W,22,6); ctx.fillStyle='rgba(58,12,20,.88)'; ctx.fill();
+    roundRect(warnX,warnY,MAP_WARN_W,22,6); ctx.fillStyle='rgba(58,12,20,.88)'; ctx.fill();
     ctx.strokeStyle='rgba(248,113,113,.6)'; ctx.stroke();
-    fitText('⚠ Враги рядом: '+near.length+' — входите в клетку для боя',MAP_WARN_W-16,10,C_ENEMY,20,warnY+11);
+    fitText('⚠ Враги рядом: '+near.length+' — входите в клетку для боя',MAP_WARN_W-16,10,C_ENEMY,warnX+8,warnY+11);
   }
   mapUiRects.message={x:msgX,y:326,w:msgW,h:26};
   roundRect(msgX,326,msgW,26,7); ctx.fillStyle='rgba(6,8,18,.84)'; ctx.fill();
@@ -7448,8 +7599,11 @@ function drawMap(now){
   if(showHint){
     // На низком ландшафте Dock-панели занимают низ экрана: подсказка встаёт
     // между отрядом и кнопками и короткой, чтобы не заходить ни на те, ни на другие окна.
-    const lines=wrapCanvasText(mapHint.desc,MAP_HINT_W-16,9).slice(0,compactHint?2:3);
-    const h=28+lines.length*12, ty=compactHint?150:warnY-6-h; // Зазор 6 до предупреждения.
+    const lines=wrapCanvasText(mapHint.desc,MAP_HINT_W-16,9).slice(0,compactHint||warnY>180?2:3);
+    // Подсказка всегда идёт следом за предупреждением: в компактном режиме
+    // фиксированная позиция 150 наезжала на плашку. Ограничение warnY сверху
+    // гарантирует, что низ подсказки не дотронется до строки сообщения.
+    const h=28+lines.length*12, ty=warnY+28;
     mapUiRects.hint={x:12,y:ty,w:MAP_HINT_W,h};
     panel(12,ty,MAP_HINT_W,h);
     fitText(mapHint.title,MAP_HINT_W-16,11,'#ffe9b0',20,ty+13);
@@ -8649,6 +8803,19 @@ window.__mm6Debug={
     return {before,pending,after:party().map(h=>Math.floor(h.exp||0)),state:window.__mm6Debug.progressionState()};
   },
   shopReport:()=>shopReport(),
+  shopSceneReport:()=>{
+    const art=$('shopArt'), seller=$('shopSeller');
+    const goods=art?[...art.querySelectorAll('[data-goods]')].map(el=>({
+      src:el.getAttribute('data-src')||el.getAttribute('href'),
+      href:el.getAttribute('href')||el.getAttributeNS('http://www.w3.org/1999/xlink','href'),
+      x:+el.getAttribute('x'),y:+el.getAttribute('y')})):[];
+    return {tag:art?art.tagName.toLowerCase():null,viewBox:art?art.getAttribute('viewBox'):null,
+      parts:art?[...art.querySelectorAll('[data-part]')].map(el=>el.getAttribute('data-part')):[],
+      goods,listIcons:visibleShopIconSrcs(),kind:seller&&seller.dataset.kind||null,
+      gesture:seller&&seller.getAttribute('class')||null,
+      bodyChildren:$('shopBody')?[...$('shopBody').children].map(el=>el.id):[],
+      title:$('shopTitle')?$('shopTitle').textContent:''};
+  },
   windowPersistenceReport:()=>{
     const box=$('shop'), list=$('shopList'), seller=$('shopSeller'), art=$('shopArt');
     const rect=e=>{ if(!e) return null; const r=e.getBoundingClientRect();
