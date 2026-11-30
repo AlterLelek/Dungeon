@@ -1,4 +1,5 @@
-// Часть 1 [ГОБОРЕНО]: компактный HUD боя без дублей имени и наложений.
+// Часть 1 [ГОБОРЕНО]: перерисованный бой — враги слева, три портрета героев внизу,
+// одинаковые компактные плашки, без сводной панели и без самонаведения цели.
 // Запуск: node scripts/cdp-mm6-battle-hud-part1.mjs
 import { runCdp } from './cdp-lib.mjs';
 
@@ -13,59 +14,53 @@ runCdp('BATTLE HUD PART 1', async api => {
   await api.sleep(150);
 
   const hud = await api.ev('window.__mm6Debug.battleHudReport()');
-  const stateWindow = await api.ev('window.__mm6Debug.mapStateWindowReport()');
   const queue = await api.ev('window.__mm6Debug.turnQueueReport()');
-  const queueBox = await api.ev(`(()=>{const r=document.getElementById('turnQueue').getBoundingClientRect();
-    return {x:+r.x.toFixed(1),y:+r.y.toFixed(1),w:+r.width.toFixed(1),h:+r.height.toFixed(1)};})()`);
-  api.check('панель врага равна окну статов +10% и показывает имя, полосу HP и статы одной строкой',
-    hud.panel.w >= Math.round(stateWindow.panel.w * 1.09) &&
-    hud.panel.w <= Math.ceil(stateWindow.panel.w * 1.11) &&
-    hud.panel.h >= Math.round(stateWindow.panel.h * 1.09) &&
-    hud.panel.h <= Math.ceil(stateWindow.panel.h * 1.11) &&
-    !hud.nameHp.overlap && /Солдат Мыши/.test(hud.label),
-    JSON.stringify({ panel: hud.panel, state: stateWindow.panel, label: hud.label, nameHp: hud.nameHp }));
-  api.check('очередь — компактный вертикальный список до пяти строк',
+  const target = await api.ev(`(()=>{const b=window.__mm6State()&&window.__mm6State().battle;
+    return b?b.targetIdx:null;})()`);
+  const queueWidth = await api.ev(`document.getElementById('turnQueue').getBoundingClientRect().width`);
+  const ids = JSON.parse(await api.ev(`JSON.stringify({
+    enemies:[...document.querySelectorAll('#enemyHud .ecard')].map(e=>({
+      enemy:Number(e.dataset.enemy),bars:e.querySelectorAll('.pbar').length,
+      hp:!!e.querySelector('.pbar i'),mp:!!e.querySelector('.pbar.mp i')})),
+    heroes:[...document.querySelectorAll('#party.in-battle .pcard')].map(e=>{
+      const card=e.getBoundingClientRect(), f=e.querySelector('.pface').getBoundingClientRect();
+      return {bars:e.querySelectorAll('.pbar').length,faceRight:f.x>=card.x+card.width/2,
+        hp:!!e.querySelector('.pbar i'),mp:!!e.querySelector('.pbar.mp i')};})
+  })`));
+
+  api.check('сводной панели врага больше нет, каждый враг получил свою плашку',
+    hud.enemyCards.length === 3 && ids.enemies.length === 3 && hud.panel && hud.panel.w < 270,
+    JSON.stringify({ cards: hud.enemyCards.length, panel: hud.panel }));
+  api.check('враги и герои одинакового размера и меньше старых плашек',
+    hud.party.length === 3 && hud.enemyCards.length === 3 &&
+    hud.party.every(c => c.w >= 80 && c.w <= 90 && c.h >= 36 && c.h <= 44) &&
+    hud.enemyCards.every(c => c.w >= 80 && c.w <= 90 && c.h >= 36 && c.h <= 44) &&
+    hud.party[0].w === hud.enemyCards[0].w && hud.party[0].h === hud.enemyCards[0].h,
+    JSON.stringify({ heroes: hud.party.map(c => [c.w, c.h]), enemies: hud.enemyCards.map(c => [c.w, c.h]) }));
+  api.check('в плашке врага — SVG-портрет, полное имя и HP/MP с полосами',
+    hud.enemyCards.every((c, i) => c.face && c.name && c.name.length >= 3 && !c.nameClipped &&
+      /^\d+\/\d+$/.test(String(c.hpText)) && /^\d+\/\d+$/.test(String(c.mpText)) && c.name ===
+        ['Солдат Мыши', 'Волшебница Мыши', 'Король Мыши'][i]) &&
+    ids.enemies.every(e => e.bars === 2 && e.hp && e.mp),
+    JSON.stringify(hud.enemyCards));
+  api.check('три портрета героев стоят внизу, лицо справа, имя не обрезается',
+    hud.party.every(c => !!c.name && c.name.length >= 3 && !c.name.includes('…') && !c.nameClipped) &&
+    ids.heroes.every(h => h.bars === 2 && h.faceRight && h.hp && h.mp),
+    JSON.stringify({ party: hud.party, heroes: ids.heroes }));
+  api.check('очередь — компактный вертикальный список до пяти строк под врагами',
     queue.visible && queue.rows.length <= 5 && queue.rows.every(r => !!r.name) &&
-    queueBox.w <= 96 && queue.rows.every((r, i) => !i || r.y >= queue.rows[i - 1].y),
-    JSON.stringify({ rows: queue.rows.length, w: queueBox.w, y: queue.rows.map(r => r.y) }));
+    queueWidth <= 96 && queue.rows.every((r, i) => !i || r.y >= queue.rows[i - 1].y),
+    JSON.stringify({ rows: queue.rows.length, y: queue.rows.map(r => r.y) }));
+  api.check('новый бой и после смерти врага не выбирают цель автоматически',
+    target === -1, JSON.stringify({ target }));
 
-  const cards = await api.ev(`(()=>[...document.querySelectorAll('#party.in-battle .pcard')].map(c=>{
-    const kids=[...c.children].map(n=>n.className);
-    const n=q=>c.querySelector(q);
-    return {name:n('.pname')&&n('.pname').textContent,
-      status:n('.pstatus')&&n('.pstatus').textContent,
-      nums:n('.nums')&&n('.nums').textContent,
-      bars:c.querySelectorAll('.pbar').length,
-      stats:n('.pstats')?[...n('.pstats').querySelectorAll('i')].map(i=>i.textContent):[],
-      level:n('.plevel')&&n('.plevel').textContent,
-      numsBeforeBars:kids.indexOf('nums')>=0 && kids.some(k=>k.startsWith('pbar')) &&
-        kids.indexOf('nums')<kids.findIndex(k=>k.startsWith('pbar')),
-      h:+c.getBoundingClientRect().height.toFixed(1)};}))()`);
-  api.check('в строке состояния только состояние — имени и класса нет',
-    cards.length === 3 && cards.every(c => /^(Хорошее|Ранен|Тяжёло|Без сознания)$/.test(c.status || '') &&
-      !String(c.status).includes(c.name) && !/Воин|Маг|Паладин|Рыцарь/.test(c.status || '')),
-    JSON.stringify(cards.map(c => ({ name: c.name, status: c.status }))));
-  api.check('карточка: полное имя, HP/MP над узкими полосами, статы значками, уровень',
-    cards.every(c => !!c.name && c.name.length >= 3 && c.numsBeforeBars && c.bars === 2 &&
-      c.stats.length === 4 && c.stats.every(s => /^[⚔🛡✨⚡]/.test(s)) &&
-      /^Ур \d+ · до следующего: \d+$/.test(c.level || '')),
-    JSON.stringify(cards));
-  api.check('статы не разъезжаются на строки: карточки остаются компактными',
-    cards.every(c => c.h >= 64 && c.h <= 76), JSON.stringify(cards.map(c => c.h)));
-
-  // Панель врага, бейдж хода и очередь измеряем в одних координатах DOM.
-  const overlap = await api.ev(`(()=>{
-    const p=window.__mm6Debug.battleHudReport(), r=document.getElementById('cv').getBoundingClientRect();
-    const scale=Math.min(r.width/640,r.height/360);
-    const toDom=x=>({x:r.left+(r.width-640*scale)/2+x.x*scale,
-      y:r.top+(r.height-360*scale)/2+x.y*scale,w:x.w*scale,h:x.h*scale});
-    const panel=toDom(p.panel), badge=toDom(p.badge);
-    const q=document.getElementById('turnQueue').getBoundingClientRect();
-    const queue={x:q.left,y:q.top,w:q.width,h:q.height};
-    const hit=(a,b)=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>1&&
-      Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>1;
-    return {panel,badge,queue,badgePanel:hit(badge,panel),queuePanel:hit(queue,panel),queueBadge:hit(queue,badge)};})()`);
-  api.check('панель врага не наезжает на очередь и кнопку «ХОД ОТРЯДА»',
-    !overlap.badgePanel && !overlap.queuePanel && !overlap.queueBadge && queueBox.y >= overlap.panel.y + overlap.panel.h - 1,
-    JSON.stringify(overlap));
+  for (const [vw, vh] of [[800, 600], [1280, 720], [1024, 768], [640, 900]]) {
+    await api.viewport(vw, vh); await api.sleep(120);
+    const report = await api.ev('window.__mm6Debug.overlapReport()');
+    api.check('перерисованный HUD без наложений при ' + vw + '×' + vh,
+      report.overlaps.length === 0 &&
+      ['enemyPanel', 'turnBadge', 'logWindow', 'turnQueue', 'party'].every(n =>
+        report.rects.some(r => r.name === n)),
+      JSON.stringify(report.overlaps));
+  }
 });

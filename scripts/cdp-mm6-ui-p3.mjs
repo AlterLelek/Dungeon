@@ -129,10 +129,10 @@ try {
   await waitFor('!!window.__mm6State() && document.getElementById("unified-launch").classList.contains("ul-hidden")', 8000);
   check('игра запущена реальным кликом', await ev(`!!window.__mm6State()`));
 
-  // Один враг — цель выбирается сама.
+  // Даже один враг не выбирается автоматически.
   await setupBattle(['Одинокий Враг']);
   let s = await state();
-  check('один враг получает цель автоматически', s.targetIdx === 0, JSON.stringify(s.targetIdx));
+  check('один враг не получает цель автоматически', s.targetIdx === -1, JSON.stringify(s.targetIdx));
 
   // Несколько врагов — цели нет, пока игрок её не укажет.
   await setupBattle(['Враг A', 'Враг B']);

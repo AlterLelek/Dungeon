@@ -200,7 +200,7 @@ try {
   check('герой поставлен вплотную к зданию', !!placed, JSON.stringify(placed));
   const posExpr = `(()=>{const g=window.__mm6State(),p=g.player;return {x:p.x,y:p.y,px:p.px,py:p.py,fromX:p.fromX,fromY:p.fromY,
     moveT:p.moveT,dir:p.dir,shopOpen:g.shopOpen,shopHidden:document.getElementById('shop').classList.contains('hidden'),
-    canInteract:!document.getElementById('btnInteract').disabled,turn:g.world.turn};})()`;
+    canInteract:window.__mm6Debug.canInteract(),turn:g.world.turn};})()`;
   if (placed) {
     check('взаимодействие с зданием доступно', await ev(posExpr + '.canInteract'));
     const p0 = await ev(posExpr);
@@ -216,6 +216,28 @@ try {
       p2.dir === (p1.dir + 3) % 4 && ['x', 'y', 'px', 'py', 'fromX', 'fromY', 'moveT', 'turn'].every(k => p2[k] === p1[k]) &&
       !p2.shopOpen && p2.shopHidden && p2.canInteract,
       JSON.stringify({ from: p1.dir, to: p2.dir, xy: [p2.x, p2.y] }));
+    const facade = await ev(`(()=>{const g=window.__mm6State(),m=g.world.maps[g.world.current],p=g.player;
+      const dirs=[[0,-1],[1,0],[0,1],[-1,0]],f=dirs[p.dir],r=dirs[(p.dir+1)%4];
+      for(let d=2;d>=1;d--)for(let side=-2;side<=2;side++){
+        const x=Math.round(p.px)+f[0]*d+r[0]*side, y=Math.round(p.py)+f[1]*d+r[1]*side;
+        const c=m.cells[y]&&m.cells[y][x];
+        if(!c||(c.t!=='shop'&&c.t!=='house')||!m.seen.has(x+','+y)) continue;
+        const sc=d===1?1:.62, sx=320+side*(d===1?96:60), sy=d===1?272:210;
+        return {x:sx,y:sy-40*sc,t:c.t,cell:x+','+y};
+      }
+      return null;})()`);
+    const beforeClickMsg = await ev('window.__mm6State().msg');
+    const clicked = await ev(`(()=>{const cv=document.getElementById('cv'),r=cv.getBoundingClientRect();
+      cv.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'mouse',
+        clientX:r.left+${facade ? facade.x : -1}*r.width/640,
+        clientY:r.top+${facade ? facade.y : -1}*r.height/360}));
+      const g=window.__mm6State();
+      return {shopOpen:g.shopOpen,shopHidden:document.getElementById('shop').classList.contains('hidden'),msg:g.msg};})()`);
+    check('кнопка ↵ убрана, здание открывается кликом по фасаду',
+      await ev(`!document.getElementById('btnInteract')`) && !!facade &&
+      (clicked.shopOpen && !clicked.shopHidden || !!clicked.msg && clicked.msg !== beforeClickMsg),
+      JSON.stringify({facade,clicked,beforeMsg:beforeClickMsg}));
+    await ev(`window.__mm6Debug.toggleShop(false)`);
   }
 
   // --- Информационные панели карты не закрывают героя ---

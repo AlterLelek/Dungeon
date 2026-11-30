@@ -3,7 +3,7 @@
 // Импорт: import { runCdp } from './cdp-lib.mjs';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { readFile, writeFile, mkdtemp } from 'node:fs/promises';
+import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, extname, normalize } from 'node:path';
@@ -162,6 +162,8 @@ export async function runCdp(label, fn) {
     try { ws?.close(); } catch {}
     chrome.kill();
     server.close();
+    // Профиль Chrome временный: без удаления каждый прогон съедает ~20 МБ на диске.
+    try { await rm(profile, { recursive: true, force: true, maxRetries: 3 }); } catch {}
   }
   console.log(failures ? `${label}: ${failures} ошибок` : `${label}: все проверки пройдены`);
   process.exit(failures ? 1 : 0);

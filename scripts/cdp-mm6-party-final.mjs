@@ -10,8 +10,10 @@ const PARTS = Object.freeze({
   1: ['cdp-mm6-battle-hud-part1.mjs', 'cdp-mm6-battle-hud-v2.mjs', 'cdp-mm6-window-persistence.mjs'],
   2: ['cdp-mm6-map-info-part2.mjs', 'cdp-mm6-map-info.mjs'],
   3: ['cdp-mm6-items-icons-part3.mjs', 'cdp-mm6-items-icons.mjs'],
-  4: ['cdp-mm6-signs-layout-part4.mjs', 'cdp-mm6-signs-layout.mjs', 'cdp-mm6-buildings-render.mjs'],
-  5: ['cdp-mm6-npc-dialogue-part5.mjs', 'cdp-mm6-npc-dialogue.mjs'],
+  4: ['cdp-mm6-signs-layout-part4.mjs', 'cdp-mm6-signs-layout.mjs', 'cdp-mm6-buildings-render.mjs',
+    'cdp-mm6-shop-scenes.mjs', 'cdp-mm6-shop-inplace.mjs'],
+  5: ['cdp-mm6-npc-dialogue-part5.mjs', 'cdp-mm6-npc-dialogue.mjs',
+    'cdp-mm6-npc-frames-part6.mjs'],
   6: ['cdp-mm6-terrain-render-part6.mjs', 'cdp-mm6-terrain-render.mjs'],
   7: ['cdp-mm6-touch-controls-part7.mjs', 'cdp-mm6-touch-controls.mjs'],
   8: ['cdp-mm6-party-final.mjs']
@@ -45,17 +47,19 @@ runCdp('PARTY FINAL PART 8', async api => {
   await api.sleep(180);
   const hud = await api.ev('window.__mm6Debug.battleHudReport()');
   const queue = await api.ev('window.__mm6Debug.turnQueueReport()');
-  const stats = await api.ev(`(()=>[...document.querySelectorAll('#party.in-battle .pcard .pstats i')]
-    .map(i=>i.textContent))()`);
-  api.check('Часть 1 — HUD 235×62, три карточки 64–76 px, полные имена и статы значками',
-    hud.panel.w >= 231 && hud.panel.w <= 239 && hud.panel.h >= 60 && hud.panel.h <= 64 &&
-    hud.party.length === 3 && hud.party.every(c => c.h >= 64 && c.h <= 76 &&
-      !!c.name && !c.name.includes('…') && !c.nameClipped && !c.statsClipped) &&
-    stats.length === 12 && stats.every(s => /^[⚔🛡✨⚡]/.test(s)) &&
+  const stats = await api.ev(`(()=>[...document.querySelectorAll('#party.in-battle .pcard .pstats')]
+    .map(e=>getComputedStyle(e).display))()`);
+  api.check('Часть 1 — равные компактные плашки, три портрета внизу и полные имена',
+    hud.enemyCards.length === 3 && hud.enemyCards.every(c =>
+      c.w >= 80 && c.w <= 90 && c.h >= 36 && c.h <= 44 && c.face && !c.nameClipped) &&
+    hud.party.length === 3 && hud.party.every(c => c.h >= 36 && c.h <= 44 &&
+      !!c.name && !c.name.includes('…') && !c.nameClipped) &&
+    hud.party[0].w === hud.enemyCards[0].w && hud.party[0].h === hud.enemyCards[0].h &&
+    stats.length === 3 && stats.every(d => d === 'none') &&
     queue.visible && queue.rows.length <= 5 && queue.limit === 5 &&
     await api.ev(`document.getElementById('turnQueue').getBoundingClientRect().width`) <= 96,
-    JSON.stringify({ panel: hud.panel, cards: hud.party.map(c => ({ h: c.h, name: c.name })),
-      stats: stats.length, rows: queue.rows.length }));
+    JSON.stringify({ panel: hud.panel, cards: hud.party.map(c => ({ w: c.w, h: c.h, name: c.name })),
+      enemies: hud.enemyCards.length, stats: stats.length, rows: queue.rows.length }));
 
   const battleOverlap = await api.ev(`(()=>{window.__mm6Debug.showToast('Сквозная проверка ПАРТИИ');
     return new Promise(r=>setTimeout(()=>r(window.__mm6Debug.overlapReport()),340));})()`);
@@ -138,10 +142,12 @@ runCdp('PARTY FINAL PART 8', async api => {
     return {count:batch.length,font40:texts.every(t=>/font-size="40"/.test(t)),
       glyphLeft:texts.every(t=>t.indexOf('data-sign=')>0&&
         t.indexOf('data-sign=')<t.indexOf('data-line="type"')),
+      contrast:texts.every(t=>t.includes('fill="#100c08"')&&t.includes('stroke="#f6c453"')&&
+        t.includes('fill="#ffd84a"')&&t.includes('fill="#fffdf2"')),
       hatch:/data-part="den-hatch"/.test(well)&&/data-lair="bandit"/.test(well)&&
         !/data-part="hidden-entrance"/.test(well)};})()`);
-  api.check('Часть 4 — 16 вывесок со шрифтом 40 и знаком слева; притон отдельным люком',
-    signs.count === 16 && signs.font40 && signs.glyphLeft && signs.hatch,
+  api.check('Часть 4 — 16 контрастных вывесок со шрифтом 40 и знаком слева; притон отдельным люком',
+    signs.count === 16 && signs.font40 && signs.glyphLeft && signs.contrast && signs.hatch,
     JSON.stringify(signs));
 
   // Часть 5: NPC в сцене, крупные портреты и непрерывные жесты.
@@ -201,14 +207,15 @@ runCdp('PARTY FINAL PART 8', async api => {
 
   // Часть 7: крупные полупрозрачные кнопки, скрытие на ПК и постоянная видимость на тач-экране.
   const controls = await api.ev('window.__mm6Debug.controlsReport()');
-  api.check('Часть 7 — крупные кнопки видны на ПК, полупрозрачны и не пересекают HUD',
-    controls.visible && controls.setting && !controls.hiddenClass &&
-    controls.buttons['move-up'].rect.w >= 48 && controls.buttons.btnAttack.rect.h >= 44 &&
-    controls.buttons['move-up'].alpha >= 0.2 && controls.buttons['move-up'].alpha <= 0.7 &&
+  api.check('Часть 7 — крупные кнопки видны на ПК, D-pad и боевые кнопки скрыты',
+    controls.visible && controls.setting && !controls.hiddenClass && !controls.dpad &&
+    controls.buttons.turnLeft.rect.w >= 48 && controls.buttons.turnLeft.rect.h >= 44 &&
+    controls.buttons.turnLeft.alpha >= 0.2 && controls.buttons.turnLeft.alpha <= 0.7 &&
+    !controls.buttons.btnAttack.visible && controls.buttons.btnShop.visible &&
     controls.overlaps.length === 0,
-    JSON.stringify({ visible: controls.visible, setting: controls.setting,
-      up: controls.buttons['move-up'], attack: controls.buttons.btnAttack,
-      overlaps: controls.overlaps }));
+    JSON.stringify({ visible: controls.visible, setting: controls.setting, dpad: controls.dpad,
+      turn: controls.buttons.turnLeft, attackVisible: controls.buttons.btnAttack.visible,
+      shopVisible: controls.buttons.btnShop.visible, overlaps: controls.overlaps }));
   const beforeTurn = await api.ev(`(()=>{const p=window.__mm6State().player;return {dir:p.dir};})()`);
   await press(api, '#turnLeft');
   const afterTurn = await api.ev(`(()=>{const p=window.__mm6State().player;return {dir:p.dir};})()`);

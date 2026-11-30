@@ -1,6 +1,6 @@
-// Часть 7: крупные полупрозрачные кнопки управления доступны на ПК и на тач-экране.
-// Кнопки реально двигают, поворачивают, открывают инвентарь/меню и бьют в бою;
-// H/Р и настройка скрывают их только на ПК. Пересечения с HUD запрещены.
+// Часть 7: крупные полупрозрачные кнопки управления, контекст боя и D-pad только на телефоне.
+// Боевые кнопки видны только в бою, лавка и задания — только на карте; H/настройка
+// скрывают кнопки на ПК, но не на тач-экране. Пересечения с HUD запрещены.
 // Запуск: node scripts/cdp-mm6-touch-controls.mjs
 import { runCdp } from './cdp-lib.mjs';
 
@@ -18,6 +18,11 @@ async function press(api, selector) {
 const player = api => api.ev(`(()=>{const g=window.__mm6State(),p=g.player;
   return {x:p.x,y:p.y,dir:p.dir,turn:g.world.turn,battle:!!g.battle};})()`);
 
+const mapIds = ['btnShop', 'btnQuests', 'btnInv', 'btnSettings', 'btnLog', 'turnLeft', 'turnRight'];
+const battleIds = ['btnAttack', 'btnSpell', 'btnFlee', 'btnInv', 'btnSettings', 'btnLog', 'turnLeft', 'turnRight'];
+const touchIds = ['move-up', 'move-down', 'move-left', 'move-right', ...mapIds];
+const visible = (report, ids) => ids.every(id => report.buttons[id] && report.buttons[id].visible);
+
 runCdp('TOUCH CONTROLS PART 7', async api => {
   await api.startGame();
   await api.ev(`Math.random=()=>0.5; window.__mm6Debug.startGame('normal',[0])`);
@@ -26,25 +31,22 @@ runCdp('TOUCH CONTROLS PART 7', async api => {
   await api.sleep(260);
 
   const pc = await api.ev('window.__mm6Debug.controlsReport()');
-  const ids = ['btnAttack', 'btnSpell', 'btnFlee', 'btnInv', 'btnShop', 'btnQuests',
-    'btnInteract', 'btnSettings', 'btnLog', 'turnLeft', 'turnRight'];
   api.check('крупные кнопки видны на ПК и не скрыты настройкой',
     pc.visible && pc.setting && !pc.hiddenClass && pc.display !== 'none' &&
-    ids.every(id => pc.buttons[id] && pc.buttons[id].visible),
+    visible(pc, mapIds) && !visible(pc, ['btnAttack', 'btnSpell', 'btnFlee']),
     JSON.stringify({visible:pc.visible,setting:pc.setting,display:pc.display,
-      missing:ids.filter(id => !pc.buttons[id] || !pc.buttons[id].visible)}));
-  const largeIds = ids.filter(id => id !== 'btnLog');
-  api.check('кнопки движения, поворота и действий достаточно крупные',
-    pc.dpad.w >= 150 && pc.turnPair.w >= 100 && pc.rightDock.w >= 110 &&
-    ['up', 'down', 'left', 'right'].every(k => pc.buttons['move-' + k]?.rect.w >= 48) &&
-    largeIds.every(id => pc.buttons[id].rect.w >= 44 && pc.buttons[id].rect.h >= 44) &&
+      missing:mapIds.filter(id => !pc.buttons[id] || !pc.buttons[id].visible),
+      battleShown:battleIds.filter(id => ['btnAttack','btnSpell','btnFlee'].includes(id) && pc.buttons[id]?.visible)}));
+  api.check('D-pad на ПК скрыт, кнопки поворота и действий остаются крупными',
+    !pc.dpad && pc.turnPair.w >= 100 && pc.rightDock.w >= 110 &&
+    mapIds.filter(id => id !== 'btnLog').every(id => pc.buttons[id].rect.w >= 44 && pc.buttons[id].rect.h >= 44) &&
     pc.buttons.btnLog.rect.h >= 28,
     JSON.stringify({dpad:pc.dpad,turn:pc.turnPair,right:pc.rightDock,
-      up:pc.buttons['move-up']?.rect,attack:pc.buttons.btnAttack?.rect}));
+      attack:pc.buttons.btnAttack?.rect}));
   api.check('кнопки полупрозрачные, фон не закрывает сцену',
-    ['move-up', 'btnAttack', 'btnInv', 'btnSettings'].every(k =>
+    ['turnLeft', 'btnInv', 'btnSettings', 'btnShop'].every(k =>
       pc.buttons[k].alpha >= 0.2 && pc.buttons[k].alpha <= 0.7),
-    JSON.stringify(Object.fromEntries(['move-up', 'btnAttack', 'btnInv', 'btnSettings']
+    JSON.stringify(Object.fromEntries(['turnLeft', 'btnInv', 'btnSettings', 'btnShop']
       .map(k => [k, pc.buttons[k]?.background]))));
   api.check('кнопки не перекрывают окна, плашки и сообщения на ПК',
     pc.overlaps.length === 0, JSON.stringify(pc.overlaps));
@@ -55,25 +57,24 @@ runCdp('TOUCH CONTROLS PART 7', async api => {
     await api.sleep(180);
     const view = await api.ev('window.__mm6Debug.controlsReport()');
     api.check(`кнопки видны и не пересекают HUD при ${w}×${h} на карте`,
-      view.visible && ids.every(id => view.buttons[id] && view.buttons[id].visible) &&
+      view.visible && visible(view, mapIds) && !view.buttons['move-up'].visible &&
       view.overlaps.length === 0,
       JSON.stringify({visible:view.visible,display:view.display,
-        missing:ids.filter(id => !view.buttons[id] || !view.buttons[id].visible),
+        missing:mapIds.filter(id => !view.buttons[id] || !view.buttons[id].visible),
         overlaps:view.overlaps}));
   }
   await api.viewport(1280, 720);
   await api.sleep(160);
 
+  // На ПК движение — клавиатурой: D-pad оставлен только для тач-экрана.
   const beforeMove = await player(api);
-  let moved = null;
-  for (const dir of ['up', 'down', 'left', 'right']) {
-    await press(api, `[data-move="${dir}"]`);
-    const now = await player(api);
-    if (now.battle) { await api.ev('window.__mm6Debug.closeBattle()'); continue; }
-    if (now.x !== beforeMove.x || now.y !== beforeMove.y) { moved = { dir, before: beforeMove, now }; break; }
-  }
-  api.check('кнопки движения реально перемещают героя и двигают ход',
-    !!moved && moved.now.turn >= moved.before.turn, JSON.stringify(moved));
+  await api.key('w');
+  await api.sleep(90);
+  const afterMove = await player(api);
+  api.check('клавиши движения перемещают героя и двигают ход',
+    (afterMove.x !== beforeMove.x || afterMove.y !== beforeMove.y) &&
+    afterMove.turn >= beforeMove.turn,
+    JSON.stringify({before:beforeMove,after:afterMove}));
 
   const beforeTurn = await player(api);
   await press(api, '#turnLeft');
@@ -121,12 +122,26 @@ runCdp('TOUCH CONTROLS PART 7', async api => {
     await api.sleep(180);
     const battleView = await api.ev('window.__mm6Debug.controlsReport()');
     api.check(`кнопки видны и не пересекают HUD при ${w}×${h} в бою`,
-      battleView.visible && ids.every(id => battleView.buttons[id] && battleView.buttons[id].visible) &&
+      battleView.visible && visible(battleView, battleIds) &&
+      !visible(battleView, ['btnShop', 'btnQuests', 'move-up']) &&
       battleView.overlaps.length === 0,
       JSON.stringify({visible:battleView.visible,display:battleView.display,
-        missing:ids.filter(id => !battleView.buttons[id] || !battleView.buttons[id].visible),
+        missing:battleIds.filter(id => !battleView.buttons[id] || !battleView.buttons[id].visible),
+        mapShown:['btnShop','btnQuests'].filter(id => battleView.buttons[id]?.visible),
         overlaps:battleView.overlaps}));
   }
+  await api.touchViewport(390, 844);
+  await api.sleep(200);
+  const touchBattle = await api.ev('window.__mm6Debug.controlsReport()');
+  api.check('на тач-экране в бою боевые кнопки и D-pad видны, лавка скрыта',
+    touchBattle.touch && touchBattle.visible && !!touchBattle.dpad &&
+    visible(touchBattle, battleIds) &&
+    !['btnShop', 'btnQuests'].some(id => touchBattle.buttons[id]?.visible) &&
+    touchBattle.overlaps.length === 0,
+    JSON.stringify({ touch: touchBattle.touch, dpad: touchBattle.dpad,
+      missing: battleIds.filter(id => !touchBattle.buttons[id]?.visible),
+      mapShown: ['btnShop', 'btnQuests'].filter(id => touchBattle.buttons[id]?.visible),
+      overlaps: touchBattle.overlaps }));
   await api.viewport(1280, 720);
   await api.sleep(160);
   await api.ev('window.__mm6Debug.closeBattle()');
@@ -152,28 +167,28 @@ runCdp('TOUCH CONTROLS PART 7', async api => {
   await api.touchViewport(390, 844);
   await api.sleep(200);
   const portrait = await api.ev('window.__mm6Debug.controlsReport()');
-  api.check('на тач-экране в портрете кнопки остаются видимыми при скрытой настройке',
+  api.check('на тач-экране в портрете D-pad и кнопки остаются видимыми при скрытой настройке',
     portrait.touch && portrait.visible && portrait.hiddenClass && portrait.display === 'flex' &&
-    ids.every(id => portrait.buttons[id] && portrait.buttons[id].visible) &&
-    portrait.overlaps.length === 0,
+    visible(portrait, touchIds) && portrait.overlaps.length === 0,
     JSON.stringify({touch:portrait.touch,visible:portrait.visible,display:portrait.display,
-      overlaps:portrait.overlaps}));
+      missing:touchIds.filter(id => !portrait.buttons[id] || !portrait.buttons[id].visible),
+      dpad:portrait.dpad,overlaps:portrait.overlaps}));
 
   await api.touchViewport(844, 390);
   await api.sleep(200);
   const landscape = await api.ev('window.__mm6Debug.controlsReport()');
   api.check('на тач-экране в ландшафте кнопки тоже всегда на месте',
-    landscape.touch && landscape.visible && landscape.hiddenClass &&
-    landscape.display === 'block' && landscape.overlaps.length === 0,
+    landscape.touch && landscape.visible && visible(landscape, touchIds) &&
+    landscape.overlaps.length === 0,
     JSON.stringify({touch:landscape.touch,visible:landscape.visible,
-      display:landscape.display,overlaps:landscape.overlaps}));
+      overlaps:landscape.overlaps}));
 
   await api.ev('window.__mm6Debug.setSettings({showControls:true})');
   await api.viewport(1280, 720);
-  await api.sleep(160);
+  await api.sleep(200);
   const restored = await api.ev('window.__mm6Debug.controlsReport()');
   api.check('после возврата настройки кнопки снова видны на ПК',
-    restored.visible && restored.setting && !restored.hiddenClass &&
-    restored.overlaps.length === 0, JSON.stringify({visible:restored.visible,
+    restored.visible && visible(restored, mapIds) && restored.overlaps.length === 0,
+    JSON.stringify({visible:restored.visible,missing:mapIds.filter(id => !restored.buttons[id]?.visible),
       overlaps:restored.overlaps}));
 });

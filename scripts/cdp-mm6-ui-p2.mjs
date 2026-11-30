@@ -110,29 +110,31 @@ try {
 
   // --- Размеры панелей ---
   const hud = await ev(`window.__mm6Debug.battleHudReport()`);
-  check('верхняя панель врага на 10% больше окна состояния', hud.panel.w >= 231 && hud.panel.w <= 239 &&
-    hud.panel.h >= 60 && hud.panel.h <= 64, JSON.stringify(hud.panel));
-  check('бейдж хода не перекрывает панель врага',
-    hud.panel.x + hud.panel.w <= hud.badge.x || hud.panel.x >= hud.badge.x + hud.badge.w,
-    JSON.stringify({ panel: hud.panel, badge: hud.badge }));
+  check('враги в отдельных компактных окнах слева, равных окнам героев',
+    hud.enemyCards.length === 3 && hud.enemyCards.every(c => c.w >= 80 && c.w <= 90 &&
+      c.h >= 36 && c.h <= 44 && c.face && /^\d+\/\d+$/.test(String(c.hpText)) &&
+      /^\d+\/\d+$/.test(String(c.mpText))),
+    JSON.stringify(hud.enemyCards));
+  check('бейдж хода не перекрывает окна врагов',
+    hud.panel.x + hud.panel.w < hud.badge.x, JSON.stringify({ panel: hud.panel, badge: hud.badge }));
   check('окно лога компактное', hud.msg.h <= 72 && hud.msg.h >= 60, JSON.stringify(hud.msg));
   const cardStyle = await ev(`(()=>{const e=document.querySelector('#party.in-battle .pcard');if(!e)return null;
     const s=getComputedStyle(e),q=n=>getComputedStyle(e.querySelector(n));
     return {emoji:q('.pemoji').fontSize,nums:q('.nums').fontSize,miniDisplay:q('.mini').display,
       bar:q('.pbar').height,mpBar:q('.pbar.mp').height,stats:q('.pstats').display,
       level:q('.plevel').display,face:q('.pface').width,cardClass:e.dataset.class};})()`);
-  check('плашки героев компактные, около +10%',
-    cardStyle && parseFloat(cardStyle.emoji) >= 16 && parseFloat(cardStyle.emoji) <= 18 &&
-    parseFloat(cardStyle.nums) >= 11 && parseFloat(cardStyle.nums) <= 12 &&
+  check('плашки героев компактные и одинаковые с плашками врагов',
+    cardStyle && parseFloat(cardStyle.nums) >= 7 && parseFloat(cardStyle.nums) <= 9 &&
     parseFloat(cardStyle.bar) >= 3 && parseFloat(cardStyle.bar) <= 4 &&
-    parseFloat(cardStyle.mpBar) >= 3 && parseFloat(cardStyle.mpBar) <= 4, JSON.stringify(cardStyle));
-  check('в бою статы значками, уровень и медальон видны, старая строка скрыта',
-    cardStyle && cardStyle.miniDisplay === 'none' && cardStyle.stats === 'flex' &&
-    cardStyle.level === 'block' && parseFloat(cardStyle.face) >= 20 && !!cardStyle.cardClass,
+    parseFloat(cardStyle.mpBar) >= 3 && parseFloat(cardStyle.mpBar) <= 4 &&
+    parseFloat(cardStyle.face) >= 18, JSON.stringify(cardStyle));
+  check('в бою портрет справа, старая длинная строка и статы скрыты',
+    cardStyle && cardStyle.miniDisplay === 'none' && cardStyle.stats === 'none' &&
+    cardStyle.level === 'none' && parseFloat(cardStyle.face) >= 18 && !!cardStyle.cardClass,
     JSON.stringify(cardStyle));
   const stageBottom = await ev(`document.getElementById('stage').getBoundingClientRect().bottom`);
-  check('плашки героев остаются внизу',
-    hud.party.length === 3 && hud.party.every(c => c.h >= 64 && c.h <= 76) &&
+  check('три портрета героев остаются внизу',
+    hud.party.length === 3 && hud.party.every(c => c.h >= 36 && c.h <= 44) &&
     hud.party.every(c => Math.abs(c.bottom - stageBottom) <= 10),
     JSON.stringify({ heights: hud.party.map(c => c.h), bottom: hud.party[0]?.bottom, stageBottom }));
   const queue = await ev(`window.__mm6Debug.turnQueueReport()`);
@@ -145,14 +147,16 @@ try {
     parseFloat(queueStyle.font) <= 9, JSON.stringify({ queue: { total: queue.total,
       limit: queue.limit, rows: queue.rows.length, more: queue.more }, style: queueStyle }));
 
-  // --- Честная подпись группы ---
+  // --- Честные имена в отдельных окнах ---
   check('разные враги перечислены полными именами',
-    hud.label === 'Черт, Скелет, Зелёный Паук', JSON.stringify(hud.label));
+    JSON.stringify(hud.enemyCards.map(c => c.name)) === JSON.stringify(['Черт', 'Скелет', 'Зелёный Паук']),
+    JSON.stringify(hud.enemyCards.map(c => c.name)));
   await startBattle(['Черт', 'Черт', 'Черт']);
   await waitFor(`(()=>{const b=window.__mm6State().battle;return !!b&&b.turn==='hero'&&!b.busy;})()`);
   await sleep(100);
-  const same = await ev(`window.__mm6Debug.battleHudReport().label`);
-  check('одинаковые враги получают честный счётчик', same === 'Черт +2', JSON.stringify(same));
+  const same = await ev(`window.__mm6Debug.battleHudReport().enemyCards.map(c=>c.name)`);
+  check('одинаковые враги получают стабильные номера',
+    JSON.stringify(same) === JSON.stringify(['Черт 1', 'Черт 2', 'Черт 3']), JSON.stringify(same));
 
   // --- Прокрутка боевого лога ---
   await ev(`(()=>{const b=window.__mm6State().battle;

@@ -39,6 +39,9 @@ runCdp('SIGNS LAYOUT PART 4', async api => {
         glyphLeft:!!glyph&&!!type&&box(glyph).right<=box(type).x+1,
         boxes:!!glyph&&!!type?{g:box(glyph),t:box(type)}:null,
         order:!!type&&!!shop&&type.textContent.trim()+' «'+shop.textContent.trim()+'»'===e.sign_text,
+        contrast:text.includes('fill="#100c08"')&&text.includes('stroke="#f6c453"')&&
+          text.includes('stroke-width="3"')&&!!type&&!!shop&&
+          type.getAttribute('fill')==='#ffd84a'&&shop.getAttribute('fill')==='#fffdf2',
         hatch:/data-part="den-hatch"/.test(text)&&/data-lair="bandit"/.test(text)&&
           !/data-part="hidden-entrance"/.test(text),board:!!board});
     }
@@ -57,6 +60,22 @@ runCdp('SIGNS LAYOUT PART 4', async api => {
   api.check('у колодца отдельный бандитский люк, скрытого входа нет',
     !!well && well.hatch && facades.filter(f => f.hatch).length === 1,
     JSON.stringify({ well: !!well, hatches: facades.filter(f => f.hatch).map(f => f.id) }));
+  api.check('все вывески контрастные: тёмная доска, светлый кант и яркий текст',
+    facades.every(f => f.contrast),
+    JSON.stringify(facades.filter(f => !f.contrast).map(f => f.id)));
+
+  const ids = new Set(report.manifest.map(e => e.id));
+  const names = report.cells.flatMap(c => c.buildings || []);
+  const signById = new Map(report.manifest.map(e => [e.id, e.sign_text]));
+  const placed = [...new Set(report.cells.flatMap(c => c.placed))];
+  api.check('каждое поселение подписано фасадом из манифеста: все 16 типов во дворе',
+    report.cells.length > 0 && report.cells.every(c =>
+      (c.buildings || []).every(b => ids.has(String(b.buildingId))) &&
+      c.placed.every(id => ids.has(id))) &&
+    placed.length === report.manifest.length &&
+    names.length > 0 && names.every(b => signById.get(String(b.buildingId)) === b.name),
+    JSON.stringify({ settlements: report.cells.length, placed: placed.length,
+      badNames: names.filter(b => signById.get(String(b.buildingId)) !== b.name) }));
 
   const drawn = report.drawn.filter(d => d.drawn);
   api.check('вывески реально рисуются на карте из SVG-манифеста, а не заглушками',
