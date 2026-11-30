@@ -31,7 +31,7 @@ await runCdp('SIGNS LAYOUT', async api => {
         right:+(r.right-sr.left).toFixed(1), bottom:+(r.bottom-sr.top).toFixed(1)};};
       const texts=nodes.map(t=>({...box(t),label:t.getAttribute('data-line'),
         text:t.textContent,stroke:t.getAttribute('stroke-width'),
-        fontSize:t.getAttribute('font-size'),
+        fontSize:t.getAttribute('font-size'),weight:t.getAttribute('font-weight'),
         rendering:getComputedStyle(t).textRendering,fill:t.getAttribute('fill')}));
       const hatch=svg.querySelector('#denHatch');
       const decor=svg.querySelector('#decor');
@@ -120,10 +120,11 @@ await runCdp('SIGNS LAYOUT', async api => {
   // даёт ~8.4 px по высоте: длинные строки сжимаются по ширине, но не по высоте.
   const worldFont = rows.map(r => ({ stem: r.stem,
     font: r.texts.map(t => +(Number(t.fontSize) * 108 / 512).toFixed(1)),
+    bold: r.texts.every(t => t.weight === '900'),
     boardH: +(Number(r.board && r.board.h) * 96 / 512).toFixed(1) }));
-  api.check('вывеска читаема в масштабе мира: шрифт ≥ 8 px, доска ≥ 20 px',
+  api.check('вывеска читаема в масштабе мира: шрифт ≥ 8 px, жирность 900, доска ≥ 25 px',
     worldFont.length === 16 && worldFont.every(r => r.font.length === 2 &&
-      r.font.every(px => px >= 8) && r.boardH >= 20),
+      r.font.every(px => px >= 8) && r.bold && r.boardH >= 25),
     JSON.stringify(worldFont));
 
   const hatches = rows.filter(r => r.hatch);
