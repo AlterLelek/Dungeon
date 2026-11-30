@@ -1045,6 +1045,9 @@ function toast(text,type,speaker){
   const t=$('toast'); if(t){ t.textContent=text; t.style.maxWidth=''; syncToastPlacement(); t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2300); }
   logMessage(text,type,speaker,'toast');
 }
+/* Деловые сообщения лавки идут только в журнал: покупка не открывает диалог
+   посреди окна лавки. Реплики NPC по-прежнему идут через npcSay(). */
+function shopNotice(text){ logMessage(text,'shop'); }
 
 /* ===== Часть 4: живые диалоги NPC ===== */
 const NPC_GESTURE_BY_KIND={
@@ -4613,14 +4616,14 @@ function shopRow(icon,name,sub,buttons,mode){
 function buy(price,add){
   const cost=Math.max(0,Math.round(price));
   if(!game||!game.shopOpen) return false;
-  if(game.gold<cost){ toast('Не хватает золота: нужно '+cost+' монет.'); return false; }
+  if(game.gold<cost){ shopNotice('Не хватает золота: нужно '+cost+' монет.'); return false; }
   const goldBefore=game.gold;
   game.gold-=cost;
   lastAddBlocked=false;
   add();
   if(lastAddBlocked){
     game.gold=goldBefore;
-    toast('Покупка отменена: нет места в инвентаре.');
+    shopNotice('Покупка отменена: нет места в инвентаре.');
     renderShop(); updateParty(); return false;
   }
   sfx('coins'); renderShop(); updateParty();
@@ -4657,7 +4660,7 @@ function addShopWeapon(def,w,h){
         sell:Math.max(1,Math.floor(price*((SHOP_STOCK[def.id]||{}).sell||.6))),quality:w.quality,wkind:w.kind||weaponKind(w.name),set:w.set||'any',
         weight:w.weight,reforges:0,enchant:null,icon:'⚔',id:w.id||null,sprite:w.sprite||null,tier:w.tier||null,
         schools:(w.schools||[]).slice(),grade:w.grade||null});
-      equipOnHero(h,'weapon',it); toast('Куплено и надето на '+heroName(h)+': '+displayName);
+      equipOnHero(h,'weapon',it); shopNotice('Куплено и надето на '+heroName(h)+': '+displayName);
     }),game.gold<price)],'ПОКУПКА');
 }
 function addShopArmor(def,a,h){
@@ -4676,7 +4679,7 @@ function addShopArmor(def,a,h){
         weight:a.weight,armorCategory:a.armorCategory,quality:a.quality===undefined?1:a.quality,upgrades:0,
         icon:a.icon||'🛡',sprite:a.sprite||null,tier:a.tier||null,id:a.id||null,group:a.group||null,
         schools:(a.schools||[]).slice(),grade:a.grade||null});
-      equipOnHero(h,slot,it); toast('Надето на '+heroName(h)+': '+a.name);
+      equipOnHero(h,slot,it); shopNotice('Надето на '+heroName(h)+': '+a.name);
     }),game.gold<price)],'ПОКУПКА');
 }
 function weaponIcon(kind){
@@ -4701,8 +4704,8 @@ function reforgeSection(h,kind){
         if(buy(cost,()=>{
           upgrades++;
           const inc=Math.max(1,Math.ceil(((isArmor?it.baseArmor:it.baseDmg)||1)/5));
-          if(isArmor){ it.upgrades=upgrades; it.armorDef+=inc; toast('Усиление брони: '+it.name+' +'+inc+' защиты'); }
-          else { it.reforges=upgrades; it.dmg+=inc; toast('Перековка: '+it.name+' +'+inc+' урона'); }
+          if(isArmor){ it.upgrades=upgrades; it.armorDef+=inc; shopNotice('Усиление брони: '+it.name+' +'+inc+' защиты'); }
+          else { it.reforges=upgrades; it.dmg+=inc; shopNotice('Перековка: '+it.name+' +'+inc+' урона'); }
         })) renderShop();
       },!ok)],'УСИЛЕНИЕ');
   });
@@ -5081,7 +5084,7 @@ function renderShop(){
       shopRow(s.icon,s.name,'Заклинание: '+(spell(s.spell)||{}).name+' · '+(SPELL_TIERS.find(t=>t.id===(spell(s.spell)||{}).tier)||{}).name,
         [shopButton('🪙 '+price,()=>buy(price,()=>{
           addItem({id:s.id,type:'scroll',name:s.name,icon:s.icon,spell:s.spell,cost:price,sell:Math.floor(price*.5)});
-          toast('Куплен: '+s.name);
+          shopNotice('Куплен: '+s.name);
         }),game.gold<price)],'ПОКУПКА');
     });
     SPELLS.filter(spellHasEffect).forEach(s=>{
@@ -5092,7 +5095,7 @@ function renderShop(){
       const why=gated?'Нужен ранг магии: '+needRank:restrictionText(h);
       shopRow(s.icon,s.name,s.desc+' · '+((SPELL_TIERS.find(t=>t.id===s.tier)||{}).name||'')+' · '+s.mp+' MP'+(needRank!=='novice'?' · ранг '+needRank:''),
         [shopButton(known?'Изучено':gated?'⚠ '+needRank:restricted?'⚠ перегруз':'🪙 '+price+' выучить',()=>buy(price,()=>{
-          h.spells.push(s.id); h.mpDiscount=stock.spellDiscount||1; toast('Изучено: '+s.name+' (mana дешевле)');
+          h.spells.push(s.id); h.mpDiscount=stock.spellDiscount||1; shopNotice('Изучено: '+s.name+' (mana дешевле)');
         }),known||gated||restricted||game.gold<price,null,why)],'ОБУЧЕНИЕ');
     });
     shopRow('🧪','Зелье маны','Восстанавливает 15 MP',[shopButton('🪙 6',()=>buy(6,()=>{
@@ -5102,7 +5105,7 @@ function renderShop(){
     GRENADE_ITEMS.forEach(it=>{
       const price=Math.max(2,Math.round(it.cost*stock.price));
       shopRow(it.icon,it.name,'Урон '+(GRENADES[it.element]||{}).damage+' · '+(GRENADES[it.element]||{}).effect,[
-        shopButton('🪙 '+price,()=>buy(price,()=>{ addItem(Object.assign({},it,{cost:price,sell:Math.floor(price*.5)})); toast('Куплена: '+it.name); }),game.gold<price)
+        shopButton('🪙 '+price,()=>buy(price,()=>{ addItem(Object.assign({},it,{cost:price,sell:Math.floor(price*.5)})); shopNotice('Куплена: '+it.name); }),game.gold<price)
       ],'ПОКУПКА');
     });
     shopSec('Гильдия магии · ранг');
@@ -5153,7 +5156,7 @@ function renderShop(){
     shopSec('Еда и напитки · кладётся в сумку, эффект применяется при использовании');
     FOODS.forEach(f=>shopRow(f.icon,f.name,f.desc+' · 🪙 '+f.cost,[shopButton('🪙 '+f.cost+' купить',()=>buy(f.cost,()=>{
       addItem({id:f.id,type:'food',name:f.name,icon:f.icon,hp:f.hp,mp:f.mp,desc:f.desc,cost:f.cost,sell:f.sell});
-      toast('Куплено: '+f.name);
+      shopNotice('Куплено: '+f.name);
     }),game.gold<f.cost)],'ЕДА'));
   }
   if(def.id==='market'){
@@ -5177,7 +5180,7 @@ function renderShop(){
             ' · класс '+cls.number+(containerAvailable(kind)?'':' · нужна носка'),[
             shopButton('🪙 '+price,()=>buy(price,()=>{
               addItem(itemInstance(def.id,{cost:price,sell:Math.floor(price*.5)}));
-              toast('Куплено: '+def.name+'. Замените ёмкость в инвентаре.');
+              shopNotice('Куплено: '+def.name+'. Замените ёмкость в инвентаре.');
             }),game.gold<price)
           ],'ЁМКОСТЬ');
         });
@@ -5245,31 +5248,31 @@ function crystalCount(){ return game?game.bag.filter(i=>i.type==='crystal').redu
 function forgeItem(uid){
   const it=game.bag.find(i=>i.uid===uid); if(!it||it.type!=='weapon') return false;
   const cost=forgeCost(it);
-  if((QUALITY[it.quality]||QUALITY[0]).id<1){ toast('Ржавое оружие нельзя перековать.'); return false; }
-  if((it.reforges||0)>=5){ toast('Достигнут предел перековок (5).'); return false; }
-  if(!game.shopOpen||game.gold<cost){ toast('Не хватает золота.'); return false; }
+  if((QUALITY[it.quality]||QUALITY[0]).id<1){ shopNotice('Ржавое оружие нельзя перековать.'); return false; }
+  if((it.reforges||0)>=5){ shopNotice('Достигнут предел перековок (5).'); return false; }
+  if(!game.shopOpen||game.gold<cost){ shopNotice('Не хватает золота.'); return false; }
   game.gold-=cost; it.reforges=(it.reforges||0)+1;
   it.dmg+=Math.max(1,Math.ceil(it.baseDmg/5));
-  toast('Перековка: '+it.name+' +'+Math.max(1,Math.ceil(it.baseDmg/5))+' урона');
+  shopNotice('Перековка: '+it.name+' +'+Math.max(1,Math.ceil(it.baseDmg/5))+' урона');
   sfx('coins'); updateParty(); return true;
 }
 function enchantItem(uid,liquidId,withCrystal){
   const it=game.bag.find(i=>i.uid===uid); if(!it||it.type!=='weapon') return false;
   const liq=liquid(liquidId); if(!liq) return false;
-  if((QUALITY[it.quality]||QUALITY[0]).id<1||(it.reforges||0)>=5||!game.shopOpen){ toast('Оружие нельзя зачаровать.'); return false; }
+  if((QUALITY[it.quality]||QUALITY[0]).id<1||(it.reforges||0)>=5||!game.shopOpen){ shopNotice('Оружие нельзя зачаровать.'); return false; }
   const liqItem=game.bag.find(i=>i.type==='liquid'&&i.id===liquidId);
-  if(!liqItem){ toast('Нет жидкости: '+liq.name); return false; }
+  if(!liqItem){ shopNotice('Нет жидкости: '+liq.name); return false; }
   const cost=forgeCost(it)+(withCrystal?2:4);
   const cr=game.bag.find(i=>i.type==='crystal');
-  if(withCrystal&&!cr){ toast('Нет кристалла.'); return false; }
-  if(game.gold<cost){ toast('Не хватает золота.'); return false; }
+  if(withCrystal&&!cr){ shopNotice('Нет кристалла.'); return false; }
+  if(game.gold<cost){ shopNotice('Не хватает золота.'); return false; }
   game.gold-=cost; liqItem.count=(liqItem.count||1)-1;
   if(liqItem.count<=0) game.bag.splice(game.bag.indexOf(liqItem),1);
   if(withCrystal){ forgeItemFree(it); cr.count=(cr.count||1)-1; if(cr.count<=0) game.bag.splice(game.bag.indexOf(cr),1); }
   it.enchant={id:liq.id,stat:liq.stat,value:liq.value,color:liq.color};
   const base=it.baseName||it.name.replace(/ [^ ]+$/,'');
   it.baseName=base; it.name=base+' '+(LIQUID_NAME[liq.id]||liq.stat);
-  toast('Зачарование: '+it.name); sfx('ui'); updateParty(); return true;
+  shopNotice('Зачарование: '+it.name); sfx('ui'); updateParty(); return true;
 }
 function forgeItemFree(it){
   if((it.reforges||0)>=5) return;
