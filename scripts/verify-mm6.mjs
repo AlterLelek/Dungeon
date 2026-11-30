@@ -7,6 +7,16 @@ import { join } from 'node:path';
 // Версия обязана расти механически: каждый запуск verify требует бампа
 // минорной части package.json относительно последнего зафиксированного значения.
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+const versionModule = readFileSync('version.js', 'utf8');
+const moduleMatch = versionModule.match(/export\s+const\s+VERSION\s*=\s*['"]([^'"]+)['"]/);
+const gameConfig = readFileSync('games/dungeon28/config.js', 'utf8');
+const hubPage = readFileSync('index.html', 'utf8');
+const linkedFromGame = /import\s*\{\s*VERSION\s*\}\s*from\s*['"]\.\.\/\.\.\/version\.js['"]/.test(gameConfig);
+const linkedFromHub = /import\s*\{\s*VERSION\s*\}\s*from\s*['"]\.\/version\.js['"]/.test(hubPage);
+if (!moduleMatch || moduleMatch[1] !== pkg.version || !linkedFromGame || !linkedFromHub) {
+  console.error('VERSION OUT OF SYNC');
+  process.exit(1);
+}
 const versionMinor = Number(String(pkg.version).split('.')[1]);
 const lastVersionPath = '.last-version';
 const lastVersion = existsSync(lastVersionPath)
