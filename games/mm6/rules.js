@@ -5,7 +5,7 @@
 export const SAVE_VERSION = 3;
 export const BASE_XP = 50;
 export const SKILL_CAP_PER_LEVEL = 2;
-export const ACTIVE_ENEMY_LIMIT = 12;
+export const ACTIVE_ENEMY_LIMIT = 9;
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const finite = (v, fallback) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
@@ -34,14 +34,14 @@ export function threatOf(level, threatBase = 1) {
   return Math.max(1, Math.floor(finite(threatBase, 1))) + Math.floor((lv - 1) / 3);
 }
 
-/* Новый бюджет боя: старый clamp(sumLevels*2.5,6,40) не выдерживает стай 4-8.
-   sum(levels)*2 + heroes*6 + elites*4, ограничено 16..80; активных не больше 12. */
+/* Бюджет боя уменьшен на четверть вместе с числом одновременно активных врагов:
+   sum(levels)*1.5 + heroes*4.5 + elites*3, ограничено 12..60; активных не больше 9. */
 export function battleBudget(options = {}) {
   const levels = Array.isArray(options.levels) ? options.levels : [];
   const sum = levels.reduce((a, v) => a + Math.max(1, finite(v, 1)), 0);
   const heroes = Math.max(1, finite(options.heroes, 3));
   const elites = Math.max(0, finite(options.elites, 0));
-  return clamp(Math.round(sum * 2 + heroes * 6 + elites * 4), 16, 80);
+  return clamp(Math.round(sum * 1.5 + heroes * 4.5 + elites * 3), 12, 60);
 }
 
 export function trainerCost(options = {}) {
@@ -243,17 +243,17 @@ export function churchCost(partyGold) {
 export const LAIR_TEMPLATES = {
   mouse_nest: {
     id: 'mouse_nest', name: 'Гнездо мышей',
-    enemies: [{ id: 'mouse', count: [3, 5] }, { id: 'mouse', variant: 'wizard', count: [1, 2] }, { id: 'mouse', variant: 'king', count: 1 }],
+    enemies: [{ id: 'mouse', count: [2, 4] }, { id: 'mouse', variant: 'wizard', count: 1 }, { id: 'mouse', variant: 'king', count: 1 }],
     chests: [{ items: ['ring_1', 'gold'], gold: [8, 20] }, { items: ['gold', 'scroll_1'], gold: [5, 14] }]
   },
   spider_lair: {
     id: 'spider_lair', name: 'Логово пауков',
-    enemies: [{ id: 'spider', count: [4, 6] }, { id: 'spider', elite: true, count: [1, 2] }],
+    enemies: [{ id: 'spider', count: [3, 5] }, { id: 'spider', elite: true, count: 1 }],
     chests: [{ items: ['silk', 'gold'], gold: [4, 12] }, { items: ['silk', 'potion_hp'], gold: [2, 8] }]
   },
   bone_yard: {
     id: 'bone_yard', name: 'Костница',
-    enemies: [{ id: 'skeleton', count: [4, 6] }, { id: 'skeleton', elite: true, leader: true, count: 1 }],
+    enemies: [{ id: 'skeleton', count: [3, 5] }, { id: 'skeleton', elite: true, leader: true, count: 1 }],
     chests: [{ items: ['bone', 'gold'], gold: [6, 16] }]
   }
 };
@@ -347,7 +347,7 @@ export const RULES_SUMMARY = {
   baseXP: BASE_XP,
   experience: 'level N = (N-1)*baseXP; total = N*(N-1)/2*baseXP',
   diminishing: 'base * max(0.1, 1 - 0.1*k), k = heroLevel - enemyLevel',
-  battleBudget: 'clamp(sum(levels)*2 + heroes*6 + elites*4, 16, 80); active <= 12',
+  battleBudget: 'clamp(sum(levels)*1.5 + heroes*4.5 + elites*3, 12, 60); active <= 9',
   tithe: `max(${CHURCH_TITHE_MIN}, floor(gold*${CHURCH_TITHE_RATE}))`,
   friendlyFire: FRIENDLY_FIRE_RATIO,
   carrying: 'rank 1/2/3 = bag / bag+chest / bag+chest+belt; pockets and purse always',

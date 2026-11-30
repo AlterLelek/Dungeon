@@ -101,8 +101,8 @@ try {
     report.profiles.mouse.level === 1 && report.profiles.mouse.baseXp === 25 &&
     report.threat.at1 === 1 && report.threat.at4 === 2 && report.threat.at7 === 4,
     JSON.stringify({ mouse: report.profiles.mouse, threat: report.threat }));
-  check('стаи 4–8 и лимит активных врагов 12',
-    report.packs.length >= 3 && report.packs.every(n => n >= 4 && n <= 8) && report.battle.limit === 12,
+  check('стаи 3–6 и лимит активных врагов 9',
+    report.packs.length >= 3 && report.packs.every(n => n >= 3 && n <= 6) && report.battle.limit === 9,
     JSON.stringify({ packs: report.packs, limit: report.battle.limit }));
 
   const mice = await ev(`['soldier','wizard','king'].map(v=>window.__mm6Debug.spawnVariant('mouse',v))`);
@@ -155,7 +155,7 @@ try {
   check('шаблоны логовищ: мышиное гнездо с королём и кладами, пауки и костница',
     lairs.mouse.enemies.some(e => e.variantId === 'king') &&
     lairs.mouse.enemies.filter(e => e.variantId === 'wizard').length >= 1 &&
-    lairs.mouse.enemies.filter(e => e.variantId === 'soldier').length >= 3 && lairs.mouse.chests === 2 &&
+    lairs.mouse.enemies.filter(e => e.variantId === 'soldier').length >= 2 && lairs.mouse.chests === 2 &&
     lairs.spider.enemies.some(e => e.elite) && lairs.spider.chests >= 1 &&
     lairs.bone.enemies.some(e => e.leader) && lairs.bone.chests >= 1,
     JSON.stringify({ mouse: lairs.mouse.enemies.map(e => e.variantId), chests: {
@@ -170,11 +170,11 @@ try {
     atk:1,def:0,combatSpeed:1,acts:1,moveEvery:1,gold:[1,3]}));
     const b=window.__mm6Debug.startBattle(specs); return window.__mm6Debug.battleLimitReport();})()`);
   check('лишние враги становятся зрителями, а не активными юнитами',
-    limited && limited.active === 12 && limited.spectators === 8 && limited.unitsAligned &&
-    limited.budget >= 16 && limited.budget <= 80, JSON.stringify(limited));
+    limited && limited.active === 9 && limited.spectators === 11 && limited.unitsAligned &&
+    limited.budget >= 12 && limited.budget <= 60, JSON.stringify(limited));
   const reinforced = await ev('window.__mm6Debug.forceReinforcement()');
   check('подкрепление приходит с корректным индексом в b.units',
-    reinforced && reinforced.ok && reinforced.active === 13 && reinforced.spectators === 7 && reinforced.unitsAligned,
+    reinforced && reinforced.ok && reinforced.active === 10 && reinforced.spectators === 10 && reinforced.unitsAligned,
     JSON.stringify(reinforced));
 
   const shopOk = await ev('window.__mm6Debug.shopReport()');
