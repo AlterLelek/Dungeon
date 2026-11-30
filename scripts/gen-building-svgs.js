@@ -22,6 +22,9 @@ const C = {
   red: '#b93a2b', blue: '#3b6ea5', ice: '#93c5fd', green: '#4f8a44',
   violet: '#6d3b8f', gold: '#e8c14a', metal: '#8a8f98', white: '#f3efe2',
   glass: '#2f4a52', glassLight: '#4f7b84', glassGlint: '#8fc0c4',
+  // Вывеска: почти чёрная доска и светлый кант, чтобы тип лавки читался
+  // даже когда фасад выведен в мире крошечным спрайтом.
+  signPlate: '#100c08', signRim: '#f6c453', signGold: '#ffd84a', signWhite: '#fffdf2',
 };
 
 const MATERIALS = {
@@ -252,17 +255,20 @@ function signLayer(y, icon, fullName) {
   const parts = signParts(fullName);
   const layout = signLayout(parts);
   const right = SIGN.x + layout.boardW;
+  const rim = `<path d="M${SIGN.x - 4} ${y - 4} H${right + 4} V${y + SIGN.h + 4} H${SIGN.x - 4}Z" fill="none" stroke="${C.signRim}" stroke-width="5" stroke-linejoin="miter" stroke-linecap="square"/>`;
   const board = `<path id="signBoard" d="M${SIGN.x} ${y} H${right} V${y + SIGN.h} H${SIGN.x}Z" fill="${C.wood}" stroke="${C.outline}" stroke-width="3" stroke-linejoin="miter" stroke-linecap="square"/>`;
-  const plate = flat(SIGN.x + 6, y + 5, layout.boardW - 12, SIGN.h - 10, '#4a2e18');
+  const plate = flat(SIGN.x + 6, y + 5, layout.boardW - 12, SIGN.h - 10, C.signPlate);
+  const keyline = flat(SIGN.x + 10, y + 9, layout.boardW - 20, 3, C.signRim) +
+    flat(SIGN.x + 10, y + SIGN.h - 12, layout.boardW - 20, 3, C.signRim);
   const glyph = `<g transform="translate(${SIGN.iconX} ${y + SIGN.iconY}) scale(${SIGN.iconScale})" data-sign="${icon}">${ICONS[icon] || ICONS.house}</g>`;
   const text = layout.lines.map((line, i) => {
     const baseline = y + (layout.lines.length === 1 ? (SIGN.typeY + SIGN.shopY) / 2 : (i === 0 ? SIGN.typeY : SIGN.shopY));
     const label = layout.lines.length === 1 ? 'type' : (i === 0 ? 'type' : 'shop');
     const width = Math.min(layout.maxTextW, line.length * layout.size * SIGN.advance);
-    const fill = label === 'type' ? C.gold : C.white;
-    return `<text data-line="${label}" x="${SIGN.textX}" y="${baseline}" font-family="'Courier New', monospace" font-size="${layout.size}" font-weight="700" fill="${fill}" stroke="${C.outline}" stroke-width="2" paint-order="stroke" text-rendering="geometricPrecision" textLength="${width.toFixed(1)}" lengthAdjust="spacingAndGlyphs">${esc(line)}</text>`;
+    const fill = label === 'type' ? C.signGold : C.signWhite;
+    return `<text data-line="${label}" x="${SIGN.textX}" y="${baseline}" font-family="'Courier New', monospace" font-size="${layout.size}" font-weight="700" fill="${fill}" stroke="${C.outline}" stroke-width="3" paint-order="stroke" text-rendering="geometricPrecision" textLength="${width.toFixed(1)}" lengthAdjust="spacingAndGlyphs">${esc(line)}</text>`;
   }).join('');
-  return `  <g id="sign" data-sign-name="${esc(parts.full)}" data-sign-type="${esc(parts.type)}" data-sign-shop="${esc(parts.shop)}">${board}${plate}${glyph}${text}</g>`;
+  return `  <g id="sign" data-sign-name="${esc(parts.full)}" data-sign-type="${esc(parts.type)}" data-sign-shop="${esc(parts.shop)}">${rim}${board}${plate}${keyline}${glyph}${text}</g>`;
 }
 
 function foundation() {

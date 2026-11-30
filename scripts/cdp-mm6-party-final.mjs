@@ -140,10 +140,12 @@ runCdp('PARTY FINAL PART 8', async api => {
     return {count:batch.length,font40:texts.every(t=>/font-size="40"/.test(t)),
       glyphLeft:texts.every(t=>t.indexOf('data-sign=')>0&&
         t.indexOf('data-sign=')<t.indexOf('data-line="type"')),
+      contrast:texts.every(t=>t.includes('fill="#100c08"')&&t.includes('stroke="#f6c453"')&&
+        t.includes('fill="#ffd84a"')&&t.includes('fill="#fffdf2"')),
       hatch:/data-part="den-hatch"/.test(well)&&/data-lair="bandit"/.test(well)&&
         !/data-part="hidden-entrance"/.test(well)};})()`);
-  api.check('Часть 4 — 16 вывесок со шрифтом 40 и знаком слева; притон отдельным люком',
-    signs.count === 16 && signs.font40 && signs.glyphLeft && signs.hatch,
+  api.check('Часть 4 — 16 контрастных вывесок со шрифтом 40 и знаком слева; притон отдельным люком',
+    signs.count === 16 && signs.font40 && signs.glyphLeft && signs.contrast && signs.hatch,
     JSON.stringify(signs));
 
   // Часть 5: NPC в сцене, крупные портреты и непрерывные жесты.

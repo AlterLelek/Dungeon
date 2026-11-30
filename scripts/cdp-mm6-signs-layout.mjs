@@ -95,8 +95,9 @@ await runCdp('SIGNS LAYOUT', async api => {
     JSON.stringify(wrongGlyph.map(r => ({ stem: r.stem, board: r.board,
       glyph: r.glyph, textX: r.texts[0] && r.texts[0].x }))));
 
-  const extraLines = rows.filter(r => r.paths !== 2);
-  api.check('вертикальной разделительной линии слева нет', extraLines.length === 0,
+  const extraLines = rows.filter(r => r.paths !== 5);
+  api.check('вывеска состоит из канта, доски, тёмной плашки и двух акцентных полос; вертикальной линии нет',
+    extraLines.length === 0,
     JSON.stringify(extraLines.map(r => ({ stem: r.stem, paths: r.paths }))));
 
   const overlaps = (a, b) => !!a && !!b &&
@@ -108,10 +109,10 @@ await runCdp('SIGNS LAYOUT', async api => {
       glyph: r.glyph, decor: r.decorBoxes }))));
 
   const blurry = rows.filter(r => r.texts.length !== 2 || r.badStyle ||
-    r.texts.some(t => t.stroke !== '2' ||
+    r.texts.some(t => t.stroke !== '3' ||
       String(t.rendering).toLowerCase() !== 'geometricprecision' ||
       !t.fill || !t.text));
-  api.check('текст чёткий: обводка 2px и геометрический рендеринг', blurry.length === 0,
+  api.check('текст чёткий: обводка 3px и геометрический рендеринг', blurry.length === 0,
     JSON.stringify(blurry.map(r => ({ stem: r.stem, badStyle: r.badStyle,
       lines: r.texts.map(t => ({ stroke: t.stroke, rendering: t.rendering, fill: t.fill })) }))));
 
