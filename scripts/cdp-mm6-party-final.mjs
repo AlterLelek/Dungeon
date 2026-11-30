@@ -45,17 +45,19 @@ runCdp('PARTY FINAL PART 8', async api => {
   await api.sleep(180);
   const hud = await api.ev('window.__mm6Debug.battleHudReport()');
   const queue = await api.ev('window.__mm6Debug.turnQueueReport()');
-  const stats = await api.ev(`(()=>[...document.querySelectorAll('#party.in-battle .pcard .pstats i')]
-    .map(i=>i.textContent))()`);
-  api.check('Часть 1 — HUD 235×62, три карточки 64–76 px, полные имена и статы значками',
-    hud.panel.w >= 231 && hud.panel.w <= 239 && hud.panel.h >= 60 && hud.panel.h <= 64 &&
-    hud.party.length === 3 && hud.party.every(c => c.h >= 64 && c.h <= 76 &&
-      !!c.name && !c.name.includes('…') && !c.nameClipped && !c.statsClipped) &&
-    stats.length === 12 && stats.every(s => /^[⚔🛡✨⚡]/.test(s)) &&
+  const stats = await api.ev(`(()=>[...document.querySelectorAll('#party.in-battle .pcard .pstats')]
+    .map(e=>getComputedStyle(e).display))()`);
+  api.check('Часть 1 — равные компактные плашки, три портрета внизу и полные имена',
+    hud.enemyCards.length === 3 && hud.enemyCards.every(c =>
+      c.w >= 80 && c.w <= 90 && c.h >= 36 && c.h <= 44 && c.face && !c.nameClipped) &&
+    hud.party.length === 3 && hud.party.every(c => c.h >= 36 && c.h <= 44 &&
+      !!c.name && !c.name.includes('…') && !c.nameClipped) &&
+    hud.party[0].w === hud.enemyCards[0].w && hud.party[0].h === hud.enemyCards[0].h &&
+    stats.length === 3 && stats.every(d => d === 'none') &&
     queue.visible && queue.rows.length <= 5 && queue.limit === 5 &&
     await api.ev(`document.getElementById('turnQueue').getBoundingClientRect().width`) <= 96,
-    JSON.stringify({ panel: hud.panel, cards: hud.party.map(c => ({ h: c.h, name: c.name })),
-      stats: stats.length, rows: queue.rows.length }));
+    JSON.stringify({ panel: hud.panel, cards: hud.party.map(c => ({ w: c.w, h: c.h, name: c.name })),
+      enemies: hud.enemyCards.length, stats: stats.length, rows: queue.rows.length }));
 
   const battleOverlap = await api.ev(`(()=>{window.__mm6Debug.showToast('Сквозная проверка ПАРТИИ');
     return new Promise(r=>setTimeout(()=>r(window.__mm6Debug.overlapReport()),340));})()`);

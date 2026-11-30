@@ -244,9 +244,10 @@ try {
     window.__mm6Debug.startBattle([{name:'Предводитель Элитный Скелет',alive:true,hp:1000,maxHp:1000,atk:3,defVal:2,speed:1,def:{},gold:[0,0]}]);return true;})()`);
   await sleep(140);
   const hud = await ev(`window.__mm6Debug.battleHudReport()`);
-  check('длинное имя врага не заходит на HP',
-    !hud.nameHp.overlap && hud.nameHp.name.width <= hud.nameHp.name.maxW,
-    JSON.stringify(hud.nameHp));
+  check('длинное имя врага целиком видно в отдельной плашке',
+    hud.enemyCards.length === 1 && !hud.enemyCards[0].nameClipped &&
+    hud.enemyCards[0].name === 'Предводитель Элитный Скелет',
+    JSON.stringify(hud.enemyCards));
   await ev(`window.__mm6Debug.closeBattle()`);
   const closed = await ev(`window.__mm6Debug.turnQueueReport()`);
   check('очередь скрывается при закрытии боя', closed === null || !closed.visible,
