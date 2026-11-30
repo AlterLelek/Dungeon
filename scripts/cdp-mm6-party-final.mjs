@@ -49,8 +49,9 @@ runCdp('PARTY FINAL PART 8', async api => {
   const queue = await api.ev('window.__mm6Debug.turnQueueReport()');
   const stats = await api.ev(`(()=>[...document.querySelectorAll('#party.in-battle .pcard .pstats')]
     .map(e=>getComputedStyle(e).display))()`);
-  api.check('Часть 1 — панель врага, крупные портреты внизу и полные имена',
-    hud.enemyCards.length === 0 && hud.panel.w >= 250 && hud.panel.h >= 120 &&
+  api.check('Часть 1 — карточки врагов, крупные портреты внизу и полные имена',
+    hud.enemyCards.length === 3 &&
+    hud.enemyCards.every(c => c.w >= 140 && c.h >= 80 && !!c.name && c.face) &&
     hud.enemyRows.length === 3 && hud.party.length === 3 &&
     hud.party.every(c => c.w >= 140 && c.w <= 152 && c.h >= 80 && c.h <= 90 &&
       !!c.name && !c.name.includes('…') && !c.nameClipped) &&

@@ -28,11 +28,13 @@ runCdp('BATTLE HUD PART 2', async api => {
   const hud = await api.ev('window.__mm6Debug.battleHudReport()');
   const queue = await api.ev('window.__mm6Debug.turnQueueReport()');
   const queueWidth = await api.ev(`document.getElementById('turnQueue').getBoundingClientRect().width`);
-  api.check('единая панель врагов слева не заходит на бейдж и показывает группы',
-    hud.enemyCards.length === 0 && hud.panel.w >= 250 && hud.panel.h >= 120 &&
-    hud.panel.x + hud.panel.w < hud.badge.x && hud.enemyRows.length === 3 &&
+  api.check('карточки врагов слева не заходят на бейдж и показывают каждую группу',
+    hud.enemyCards.length === 3 && hud.panel.x + hud.panel.w < hud.badge.x &&
+    hud.enemyCards.every(c => c.w >= 140 && c.h >= 80 && !!c.name && c.face) &&
+    hud.enemyRows.length === 3 &&
     hud.enemyRows.every(r => !!r.name && /^\d+\/\d+$/.test(String(r.hp + '/' + r.maxHp))),
-    JSON.stringify({ rows: hud.enemyRows, panel: hud.panel, badge: hud.badge }));
+    JSON.stringify({ rows: hud.enemyRows, cards: hud.enemyCards.map(c => [c.w, c.h]),
+      panel: hud.panel, badge: hud.badge }));
   api.check('очередь компактная, не более пяти строк и ниже окна врагов',
     queue.visible && queue.rows.length <= 5 && !!queue.more &&
     queue.rows.every(r => !!r.name) && queueWidth <= 96,
