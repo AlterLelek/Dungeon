@@ -117,9 +117,9 @@ try {
   await sleep(350);
   check('инвентарь открыт', await ev(`!document.getElementById('inventory').classList.contains('hidden')`));
   const grid = await ev(`window.__mm6Debug.inventoryGridReport()`);
-  check('сетка инвентаря фиксированная 9×16 без скролла', grid.expected.cols === 9 &&
-    grid.expected.rows === 16 && grid.expected.cells === 144 && grid.cells === 144 &&
-    grid.columns === 9 && grid.rows === 16 && grid.overflow === 'hidden' &&
+  check('сетка инвентаря фиксированная 5×5 без скролла', grid.expected.cols === 5 &&
+    grid.expected.rows === 5 && grid.expected.cells === 25 && grid.cells === 25 &&
+    grid.columns === 5 && grid.rows === 5 && grid.overflow === 'hidden' &&
     grid.scroll.height === grid.scroll.content,
     JSON.stringify(grid));
   const geomExpr = `(()=>{const q=(s)=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect(),c=getComputedStyle(e);
@@ -162,7 +162,7 @@ try {
   check('русское имя из каталога видно в инвентаре', !!overlay.title &&
     overlay.title.startsWith('Тёмный ледяной меч'), JSON.stringify(overlay.title));
 
-  // Жёсткий максимум: добавляем 200 предметов, в DOM остаётся ровно 144 клетки.
+  // Жёсткий максимум: добавляем 200 предметов, в DOM остаётся ровно 25 клеток.
   const hardMax = await ev(`(()=>{const g=window.__mm6State(),start=g.bag.length;
     for(let i=0;i<200;i++) g.bag.push({uid:'grid-fill-'+i,count:1,cost:0,sell:0,type:'misc',
       name:'Заполнитель '+i,icon:'•',weight:0});
@@ -170,7 +170,7 @@ try {
     const r=window.__mm6Debug.inventoryGridReport();
     g.bag.splice(start,200); window.__mm6Debug.toggleInventory(true);
     return r;})()`);
-  check('сетка не растёт сверх 144 клеток', hardMax.cells === 144 && hardMax.items <= 144 &&
+  check('сетка не растёт сверх 25 клеток', hardMax.cells === 25 && hardMax.items <= 25 &&
     hardMax.overflow === 'hidden' && hardMax.scroll.height === hardMax.scroll.content,
     JSON.stringify(hardMax));
   await ev(`document.getElementById('invClose').click()`);
