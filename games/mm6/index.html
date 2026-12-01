@@ -32,12 +32,16 @@ button,input,select{font-family:inherit}
 .dpad{display:none;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);gap:3px}
 @media (max-width:1024px) and (hover:none) and (pointer:coarse){
   .dpad{display:grid}
+  /* Селектор с #controls сильнее базового .turnPair{display:none} ниже в файле. */
+  #controls .turnPair{display:flex}
 }
 .dpad button{border:1px solid rgba(251,191,36,.62);border-radius:10px;background:rgba(12,15,30,.38);
   color:#ffe9b0;font-size:21px;font-weight:800;backdrop-filter:blur(3px);box-shadow:0 2px 10px rgba(0,0,0,.28)}
 .dpad .up{grid-area:1/2}.dpad .dn{grid-area:3/2}.dpad .lf{grid-area:2/1}.dpad .rt{grid-area:2/3}
 .dpad .mid{grid-area:2/2;background:rgba(0,0,0,.18);border-color:transparent;pointer-events:none;box-shadow:none;backdrop-filter:none}
-.turnPair{display:flex;gap:6px;align-items:flex-end}
+/* Поворотные стрелки — тоже только для телефона: на ПК герой поворачивается Q/E,
+   поэтому левый нижний угол остаётся свободным для сцены. */
+.turnPair{display:none;gap:6px;align-items:flex-end}
 .turnTri{position:relative;width:56px;height:64px;border:1px solid rgba(251,191,36,.58);border-radius:10px;
   background:rgba(12,15,30,.38);color:#ffe9b0;cursor:pointer;backdrop-filter:blur(3px);box-shadow:0 2px 10px rgba(0,0,0,.28)}
 .turnTri .tri{position:absolute;left:7px;top:4px;width:0;height:0;border-top:22px solid transparent;border-bottom:22px solid transparent;border-right:32px solid #fbbf24}
@@ -905,20 +909,41 @@ const W = 640, H = 360;
 const weather = createWeather(W, H, { cycleSteps: Number(DEFAULT_SETTINGS.weatherCycleSteps) || WEATHER_CYCLE_STEPS });
 const UI_FONT='"Segoe UI",Tahoma,sans-serif';
 /* Фигуры на поле боя одного роста: враги уменьшены на четверть (0.95 → 0.7125),
-   герои подняты до того же масштаба. Панель врага сводная больше не рисуется:
-   её заменили DOM-карточки #enemyHud по одной на монстра. */
+   герои подняты до того же масштаба. Левая треть поля остаётся свободной:
+   вражеский строй начинается от неё, отряд занимает правые две трети. */
 const BF={enemyY:168,enemyScale:.7125,heroY:290,heroScale:.7125,msgY:178,msgH:70,
-  msgX:140,msgW:340,enemyPanelW:258,enemyPanelH:134,badgeW:100};
+  msgX:16,msgW:340,enemyPanelW:258,enemyPanelH:134,badgeW:100};
+/* Границы строёв в долях ширины поля. Слева 1/3 не занята никем; враги идут
+   от этой границы вправо и заканчиваются до правого дока с кнопками. */
+const FORM={left:1/3,enemyRight:.72,heroRight:.84,pad:20};
 //Прежняя сводная панель врага: одна плашка сверху, но с расширенными данными.
 function enemyPanelRect(){
   return {x:settings.battleMirror?W-(BF.enemyPanelW+10):10,y:10,w:BF.enemyPanelW,h:BF.enemyPanelH};
 }
 // [ГОБОРЕНО] в вертикальном режиме окно лога уходит вправо от очереди ходов
 // и поднимается над карточками отряда: все плашки остаются отдельными.
-function battleMsgRect(){
+// battleMsgShift сдвигает лог вправо ровно настолько, насколько его левый край
+// пересекается с очередью ходов на средних экранах.
+let battleMsgShift=0;
+function battleMsgBase(){
   const portrait=window.matchMedia&&window.matchMedia('(orientation:portrait)').matches;
-  return portrait?{x:174,y:150,w:BF.msgW,h:BF.msgH}:
-    {x:BF.msgX,y:BF.msgY,w:BF.msgW,h:BF.msgH};
+  return portrait?{x:174,y:150}:{x:BF.msgX,y:BF.msgY};
+}
+function battleMsgRect(){
+  const base=battleMsgBase();
+  return {x:base.x+battleMsgShift,y:base.y,w:BF.msgW,h:BF.msgH};
+}
+function queueLogShift(){
+  const q=$('turnQueue');
+  if(!q||q.classList.contains('hidden')||!q.getClientRects().length) return 0;
+  const r=cv.getBoundingClientRect();
+  const scale=Math.min(r.width/W,r.height/H);
+  const vx=(r.width-W*scale)/2, vy=(r.height-H*scale)/2;
+  const base=battleMsgBase(), qr=q.getBoundingClientRect();
+  const logTop=r.top+vy+base.y*scale, logBottom=logTop+BF.msgH*scale;
+  if(!(qr.bottom>logTop-6&&qr.top<logBottom)) return 0;
+  const need=(qr.right-r.left-vx)/scale+8-base.x;
+  return Math.max(0,Math.min(W-BF.msgW-8-base.x,need));
 }
 // Тела павших героев рисуются в бою до его завершения; враги удаляются как раньше.
 const corpseDrawState={drawn:[],at:0};
@@ -3764,6 +3789,7 @@ function syncTurnQueuePosition(){
     // в правый верхний угол под кнопку журнала.
     el.style.left=Math.max(4,r.width-96).toFixed(1)+'px';
     el.style.top='38px';
+    battleMsgShift=queueLogShift();
     return;
   }
   // Очередь ходов стоит под карточками врагов: их реальная высота зависит от
@@ -3772,15 +3798,17 @@ function syncTurnQueuePosition(){
   if(eh&&!eh.classList.contains('hidden')){
     el.style.left=Math.max(4,eh.offsetLeft).toFixed(1)+'px';
     el.style.top=(eh.offsetTop+eh.offsetHeight+6).toFixed(1)+'px';
+    battleMsgShift=queueLogShift();
     return;
   }
   el.style.left=Math.max(4,vx+(p.x+4)*scale).toFixed(1)+'px';
   el.style.top=Math.max(4,vy+(p.y+p.h+6)*scale).toFixed(1)+'px';
+  battleMsgShift=queueLogShift();
 }
 function updateTurnQueue(){
   const el=$('turnQueue'), b=game&&game.battle;
   if(!el) return;
-  if(!b||b.end){ el.classList.add('hidden'); el.innerHTML=''; return; }
+  if(!b||b.end){ el.classList.add('hidden'); el.innerHTML=''; battleMsgShift=0; return; }
   const rows=battleQueueRows(b), shown=rows.slice(0,TURN_QUEUE_LIMIT);
   el.innerHTML=shown.map((u,i)=>{
     const hero=u.side==='hero', color=hero?heroColor(u.idx):'#fca5a5';
@@ -3856,14 +3884,19 @@ function retargetAfterKill(b){
 }
 function battleEnemyPoint(b,i){
   const n=Math.max(1,(b&&b.enemies?b.enemies.length:1));
-  const gap=Math.min(120,360/Math.max(1,n-1));
-  const x=W/2-gap*(n-1)/2+i*gap;
+  // Строй врагов прижат к левой границе свободной зоны (1/3 ширины поля)
+  // и растёт вправо, не заходя на правый док кнопок.
+  const left=W*FORM.left+FORM.pad, right=W*FORM.enemyRight;
+  const gap=n>1?Math.min(96,(right-left)/(n-1)):0;
+  const x=left+i*gap;
   return {x:settings.battleMirror?W-x:x,y:BF.enemyY};
 }
 function battleHeroPoint(b,i){
   const n=Math.max(1,party().length);
-  const gap=Math.min(200,480/Math.max(1,n-1));
-  return {x:W/2-gap*(n-1)/2+i*gap,y:BF.heroY};
+  // Отряд занимает правые две трети поля: от той же границы 1/3 до правого дока.
+  const left=W*FORM.left+FORM.pad, right=W*FORM.heroRight;
+  const gap=n>1?Math.min(200,(right-left)/(n-1)):0;
+  return {x:left+i*gap,y:BF.heroY};
 }
 // Геометрия кликабельных «фишек» боя — одна и та же для отрисовки и hit-test'а.
 const BATTLE_CHIPS={mw:340,innerPad:10,gap:6,height:22,ids:['attack','spell','flee','inv']};
