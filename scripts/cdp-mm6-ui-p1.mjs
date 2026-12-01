@@ -265,9 +265,8 @@ try {
     const mk=(name)=>({name,alive:true,hp:100000,maxHp:100000,atk:1,defVal:0,speed:1,def:{},gold:[0,0]});
     window.__mm6Debug.startBattle([mk('Враг A'),mk('Враг B')]);window.__mm6State().battle.targetIdx=-1;return true;})()`);
   await waitFor(`(()=>{const b=window.__mm6State().battle;return !!b&&b.turn==='hero'&&!b.busy;})()`);
-  const chip = await ev(`(()=>{const r=window.__mm6Debug.battleInputReport().chips.find(c=>c.id==='attack');
-    return {x:r.x+r.w/2,y:r.y+r.h/2};})()`);
-  const chipClient = await clientOf(chip);
+  const chipClient = await ev(`(()=>{const e=document.getElementById('btnAttack');
+    const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()`);
   await click(chipClient.x, chipClient.y);
   await sleep(120);
   const toastInfo = await ev(`(()=>{const t=document.getElementById('toast'),r=t.getBoundingClientRect();

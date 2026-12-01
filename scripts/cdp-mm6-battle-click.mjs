@@ -101,7 +101,9 @@ try {
     return { x: r.left + (r.width - 640 * scale) / 2 + point.x * scale,
       y: r.top + (r.height - 360 * scale) / 2 + point.y * scale };
   }
-  const chipPoint = async id => clientOf(await ev(`(()=>{const r=window.__mm6Debug.battleInputReport().chips.find(c=>c.id==='${id}');return {x:r.x+r.w/2,y:r.y+r.h/2};})()`));
+  const CHIP_BUTTON={attack:'btnAttack',spell:'btnSpell',flee:'btnFlee',inv:'btnInv'};
+  const chipPoint = async id => ev(`(()=>{const e=document.getElementById('${CHIP_BUTTON[id]}');
+    const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()`);
   const enemyPoint = async i => clientOf(await ev(`window.__mm6Debug.battleEnemyCanvasPoint(${i})`));
   const clickEnemy = async i => { const p = await enemyPoint(i); await click(p.x, p.y); };
   const clickChip = async id => { const p = await chipPoint(id); await click(p.x, p.y); };
@@ -142,7 +144,9 @@ try {
   const s0 = await state();
   const atkChip = await chipPoint('attack');
   const elAtChip = await ev(`(()=>{const n=document.elementFromPoint(${atkChip.x},${atkChip.y});return n?(n.id||n.tagName):null;})()`);
-  check('фишка «Атака» доступна canvas', elAtChip === 'cv', String(elAtChip));
+  const textChips = await ev(`window.__mm6Debug.battleInputReport().chips.length`);
+  check('кнопка «Атака» живёт в правом доке, а текстовое окно свободно от кнопок',
+    elAtChip === 'btnAttack' && textChips === 0, JSON.stringify({ el: elAtChip, chips: textChips }));
 
   // Без цели атака только просит выбрать врага.
   await clickChip('attack');

@@ -105,8 +105,10 @@ try {
     const p = await clientOf(await ev(`window.__mm6Debug.battleEnemyCanvasPoint(${i})`));
     await click(p.x, p.y);
   };
+  const CHIP_BUTTON={attack:'btnAttack',spell:'btnSpell',flee:'btnFlee',inv:'btnInv'};
   const clickChip = async id => {
-    const p = await clientOf(await ev(`(()=>{const r=window.__mm6Debug.battleInputReport().chips.find(c=>c.id==='${id}');return {x:r.x+r.w/2,y:r.y+r.h/2};})()`));
+    const p = await ev(`(()=>{const e=document.getElementById('${CHIP_BUTTON[id]}');
+      const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()`);
     await click(p.x, p.y);
   };
   const state = () => ev(`(()=>{const g=window.__mm6State(),b=g&&g.battle;if(!b)return null;

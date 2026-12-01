@@ -53,10 +53,10 @@ button,input,select{font-family:inherit}
   backdrop-filter:blur(3px);box-shadow:0 2px 10px rgba(0,0,0,.28)}
 .rightDock button:active,.dpad button:active,.turnTri:active{transform:translateY(2px);background:rgba(251,191,36,.28)}
 .rightDock button.hot{border-color:#7dffb2;box-shadow:0 0 8px rgba(125,255,178,.3)}
-#btnLog{position:absolute;right:260px;top:8px;width:auto;height:30px;padding:0 10px;border-radius:8px;border:1px solid rgba(251,191,36,.58);background:rgba(12,15,30,.4);color:#ffe9b0;font-size:11px;font-weight:700;pointer-events:auto;backdrop-filter:blur(3px)}
+/* Журнал живёт в правом доке: настройки и Log стоят одной парой, Log справа. */
+#btnSettings{grid-column:1}
+#btnLog{grid-column:2;font-size:13px;letter-spacing:.5px}
 body.controls-hidden #controls{display:none!important}
-/* В бою мини-карты нет: журнал уходит в правый верхний угол, подальше от бейджа хода. */
-body:has(#party.in-battle) #btnLog{right:8px}
 #party{position:absolute;z-index:4;left:50%;top:4px;transform:translateX(-50%);display:flex;gap:6px;pointer-events:none}
 .pcard{width:122px;padding:3px 5px;border-radius:8px;background:rgba(6,8,18,.86);border:1px solid rgba(251,191,36,.35);font-size:9px}
 .pcard.active{border-color:var(--hero-1);box-shadow:0 0 8px rgba(125,255,178,.35)}
@@ -108,7 +108,8 @@ body:has(#party.in-battle) #btnLog{right:8px}
   align-content:start;align-items:start;pointer-events:none;overflow-y:auto;overflow-x:hidden;
   scrollbar-width:thin;scrollbar-color:rgba(251,191,36,.5) transparent}
 #enemyHud.hidden{display:none!important}
-#party.in-battle{left:50%;right:auto;top:auto;bottom:6px;transform:none;width:auto;max-width:calc(100% - 12px);gap:6px;display:flex}
+/* В бою карточки героев стоят справа, вплотную к правому доку кнопок. */
+#party.in-battle{left:auto;right:8px;top:auto;bottom:6px;transform:none;width:auto;max-width:calc(100% - 12px);gap:6px;display:flex}
 #party.in-battle .pcard,
 #enemyHud .ecard{width:148px;height:86px;flex:0 0 148px;padding:4px 6px;font-size:9px;
   border-radius:8px;background:rgba(6,8,18,.94);border:1px solid rgba(251,191,36,.42);
@@ -148,9 +149,11 @@ body:has(#party.in-battle) #btnLog{right:8px}
 #enemyHud .ecard span.pface{display:flex;align-items:center;justify-content:center;
   font-size:24px;background:#2a1c12}
 body:has(#party.in-battle) .rightDock{right:6px;bottom:100px}
-/* На широком экране кнопки справа опускаются на уровень карточек героев. */
+/* На широком экране кнопки справа опускаются на уровень карточек героев,
+   а карточки сдвигаются к ним, оставляя 8 px зазора до дока. */
 @media (min-width:1180px){
   body:has(#party.in-battle) .rightDock{bottom:6px}
+  #party.in-battle{right:136px}
 }
 /* Контекстные кнопки: боевые — только в бою, лавка и задания — только на карте. */
 #controls button[data-context]:not(.context-on){display:none}
@@ -165,7 +168,8 @@ body:has(#party.in-battle) .rightDock{right:6px;bottom:100px}
   #party.in-battle .pcard .pface,
   #enemyHud .ecard .pface{width:40px;height:40px}
   #enemyHud{grid-template-columns:repeat(auto-fill,124px);grid-auto-rows:80px}
-  body:has(#party.in-battle) .rightDock{bottom:58px}
+  /* Док поднят ровно над компактными карточками отряда: 80 px карточка + 6 px низ + 8 px зазор. */
+  body:has(#party.in-battle) .rightDock{bottom:94px}
 }
 @media (max-width:520px){
   /* На узком портрете очередь стоит над окном лога: показываем три строки,
@@ -593,8 +597,8 @@ body:has(#party.in-battle) #controls .leftDock{top:auto;bottom:120px}
   #controls .leftDock,#controls .rightDock{top:auto;bottom:auto;margin-top:40px}
   /* В бою карточки занимают низ сцены: доки остаются под сценой, не поверх отряда. */
   body:has(#party.in-battle) #controls .leftDock{top:auto;bottom:auto;margin-top:40px}
-  /* Кнопка журнала живёт над сценой: внизу она наезжает на док действий. */
-  body:has(#party.in-battle) #btnLog{position:fixed;right:6px;top:6px}
+  /* bottom из правила для узкого ландшафта здесь не нужен: он поднимал док на сцену. */
+  body:has(#party.in-battle) #controls .rightDock{top:auto;bottom:auto;margin-top:40px;align-self:flex-start}
   body.controls-hidden #controls{display:flex!important}
 }
 /* На узком экране карточки уплотняются: сообщение и мини-карта остаются видимыми. */
@@ -647,10 +651,10 @@ body:has(#party.in-battle) #controls .leftDock{top:auto;bottom:120px}
       <button id="btnFlee" data-context="battle" aria-label="Бегство" title="Бегство [R]">🏃</button>
       <button id="btnInv" aria-label="Инвентарь" title="Инвентарь [I]">🎒</button>
       <button id="btnShop" data-context="map" aria-label="Магазин" title="Магазин [B]">🛒</button>
-      <button id="btnQuests" data-context="map" aria-label="Задания" title="Журнал заданий [J]">🏛</button>
       <button id="btnSettings" aria-label="Настройки" title="Настройки [P]">⚙</button>
+      <button id="btnLog" aria-label="Журнал [L]" title="Открыть журнал сообщений [L]">Log</button>
+      <button id="btnQuests" data-context="map" aria-label="Задания" title="Журнал заданий [J]">🏛</button>
     </div>
-    <button id="btnLog" aria-label="Журнал [L]" title="Открыть журнал сообщений [L]">📜 Журнал [L]</button>
   </div>
 </div>
 
@@ -915,7 +919,11 @@ const BF={enemyY:168,enemyScale:.7125,heroY:290,heroScale:.7125,msgY:178,msgH:70
   msgX:16,msgW:340,enemyPanelW:258,enemyPanelH:134,badgeW:100};
 /* Границы строёв в долях ширины поля. Слева 1/3 не занята никем; враги идут
    от этой границы вправо и заканчиваются до правого дока с кнопками. */
-const FORM={left:1/3,enemyRight:.72,heroRight:.84,pad:20};
+const FORM={left:1/3,enemyRight:.72,heroRight:.84,pad:20,
+  // Лёгкий угол отряда: каждый следующий герой ниже на четверть роста фигуры.
+  heroStagger:12,
+  // Враги стоят «шашками»: чётные впереди, нечётные на полшага глубже.
+  enemyRow:24};
 //Прежняя сводная панель врага: одна плашка сверху, но с расширенными данными.
 function enemyPanelRect(){
   return {x:settings.battleMirror?W-(BF.enemyPanelW+10):10,y:10,w:BF.enemyPanelW,h:BF.enemyPanelH};
@@ -3832,11 +3840,14 @@ function updateControls(){
   const b=game.battle, inBattle=!!b;
   const heroTurn=inBattle&&!b.end&&!b.busy&&b.turn==='hero';
   const attackReason=attackBlockReason(), spellReason=spellBlockReason(), fleeReason=fleeBlockReason();
+  // Без цели кнопка «Атака» остаётся нажимаемой: клик просит выбрать врага,
+  // а не молча блокируется, как это было с фишкой на canvas.
+  const attackDisabled=attackBlockReason(true);
   $('party').classList.toggle('in-battle',inBattle);
   $('btnAttack').classList.toggle('hot',!attackReason);
   $('btnSpell').classList.toggle('hot',!spellReason);
   $('btnFlee').classList.toggle('hot',!fleeReason);
-  setActionButton('btnAttack',!!attackReason,attackReason||'Атака [Пробел] · удар по выбранной цели');
+  setActionButton('btnAttack',!!attackDisabled,attackDisabled||attackReason||'Атака [Пробел] · удар по выбранной цели');
   setActionButton('btnSpell',!!spellReason,spellReason||'Заклинание [F] · мана и эффекты проверены');
   setActionButton('btnFlee',!!fleeReason,fleeReason||FLEE_TITLE);
   setActionButton('btnShop',inBattle,'Лавка закрыта во время боя');
@@ -3889,27 +3900,20 @@ function battleEnemyPoint(b,i){
   const left=W*FORM.left+FORM.pad, right=W*FORM.enemyRight;
   const gap=n>1?Math.min(96,(right-left)/(n-1)):0;
   const x=left+i*gap;
-  return {x:settings.battleMirror?W-x:x,y:BF.enemyY};
+  // Шахматный строй: нечётные фигуры стоят на полшага глубже, чтобы толпа
+  // из девяти монстров читалась как построение, а не как одна сплошная лента.
+  const y=BF.enemyY-(i%2?FORM.enemyRow:0);
+  return {x:settings.battleMirror?W-x:x,y};
 }
 function battleHeroPoint(b,i){
   const n=Math.max(1,party().length);
   // Отряд занимает правые две трети поля: от той же границы 1/3 до правого дока.
   const left=W*FORM.left+FORM.pad, right=W*FORM.heroRight;
   const gap=n>1?Math.min(200,(right-left)/(n-1)):0;
-  return {x:left+i*gap,y:BF.heroY};
+  // Лёгкий угол: линия отряда идёт вниз-вправо, как будто герои стоят плечом.
+  return {x:left+i*gap,y:BF.heroY+i*FORM.heroStagger};
 }
-// Геометрия кликабельных «фишек» боя — одна и та же для отрисовки и hit-test'а.
-const BATTLE_CHIPS={mw:340,innerPad:10,gap:6,height:22,ids:['attack','spell','flee','inv']};
-function battleChipRects(){
-  const w=BATTLE_CHIPS.mw-BATTLE_CHIPS.innerPad*2, gap=BATTLE_CHIPS.gap;
-  const cw=(w-gap*(BATTLE_CHIPS.ids.length-1))/BATTLE_CHIPS.ids.length;
-  const msg=battleMsgRect();
-  const x=msg.x+BATTLE_CHIPS.innerPad, y=msg.y+8;
-  return BATTLE_CHIPS.ids.map((id,i)=>({id,x:x+i*(cw+gap),y,w:cw,h:BATTLE_CHIPS.height}));
-}
-function battleChipAt(p){
-  return battleChipRects().find(r=>p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h)||null;
-}
+// Кнопки действий переехали в правый док: текстовое окно отдано только логу.
 function spellNeedsTarget(s){ return !!s&&!!(s.power||s.poison||s.stun||s.def); }
 // Действие ждёт выбора цели только тогда, когда цели действительно нет.
 // Если цель уже выбрана, атака/заклинание срабатывают сразу — второй клик не нужен.
@@ -4072,9 +4076,10 @@ function genderVerb(name,male,female){
   return feminine?female:male;
 }
 function combatLog(attacker,verb,weapon,attack,defense,dmg,target){
-  const got=genderVerb(attacker,'получил','получила');
+  // Атакующий наносит удар, а не получает его: «Мышь укусила и нанесла 3 атаки…».
+  const dealt=genderVerb(attacker,'нанёс','нанесла');
   const targetGot=genderVerb(target,'получил','получила');
-  return attacker+' '+verb+(weapon?' '+weapon:'')+' и '+got+' '+attack+' атаки против защиты '+defense+'. '+
+  return attacker+' '+verb+(weapon?' '+weapon:'')+' и '+dealt+' '+attack+' атаки против защиты '+defense+'. '+
     target+' '+targetGot+' '+dmg+' урона.';
 }
 function attackBlockReason(ignoreTarget){
@@ -4155,7 +4160,7 @@ function enemyAct(b,idx){
   if(m.ranged&&Math.random()<clamp(Number(m.missChance)||ARCHER_VARIANT.missChance,ARCHER_MISS_RANGE[0],ARCHER_MISS_RANGE[1])){
     pushLog(m.name+' выпустил стрелу, но промахнулся по '+h.def.name+'.',C_NEUTRAL,'neutral');
     addBattleFloater(battleHeroPoint(b,hIdx),'мимо',C_NEUTRAL);
-    awardSkill(h,'dodge'); b.anim={who:'enemy',t:1,jump:6}; sfx('miss');
+    awardSkill(h,'dodge'); b.anim={who:'enemy',idx,t:1,lunge:8}; sfx('miss');
     setTimeout(()=>{ if(game&&game.battle===b&&!b.end) nextTurn(); },460);
     return;
   }
@@ -4180,7 +4185,7 @@ function enemyAct(b,idx){
     pushLog(m.name+' наложил яд на '+h.def.name+'.',C_ENEMY,'enemy');
   }
   if(h.hp<=0) b.killerName=m.name;
-  b.anim={who:'enemy',t:1,jump:10};
+  b.anim={who:'enemy',idx,t:1,lunge:16};
   sfx(dmg>0?'hit':'miss'); updateParty();
   if(checkBattleEnd()) return;
   setTimeout(()=>{ if(game&&game.battle===b&&!b.end) nextTurn(); },460);
@@ -4203,7 +4208,7 @@ function castSpell(id,targetIdx){
   const failInfo=loadInfo(h);
   if(!failInfo.magicBlocked&&failInfo.failChance>0&&Math.random()*100<failInfo.failChance){
     pushLog('«'+heroName(h)+' пытался применить «'+s.name+'», но метал сковал чары: провал ('+failInfo.failChance+'%). Мана потрачена.»',C_NEUTRAL,'neutral');
-    b.anim={who:'hero',t:1,jump:6}; sfx('miss');
+    b.anim={who:'hero',idx:b.heroIdx,t:1,lunge:10}; sfx('miss');
     closeSpellMenu(); updateParty();
     setTimeout(()=>{ if(game&&game.battle===b&&!b.end) nextTurn(); },420);
     return true;
@@ -4239,7 +4244,7 @@ function castSpell(id,targetIdx){
   pushLog(txt,C_HERO,'hero');
   const school=SPELL_SCHOOL[id]||'light';
   sfx(school,school); if(s.power) shakeScreen();
-  b.anim={who:'hero',t:1,jump:18};
+  b.anim={who:'hero',idx:b.heroIdx,t:1,lunge:18};
   closeSpellMenu(); updateParty();
   if(checkBattleEnd()) return true;
   setTimeout(()=>{ if(game&&game.battle===b&&!b.end) nextTurn(); },420);
@@ -4318,7 +4323,7 @@ function throwGrenade(element,targetIdx,uid){
   if(h&&live.length) awardSkill(h,'throwing');
   const used=uid?game.bag.find(i=>i.uid===uid):null;
   if(used){ used.count=(used.count||1)-1; if(used.count<=0) game.bag.splice(game.bag.indexOf(used),1); }
-  b.anim={who:'hero',t:1,jump:14}; sfx('ui');
+  b.anim={who:'hero',idx:b.heroIdx,t:1,lunge:14}; sfx('ui');
   updateParty(); updateControls();
   if(checkBattleEnd()) return true;
   setTimeout(()=>{ if(game&&game.battle===b&&!b.end) nextTurn(); },460);
@@ -7889,22 +7894,6 @@ function drawWrappedLog(entries,x,y,maxW,maxLines,size,lineH,scroll){
   });
   return {rows:rows.length,maxScroll,offset};
 }
-function drawActionChips(b){
-  const items=[
-    {icon:'⚔',label:'Атака',hot:!!b&&b.turn==='hero'},
-    {icon:'✨',label:'Магия',hot:!!b&&b.turn==='hero'},
-    {icon:'🏃',label:'Бегство',hot:!!b&&!b.end},
-    {icon:'🎒',label:'Инв.',hot:false}
-  ];
-  battleChipRects().forEach((r,i)=>{
-    const it=items[i], armed=!!armedAction&&armedAction.kind===r.id;
-    roundRect(r.x,r.y,r.w,r.h,6);
-    ctx.fillStyle=armed?'rgba(251,191,36,.32)':(it.hot?'rgba(251,191,36,.2)':'rgba(255,255,255,.05)'); ctx.fill();
-    ctx.strokeStyle=armed?'#ffe09a':(it.hot?'rgba(125,255,178,.65)':'rgba(255,255,255,.16)'); ctx.lineWidth=armed?2:1; ctx.stroke();
-    setFont(10,false); ctx.fillStyle=it.hot||armed?'#d9ffe9':'#d7dcf0'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillText(it.icon+' '+it.label,r.x+r.w/2,r.y+r.h/2);
-  });
-}
 function drawBattleScenery(biome,now){
   const b=BIOMES[biome]||BIOMES.field, m=currentMap(), season=currentSeason();
   drawSky(biome,now); drawGround(biome,m,season); drawSceneBackdrop(biome,now);
@@ -7922,16 +7911,21 @@ function drawBattle(now,dt){
   weather.draw(ctx); // Погода видна и в бою на той же карте.
   ctx.save(); ctx.globalAlpha=.18; ctx.fillStyle='#000';
   ctx.fillRect(0,92,W,battleMsgRect().y-92); ctx.restore();
-  let hj=0,ej=0;
-  if(b.anim){ b.anim.t=Math.max(0,b.anim.t-dt/520);
-    const v=Math.sin(Math.PI*(1-b.anim.t));
-    if(b.anim.who==='hero') hj=v*b.anim.jump; else ej=v*b.anim.jump;
-    if(b.anim.t<=0) b.anim=null;
+  // Атакующий делает выпад вперёд: герой поднимается к врагам, враг опускается к отряду.
+  let hLunge=0,eLunge=0;
+  const anim=b.anim;
+  if(anim){ anim.t=Math.max(0,anim.t-dt/520);
+    const v=Math.sin(Math.PI*(1-anim.t));
+    const amount=v*(anim.lunge==null?anim.jump||0:anim.lunge);
+    if(anim.who==='hero') hLunge=amount; else eLunge=amount;
+    if(anim.t<=0) b.anim=null;
   }
   // Враг выше текстового окна.
   b.enemies.forEach((e,i)=>{
     if(!e.alive) return;
-    const p=battleEnemyPoint(b,i); drawMonsterArt(p.x+ej,p.y,BF.enemyScale,e,now);
+    const p=battleEnemyPoint(b,i);
+    const step=(anim&&anim.who==='enemy'&&(anim.idx==null||anim.idx===i))?eLunge:0;
+    drawMonsterArt(p.x,p.y+step,BF.enemyScale,e,now);
   });
   const target=selectedTarget(b);
   if(target&&target.alive){
@@ -7948,7 +7942,8 @@ function drawBattle(now,dt){
       if(!b.end){ drawHeroCorpse(p.x,p.y,BF.heroScale,h); corpseDrawState.drawn.push(i); }
       return;
     }
-    drawHeroFigure(p.x+hj,p.y,BF.heroScale,h,now);
+    const step=(anim&&anim.who==='hero'&&(anim.idx==null||anim.idx===i))?hLunge:0;
+    drawHeroFigure(p.x,p.y-step,BF.heroScale,h,now);
   });
   if(b.floaters&&b.floaters.length){
     b.floaters=b.floaters.filter(f=>f.t>0);
@@ -7967,12 +7962,11 @@ function drawBattle(now,dt){
   ctx.fillText(b.end?(b.end==='win'?'ПОБЕДА':b.end==='lose'?'ПОРАЖЕНИЕ':'ОТСТУПЛЕНИЕ'):
     (b.turn==='hero'?'ХОД ОТРЯДА':'ХОД ВРАГА'),W/2,25);
   // Очередность больше не рисуется одной строкой: её показывает вертикальный DOM-список #turnQueue.
-  // Компактное текстовое окно: 3 строки с прокруткой вместо разрастания от длинных сообщений.
+  // Компактное текстовое окно: без кнопок, 4 строки с прокруткой.
   const msg=battleMsgRect(), mw=msg.w, mx=msg.x, my=msg.y, mh=msg.h;
   roundRect(mx,my,mw,mh,8); ctx.fillStyle='rgba(5,7,15,.96)'; ctx.fill();
   ctx.strokeStyle='rgba(251,191,36,.55)'; ctx.lineWidth=1.5; ctx.stroke();
-  drawActionChips(b);
-  const logInfo=drawWrappedLog(b.log,mx+12,my+38,mw-24,3,10,13,b.logScroll);
+  const logInfo=drawWrappedLog(b.log,mx+12,my+13,mw-24,4,10,13,b.logScroll);
   b.logScroll=logInfo.offset; b.logScrollMax=logInfo.maxScroll; b.logRows=logInfo.rows;
   if(logInfo.maxScroll>0){
     setFont(8,false); ctx.fillStyle='#9fb0d8'; ctx.textAlign='right'; ctx.textBaseline='middle';
@@ -8051,7 +8045,7 @@ document.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{
   if(k==='up') relativeMove(1,0); if(k==='down') relativeMove(-1,0);
   if(k==='left') relativeMove(0,-1); if(k==='right') relativeMove(0,1);
 });
-$('btnAttack').onclick=()=>{ if(game&&game.battle) heroAttack(); };
+$('btnAttack').onclick=()=>armBattleAction({kind:'attack'});
 $('btnSpell').onclick=openSpellMenu;
 $('btnFlee').onclick=fleeBattle;
 $('btnInv').onclick=()=>toggleInventory(!(game&&game.invOpen));
@@ -8091,14 +8085,6 @@ cv.addEventListener('pointerdown',e=>{
   }
   const b=game&&game.battle; if(!b||b.end) return;
   if(game.invOpen||game.shopOpen||game.spellOpen||game.reward) return;
-  const p=canvasPoint(e), chip=battleChipAt(p);
-  if(chip){
-    if(chip.id==='attack') armBattleAction({kind:'attack'});
-    else if(chip.id==='spell') openSpellMenu();
-    else if(chip.id==='flee') fleeBattle();
-    else if(chip.id==='inv') toggleInventory(!game.invOpen);
-    return;
-  }
   const idx=pickBattleEnemyAt(e);
   if(idx>=0){
     // Клик/тап по врагу только выбирает цель: он не бьёт и не тратит ману.
@@ -8845,8 +8831,8 @@ function visibleWindowsReport(){
   } else {
     add('party',$('party')); add('turnQueue',$('turnQueue'));
     add('leftDock',document.querySelector('.leftDock'));
+    // Журнал теперь внутри rightDock: отдельный прямоугольник дал бы ложное наложение.
     add('rightDock',document.querySelector('.rightDock'));
-    add('logButton',$('btnLog'));
     const r=cv.getBoundingClientRect();
     const scale=Math.min(r.width/W,r.height/H);
     const vx=r.left+(r.width-W*scale)/2, vy=r.top+(r.height-H*scale)/2;
@@ -9099,7 +9085,7 @@ window.__mm6Debug={
   terrainRenderReport:()=>terrainRenderReport(),
   advanceTime:(minutes)=>({period:advanceGameTime(minutes),stock:stockReport()}),
   combatReport:()=>combatReport(),
-  battleInputReport:()=>({armed:armedAction?Object.assign({},armedAction):null,chips:battleChipRects()}),
+  battleInputReport:()=>({armed:armedAction?Object.assign({},armedAction):null,chips:[]}),
   mapStateWindowReport:()=>mapStateWindow,
   minimapCaptionReport:()=>minimapCaption,
   overlapReport:()=>visibleWindowsReport(),
