@@ -95,8 +95,9 @@ runCdp('FINAL PART 10', async api => {
   await api.sleep(100);
   const hud = await api.ev(`window.__mm6Debug.battleHudReport()`);
   const queue = await api.ev(`window.__mm6Debug.turnQueueReport()`);
-  api.check('Часть 5 — сводная панель, крупные портреты и очередь не более пяти строк',
-    !!hud && hud.enemyCards.length === 0 && hud.panel.w >= 250 && hud.panel.h >= 120 &&
+  api.check('Часть 5 — карточки врагов, крупные портреты и очередь не более пяти строк',
+    !!hud && hud.enemyCards.length === 6 &&
+    hud.enemyCards.every(c => c.w >= 140 && c.h >= 80 && c.face) &&
     hud.enemyRows.length >= 3 && hud.party.length === 3 &&
     hud.party.every(c => c.w >= 140 && c.w <= 152 && c.h >= 80 && c.h <= 90) &&
     queue.visible && queue.limit === 5 && queue.rows.length === 5 &&

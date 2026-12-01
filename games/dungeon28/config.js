@@ -1,6 +1,7 @@
 import { HEROES } from './heroes/index.js';
+import { VERSION } from '../../version.js';
 
-export const VERSION = "5.323";
+export { VERSION };
 export const GRID = 15;          // поле 15×15 клеток
 export const CELL = 32;
 export const WORLD = GRID * CELL; // 480px, размер игрового поля

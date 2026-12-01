@@ -27,7 +27,12 @@ button,input,select{font-family:inherit}
 #controls{position:absolute;inset:0;z-index:6;pointer-events:none}
 #controls button{pointer-events:auto;touch-action:manipulation}
 .leftDock{position:absolute;left:8px;bottom:120px;display:flex;flex-direction:column;align-items:center;gap:6px}
-.dpad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);gap:3px}
+/* D-pad по умолчанию отсутствует: на ПК двигаются клавишами, а сам крест
+   показывается только на телефоне и тач-ландшафте (см. медиа-правило ниже). */
+.dpad{display:none;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);gap:3px}
+@media (max-width:1024px) and (hover:none) and (pointer:coarse){
+  .dpad{display:grid}
+}
 .dpad button{border:1px solid rgba(251,191,36,.62);border-radius:10px;background:rgba(12,15,30,.38);
   color:#ffe9b0;font-size:21px;font-weight:800;backdrop-filter:blur(3px);box-shadow:0 2px 10px rgba(0,0,0,.28)}
 .dpad .up{grid-area:1/2}.dpad .dn{grid-area:3/2}.dpad .lf{grid-area:2/1}.dpad .rt{grid-area:2/3}
@@ -92,35 +97,70 @@ body:has(#party.in-battle) #btnLog{right:8px}
 .pcard .pface{width:17px;height:17px;flex:0 0 17px;border:1px solid rgba(251,191,36,.55);background:#2a1c12}
 .pcard .pstatus{color:#fde68a;font-size:8px;line-height:1.15;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pcard .pstats,.pcard .plevel{display:none}
-/* Возвращённый HUD: сводная панель врага рисуется на canvas сверху,
-   а крупные портреты отряда стоят справа внизу и не перекрывают кнопки. */
-#party.in-battle{left:auto;right:6px;top:auto;bottom:6px;transform:none;width:auto;max-width:calc(100% - 12px);gap:6px;display:flex}
-#party.in-battle .pcard{width:148px;height:86px;flex:0 0 148px;padding:4px 6px;font-size:9px;
+/* Боевой HUD: слева карточки врагов — по одной на монстра, того же размера,
+   что и карточки героев; герои стоят справа внизу, очередь ходов под врагами. */
+#enemyHud{position:absolute;z-index:5;left:8px;top:10px;display:grid;
+  grid-template-columns:repeat(auto-fill,148px);grid-auto-rows:86px;gap:4px;
+  align-content:start;align-items:start;pointer-events:none;overflow-y:auto;overflow-x:hidden;
+  scrollbar-width:thin;scrollbar-color:rgba(251,191,36,.5) transparent}
+#enemyHud.hidden{display:none!important}
+#party.in-battle{left:50%;right:auto;top:auto;bottom:6px;transform:none;width:auto;max-width:calc(100% - 12px);gap:6px;display:flex}
+#party.in-battle .pcard,
+#enemyHud .ecard{width:148px;height:86px;flex:0 0 148px;padding:4px 6px;font-size:9px;
   border-radius:8px;background:rgba(6,8,18,.94);border:1px solid rgba(251,191,36,.42);
   display:grid;grid-template-columns:minmax(0,1fr) 52px;
   grid-template-rows:15px 13px 11px 6px 6px 12px;column-gap:4px;row-gap:1px;overflow:hidden}
-#party.in-battle .pcard .ptop{grid-area:1/1/2/3;min-width:0;gap:3px;display:flex;align-items:center}
+#party.in-battle .pcard .ptop,
+#enemyHud .ecard .ptop{grid-area:1/1/2/3;min-width:0;gap:3px;display:flex;align-items:center}
 #party.in-battle .pcard .pemoji{display:none}
-#party.in-battle .pcard .pface{grid-area:2/2/6/3;width:48px;height:48px;align-self:center;justify-self:center;
-  flex:none;border-radius:6px;image-rendering:auto}
-#party.in-battle .pcard .pname{grid-area:1/1/2/3;flex:1;min-width:0;font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#party.in-battle .pcard .pstatus{grid-area:2/1/3/2;display:block;font-size:9px;line-height:12px;margin:0}
-#party.in-battle .pcard .nums{grid-area:3/1/4/2;display:flex;gap:6px;justify-content:flex-start;font-size:9px;margin:0}
-#party.in-battle .pcard .pbar{grid-area:4/1/5/2;height:5px;margin:0}
+#party.in-battle .pcard .pface,
+#enemyHud .ecard .pface{grid-area:2/2/6/3;width:48px;height:48px;align-self:center;justify-self:center;
+  flex:none;border-radius:6px;image-rendering:auto;object-fit:contain}
+#party.in-battle .pcard .pname,
+#enemyHud .ecard .pname{grid-area:1/1/2/3;flex:1;min-width:0;font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#party.in-battle .pcard .pstatus,
+#enemyHud .ecard .pstatus{grid-area:2/1/3/2;display:block;font-size:9px;line-height:12px;margin:0}
+#party.in-battle .pcard .nums,
+#enemyHud .ecard .nums{grid-area:3/1/4/2;display:flex;gap:6px;justify-content:flex-start;font-size:9px;margin:0}
+#party.in-battle .pcard .pbar,
+#enemyHud .ecard .pbar{grid-area:4/1/5/2;height:5px;margin:0}
 #party.in-battle .pcard .pbar.mp{grid-area:5/1/6/2;height:5px;margin:0}
-#party.in-battle .pcard .mini{grid-area:6/1/7/3;display:flex;justify-content:space-between;font-size:8px;margin:0}
+#enemyHud .ecard .pbar.lvl{grid-area:5/1/6/2;height:5px;margin:0}
+#enemyHud .ecard .pbar.lvl i{background:#fbbf24}
+#party.in-battle .pcard .mini,
+#enemyHud .ecard .mini{grid-area:6/1/7/3;display:flex;justify-content:space-between;font-size:8px;margin:0}
 #party.in-battle .pcard .mini+.mini,#party.in-battle .pcard .pstats,
 #party.in-battle .pcard .plevel,#party.in-battle .pcard .fx{display:none}
+/* Карточка врага: тот же каркас, красный акцент, портрет монстра из его спрайта. */
+#enemyHud .ecard{flex:none;cursor:pointer;pointer-events:auto;border-color:rgba(252,165,165,.45);background:rgba(18,7,10,.94)}
+#enemyHud .ecard:hover{border-color:#fca5a5}
+#enemyHud .ecard.target{border-color:#fde68a;box-shadow:0 0 10px rgba(253,230,138,.45)}
+#enemyHud .ecard.dead{opacity:.42;filter:grayscale(1);cursor:default}
+#enemyHud .ecard .pname{color:#fecaca}
+#enemyHud .ecard .pstatus{color:#fca5a5}
+#enemyHud .ecard .nums b{color:#fca5a5}
+#enemyHud .ecard .nums em{color:#fde68a;font-style:normal}
+#enemyHud .ecard .pbar i{background:#ef4444}
+#enemyHud .ecard span.pface{display:flex;align-items:center;justify-content:center;
+  font-size:24px;background:#2a1c12}
 body:has(#party.in-battle) .rightDock{right:6px;bottom:100px}
-/* D-pad — только для телефона: на ПК остаются кнопки поворота и действий. */
-@media (hover:hover) and (pointer:fine){
-  .dpad{display:none}
+/* На широком экране кнопки справа опускаются на уровень карточек героев. */
+@media (min-width:1180px){
+  body:has(#party.in-battle) .rightDock{bottom:6px}
 }
 /* Контекстные кнопки: боевые — только в бою, лавка и задания — только на карте. */
 #controls button[data-context]:not(.context-on){display:none}
+@media (max-width:920px){
+  /* На узком экране карточки отряда снова прижимаются вправо, иначе они
+     вылезают за поле: кнопки остаются над ними. */
+  #party.in-battle{left:auto;right:6px}
+}
 @media (max-width:700px){
-  #party.in-battle .pcard{width:124px;height:80px;flex-basis:124px;grid-template-columns:minmax(0,1fr) 44px}
-  #party.in-battle .pcard .pface{width:40px;height:40px}
+  #party.in-battle .pcard,
+  #enemyHud .ecard{width:124px;height:80px;flex-basis:124px;grid-template-columns:minmax(0,1fr) 44px}
+  #party.in-battle .pcard .pface,
+  #enemyHud .ecard .pface{width:40px;height:40px}
+  #enemyHud{grid-template-columns:repeat(auto-fill,124px);grid-auto-rows:80px}
   body:has(#party.in-battle) .rightDock{bottom:58px}
 }
 @media (max-width:520px){
@@ -128,11 +168,20 @@ body:has(#party.in-battle) .rightDock{right:6px;bottom:100px}
      остальные доступны прокруткой внутри компактного списка. */
   #turnQueue{max-height:48px;overflow-y:auto}
   #party.in-battle{right:4px;bottom:10px;gap:3px}
-  #party.in-battle .pcard{width:calc((100vw - 20px)/3);height:70px;flex-basis:calc((100vw - 20px)/3);
+  #party.in-battle .pcard,
+  #enemyHud .ecard{width:calc((100vw - 20px)/3);height:70px;flex-basis:calc((100vw - 20px)/3);
     grid-template-columns:minmax(0,1fr) 36px;grid-template-rows:14px 11px 10px 5px 5px 10px;font-size:8px}
-  #party.in-battle .pcard .pface{width:34px;height:34px}
-  #party.in-battle .pcard .pname{font-size:9px}
-  #party.in-battle .pcard .pstatus,#party.in-battle .pcard .mini{display:none}
+  #party.in-battle .pcard .pface,
+  #enemyHud .ecard .pface{width:34px;height:34px}
+  #party.in-battle .pcard .pname,
+  #enemyHud .ecard .pname{font-size:9px}
+  #party.in-battle .pcard .pstatus,#party.in-battle .pcard .mini,
+  #enemyHud .ecard .pstatus,#enemyHud .ecard .mini{display:none}
+  /* На узком портрете карточки врагов идут одной горизонтальной лентой:
+     так они не закрывают монстров и не мешают тапу по полю боя. */
+  #enemyHud{grid-auto-flow:column;grid-template-columns:none;
+    grid-auto-columns:calc((100vw - 20px)/3);grid-auto-rows:70px;
+    overflow-x:auto;overflow-y:hidden;padding-bottom:2px}
   /* На узком портрете между панелью, очередью и портретами нет свободной полосы:
      сообщения остаются в журнале боя, а не перекрывают HUD. */
   body:has(#party.in-battle) #toast.in-battle{display:none}
@@ -571,6 +620,7 @@ body:has(#party.in-battle) #controls .leftDock{top:auto;bottom:120px}
     <canvas id="cv" width="640" height="360" aria-label="Авантюрист"></canvas>
     <div id="fxEdge" aria-hidden="true"></div>
     <div id="party" class="hidden"></div>
+    <div id="enemyHud" class="hidden" aria-label="Враги в бою"></div>
     <div id="turnQueue" class="hidden" aria-label="Очередность ходов"></div>
   </div>
   <div id="controls" class="hidden">
@@ -854,7 +904,10 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const W = 640, H = 360;
 const weather = createWeather(W, H, { cycleSteps: Number(DEFAULT_SETTINGS.weatherCycleSteps) || WEATHER_CYCLE_STEPS });
 const UI_FONT='"Segoe UI",Tahoma,sans-serif';
-const BF={enemyY:168,enemyScale:.95,heroY:290,heroScale:.5,msgY:178,msgH:70,
+/* Фигуры на поле боя одного роста: враги уменьшены на четверть (0.95 → 0.7125),
+   герои подняты до того же масштаба. Панель врага сводная больше не рисуется:
+   её заменили DOM-карточки #enemyHud по одной на монстра. */
+const BF={enemyY:168,enemyScale:.7125,heroY:290,heroScale:.7125,msgY:178,msgH:70,
   msgX:140,msgW:340,enemyPanelW:258,enemyPanelH:134,badgeW:100};
 //Прежняя сводная панель врага: одна плашка сверху, но с расширенными данными.
 function enemyPanelRect(){
@@ -3575,11 +3628,96 @@ function updateParty(){
       'Ур '+(h.level||1)+' · до следующего: '+xpToNext(h)+'</div>'+
       (h.statuses&&h.statuses.length?'<div class="fx">'+statusIcons(h)+'</div>':'')+'</div>';
   }).join('');
+  updateEnemyHud();
   updateTurnQueue();
   $('shopGold').textContent=game.gold;
   $('shopCrystals').textContent=game.bag.filter(i=>i.type==='crystal').reduce((s,i)=>s+(i.count||1),0);
   syncToastPlacement(); syncDialoguePlacement();
 }
+/* Карточки врагов: по одной на каждого монстра в бою. Размер и сетка совпадают
+   с карточками героев, поэтому HUD читается как один ряд «свой — чужой».
+   Портрет берётся из уже существующего спрайта монстра, новых PNG не нужно. */
+function enemyHpText(e){
+  if(!e) return '';
+  return Math.max(0,Math.round(e.hp))+'/'+Math.max(0,Math.round(e.maxHp===undefined?e.hp:e.maxHp));
+}
+function enemyStateLine(e){
+  if(!e||!e.alive||e.hp<=0) return 'Без сознания';
+  const ratio=clamp(e.hp/Math.max(1,e.maxHp===undefined?e.hp:e.maxHp),0,1);
+  return ratio>=.67?'Цел':ratio>=.34?'Ранен':'Тяжёло';
+}
+function enemyPortraitMarkup(e){
+  const src=(e&&(e.sprite||(e.def&&e.def.sprite)))||'';
+  if(src) return '<img class="pface" src="'+esc(src)+'" alt="" onerror="this.style.display=\'none\'">';
+  return '<span class="pface" aria-hidden="true">'+esc((e&&e.def&&e.def.emoji)||(e&&e.emoji)||'👹')+'</span>';
+}
+function updateEnemyHud(){
+  const el=$('enemyHud'); if(!el) return;
+  const b=game&&game.battle;
+  if(!b||b.end){ el.classList.add('hidden'); el.innerHTML=''; return; }
+  const labels=enemyQueueLabels(b);
+  const alive=b.enemies.filter(x=>x&&x.alive);
+  const target=selectedTarget(b)||alive[0]||b.enemies[0]||null;
+  // Сводные строки сохранены для отчёта и старых проверок HUD.
+  b.nameLayout={text:enemyGroupLabel(b),width:0};
+  b.hpLayout={text:enemyHpText(target),x:0,y:0,width:0};
+  const bits=target?['АТК '+(target.atk||0),'ЗАЩ '+(target.defVal||0),'СКОР '+(target.speed||0)]:[];
+  if(target&&target.magic) bits.push('МАГ '+(Number(target.magicBonus)||0));
+  if(target&&target.poison) bits.push('ЯД');
+  if(target&&target.stun) bits.push('ОГЛ');
+  b.detailLine=bits.length?bits.join(' · '):'—';
+  const levels=alive.map(x=>Math.max(1,Math.floor(Number(x.level)||1)));
+  const minL=levels.length?Math.min.apply(null,levels):0, maxL=levels.length?Math.max.apply(null,levels):0;
+  const reserve=(b.spectators||[]).filter(x=>x&&x.alive).length;
+  b.summaryLine='Живых '+alive.length+'/'+b.enemies.length+' · Ур '+
+    (minL===maxL?String(minL):minL+'–'+maxL)+' · Резерв '+reserve;
+  b.enemyRows=alive.map(x=>({name:labels[b.enemies.indexOf(x)]||x.name||'Враг',
+    level:Math.max(1,Math.floor(Number(x.level)||1)),
+    hp:Math.max(0,Math.round(x.hp)),maxHp:Math.max(0,Math.round(x.maxHp===undefined?x.hp:x.maxHp)),
+    atk:Number(x.atk)||0,def:Number(x.defVal)||0,speed:Number(x.speed)||0}));
+  el.innerHTML=b.enemies.map((x,i)=>{
+    const dead=!x.alive||x.hp<=0;
+    const lvl=Math.max(1,Math.floor(Number(x.level)||1));
+    const ratio=clamp(x.hp/Math.max(1,x.maxHp===undefined?x.hp:x.maxHp),0,1);
+    const magic=Number(x.magicBonus)||0;
+    return '<div class="ecard'+(dead?' dead':'')+(b.targetIdx===i?' target':'')+'" data-enemy="'+i+'"'+
+      ' title="'+esc(labels[i]||x.name||'Враг')+'">'+
+      '<div class="ptop"><span class="pname">'+esc(labels[i]||x.name||'Враг')+'</span></div>'+
+      enemyPortraitMarkup(x)+
+      '<div class="pstatus">'+esc(enemyStateLine(x))+'</div>'+
+      '<div class="nums"><b>'+enemyHpText(x)+'</b><em>Ур '+lvl+'</em></div>'+
+      '<div class="pbar"><i style="width:'+(ratio*100).toFixed(1)+'%"></i></div>'+
+      '<div class="pbar lvl"><i style="width:'+Math.min(100,lvl*10)+'%"></i></div>'+
+      '<div class="mini"><i>⚔ '+(Number(x.atk)||0)+'</i><i>🛡 '+(Number(x.defVal)||0)+'</i>'+
+      '<i>✨ '+magic+'</i><i>⚡ '+(Number(x.speed)||0)+'</i></div>'+
+      '</div>';
+  }).join('');
+  el.classList.remove('hidden');
+  syncEnemyHudPlacement();
+}
+function syncEnemyHudPlacement(){
+  const el=$('enemyHud'); if(!el||el.classList.contains('hidden')) return;
+  const r=cv.getBoundingClientRect(), scale=Math.min(r.width/W,r.height/H);
+  const vx=(r.width-W*scale)/2, vy=(r.height-H*scale)/2;
+  const left=Math.max(4,vx+10*scale), top=Math.max(4,vy+10*scale);
+  // Карточки врагов заканчиваются до бейджа «ХОД ОТРЯДА» и не доходят до лога.
+  const badgeLeft=vx+(W/2-BF.badgeW/2)*scale;
+  const logTop=vy+battleMsgRect().y*scale;
+  el.style.left=left.toFixed(1)+'px';
+  el.style.top=top.toFixed(1)+'px';
+  el.style.width=Math.max(124,badgeLeft-left-8).toFixed(1)+'px';
+  el.style.maxHeight=Math.max(70,logTop-top-8).toFixed(1)+'px';
+}
+// Клик по карточке врага выбирает цель так же, как клик по монстру на поле.
+if($('enemyHud')) $('enemyHud').addEventListener('click',ev=>{
+  const card=ev.target.closest?ev.target.closest('.ecard'):null;
+  const b=game&&game.battle; if(!card||!b||b.end) return;
+  const i=Number(card.dataset.enemy), e=b.enemies[i];
+  if(!e||!e.alive) return;
+  b.targetIdx=i; clearArmedAction(); sfx('ui');
+  toast('Цель: '+(e.name||'враг'));
+  updateParty(); updateControls();
+});
 // Полная очередь ходов: текущий ход всегда сверху, следующие — под ним.
 // Имена классов пишутся полностью; одинаковые классы и монстры получают номер.
 function enemyQueueLabels(b){
@@ -3626,6 +3764,14 @@ function syncTurnQueuePosition(){
     // в правый верхний угол под кнопку журнала.
     el.style.left=Math.max(4,r.width-96).toFixed(1)+'px';
     el.style.top='38px';
+    return;
+  }
+  // Очередь ходов стоит под карточками врагов: их реальная высота зависит от
+  // числа монстров и ширины экрана, поэтому берём DOM-прямоугольник.
+  const eh=$('enemyHud');
+  if(eh&&!eh.classList.contains('hidden')){
+    el.style.left=Math.max(4,eh.offsetLeft).toFixed(1)+'px';
+    el.style.top=(eh.offsetTop+eh.offsetHeight+6).toFixed(1)+'px';
     return;
   }
   el.style.left=Math.max(4,vx+(p.x+4)*scale).toFixed(1)+'px';
@@ -7779,54 +7925,7 @@ function drawBattle(now,dt){
       f.y-=dt*.035; f.t-=dt/900;
     });
   }
-  /* Прежняя единая панель врага возвращена на canvas и дополнена данными:
-     имя группы, HP, атака/защита/скорость, магия и статусы, уровень, живые,
-     резерв и короткие полосы каждого активного врага. */
-  const ep=enemyPanelRect();
-  const e=selectedTarget(b)||b.enemies.find(x=>x.alive)||b.enemies[0];
-  panel(ep.x,ep.y,ep.w,ep.h);
-  const hpText=e?Math.max(0,Math.round(e.hp))+'/'+Math.max(0,Math.round(e.maxHp===undefined?e.hp:e.maxHp)):'';
-  setFont(11); const hpW=ctx.measureText(hpText).width;
-  b.nameLayout=fitTextClipped(e?enemyGroupLabel(b):'—',Math.max(40,ep.w-24-hpW-8),11,C_ENEMY,ep.x+12,ep.y+17,'left');
-  b.hpLayout={text:hpText,x:ep.x+ep.w-12,y:ep.y+17,width:hpW};
-  setFont(11); ctx.fillStyle='#fca5a5'; ctx.textAlign='right'; ctx.textBaseline='middle';
-  ctx.fillText(hpText,ep.x+ep.w-12,ep.y+17); ctx.textAlign='left';
-  const hpRatio=e?clamp(e.hp/Math.max(1,e.maxHp===undefined?e.hp:e.maxHp),0,1):0;
-  ctx.fillStyle='rgba(255,255,255,.1)'; roundRect(ep.x+12,ep.y+29,ep.w-24,7,3); ctx.fill();
-  if(hpRatio>0){ ctx.fillStyle='#ef4444'; roundRect(ep.x+12,ep.y+29,Math.max(3,(ep.w-24)*hpRatio),7,3); ctx.fill(); }
-  const bits=e?['АТК '+(e.atk||0),'ЗАЩ '+(e.defVal||0),'СКОР '+(e.speed||0)]:[];
-  if(e&&e.magic) bits.push('МАГ '+(Number(e.magicBonus)||0));
-  if(e&&e.poison) bits.push('ЯД');
-  if(e&&e.stun) bits.push('ОГЛ');
-  b.detailLine=bits.length?bits.join(' · '):'—';
-  fitTextClipped(b.detailLine,ep.w-24,10,'#fecaca',ep.x+12,ep.y+45,'left');
-  const aliveList=b.enemies.filter(x=>x&&x.alive);
-  const levels=aliveList.map(x=>Math.max(1,Math.floor(Number(x.level)||1)));
-  const minL=levels.length?Math.min.apply(null,levels):0, maxL=levels.length?Math.max.apply(null,levels):0;
-  const reserve=(b.spectators||[]).filter(x=>x&&x.alive).length;
-  b.summaryLine='Живых '+aliveList.length+'/'+b.enemies.length+' · Ур '+
-    (minL===maxL?String(minL):minL+'–'+maxL)+' · Резерв '+reserve;
-  fitTextClipped(b.summaryLine,ep.w-24,9,'#cbd5e1',ep.x+12,ep.y+62,'left');
-  ctx.fillStyle='rgba(251,191,36,.22)'; ctx.fillRect(ep.x+12,ep.y+73,ep.w-24,1);
-  const labels=enemyQueueLabels(b);
-  b.enemyRows=aliveList.map(x=>({name:labels[b.enemies.indexOf(x)]||x.name||'Враг',level:Math.max(1,Math.floor(Number(x.level)||1)),
-    hp:Math.max(0,Math.round(x.hp)),maxHp:Math.max(0,Math.round(x.maxHp===undefined?x.hp:x.maxHp)),
-    atk:Number(x.atk)||0,def:Number(x.defVal)||0,speed:Number(x.speed)||0}));
-  const shown=aliveList.slice(0,aliveList.length>4?3:4);
-  shown.forEach((x,k)=>{
-    const idx=b.enemies.indexOf(x), y=ep.y+85+k*12;
-    fitTextClipped(labels[idx]||x.name||'Враг',104,9,x===e?'#fde68a':'#fca5a5',ep.x+12,y,'left');
-    const bx=ep.x+132, bw=54, ratio2=clamp(x.hp/Math.max(1,x.maxHp===undefined?x.hp:x.maxHp),0,1);
-    ctx.fillStyle='rgba(255,255,255,.12)'; roundRect(bx,y-2,bw,4,2); ctx.fill();
-    if(ratio2>0){ ctx.fillStyle=x===e?'#fde68a':'#ef4444'; roundRect(bx,y-2,Math.max(2,bw*ratio2),4,2); ctx.fill(); }
-    setFont(8); ctx.fillStyle='#fca5a5'; ctx.textAlign='right'; ctx.textBaseline='middle';
-    ctx.fillText(Math.max(0,Math.round(x.hp))+'/'+Math.max(0,Math.round(x.maxHp===undefined?x.hp:x.maxHp)),ep.x+ep.w-12,y);
-    ctx.textAlign='left';
-  });
-  if(aliveList.length>shown.length){
-    setFont(9); ctx.fillStyle='#9fb0d8'; ctx.textAlign='left'; ctx.textBaseline='middle';
-    ctx.fillText('… и ещё '+(aliveList.length-shown.length),ep.x+12,ep.y+85+shown.length*12);
-  }
+  // Карточки врагов — DOM-слой #enemyHud; на canvas остаётся только бейдж хода.
   // Узкий бейдж хода стоит по центру между врагами слева и героями справа внизу.
   roundRect(W/2-BF.badgeW/2,12,BF.badgeW,26,7); ctx.fillStyle='rgba(6,8,18,.9)'; ctx.fill();
   ctx.strokeStyle='rgba(251,191,36,.5)'; ctx.lineWidth=1.5; ctx.stroke();
@@ -8722,7 +8821,8 @@ function visibleWindowsReport(){
       x:+(vx+q.x*scale).toFixed(1),y:+(vy+q.y*scale).toFixed(1),
       w:+(q.w*scale).toFixed(1),h:+(q.h*scale).toFixed(1)}); };
     if(game&&game.battle){
-      put('enemyPanel',enemyPanelRect());
+      // Карточки врагов теперь DOM-слой; проверяем их реальный прямоугольник.
+      add('enemyPanel',$('enemyHud'));
       put('turnBadge',{x:W/2-BF.badgeW/2,y:12,w:BF.badgeW,h:26});
       put('logWindow',battleMsgRect());
     } else {
@@ -8999,20 +9099,35 @@ window.__mm6Debug={
   closeNpcDialogue:()=>{ const el=$('npcDialogue'); if(el) el.classList.add('hidden'); clearWorldNpc(); return true; },
   battleHudReport:()=>{
     const b=game&&game.battle; if(!b) return null;
-    const ep=enemyPanelRect();
+    const eh=$('enemyHud');
     const cr=cv.getBoundingClientRect(), scale=Math.min(cr.width/W,cr.height/H);
     const vx=cr.left+(cr.width-W*scale)/2, vy=cr.top+(cr.height-H*scale)/2;
-    const panelDom={x:+(vx+ep.x*scale).toFixed(1),y:+(vy+ep.y*scale).toFixed(1),
-      w:+(ep.w*scale).toFixed(1),h:+(ep.h*scale).toFixed(1)};
+    const cards=[...document.querySelectorAll('#enemyHud .ecard')].map((el,i)=>{
+      const r=el.getBoundingClientRect(), e=b.enemies[i]||{};
+      const face=el.querySelector('.pface');
+      return {enemy:i,x:+r.x.toFixed(1),y:+r.y.toFixed(1),w:+r.width.toFixed(1),h:+r.height.toFixed(1),
+        name:(el.querySelector('.pname')||{}).textContent||'',status:(el.querySelector('.pstatus')||{}).textContent||'',
+        hp:Math.max(0,Math.round(e.hp)),maxHp:Math.max(0,Math.round(e.maxHp===undefined?e.hp:e.maxHp)),
+        atk:Number(e.atk)||0,def:Number(e.defVal)||0,speed:Number(e.speed)||0,
+        level:Math.max(1,Math.floor(Number(e.level)||1)),
+        target:el.classList.contains('target'),dead:el.classList.contains('dead'),
+        face:!!face,portrait:face&&face.getAttribute?face.getAttribute('src'):null};
+    });
+    let panel={x:0,y:0,w:0,h:0}, enemyRect=null;
+    if(eh&&!eh.classList.contains('hidden')){
+      const r=eh.getBoundingClientRect();
+      enemyRect={x:+r.x.toFixed(1),y:+r.y.toFixed(1),w:+r.width.toFixed(1),h:+r.height.toFixed(1)};
+      panel={x:+((r.x-vx)/scale).toFixed(1),y:+((r.y-vy)/scale).toFixed(1),
+        w:+(r.width/scale).toFixed(1),h:+(r.height/scale).toFixed(1)};
+    }
     const nl=b.nameLayout, hl=b.hpLayout;
-    return {panel:{x:ep.x,y:ep.y,w:ep.w,h:ep.h},enemyRect:panelDom,enemyCards:[],
+    return {panel,enemyRect,enemyCards:cards,
       enemyRows:(b.enemyRows||[]).slice(),details:b.detailLine||'',summary:b.summaryLine||'',
       badge:{x:W/2-BF.badgeW/2,y:12,w:BF.badgeW,h:26},
       msg:battleMsgRect(),
       label:enemyGroupLabel(b),logRows:b.logRows||0,logScroll:b.logScroll||0,logScrollMax:b.logScrollMax||0,
       nameHp:{name:nl&&nl.text||null,fullName:enemyGroupLabel(b),hp:hl&&hl.text||null,
-        nameWidth:nl&&nl.width||0,hpWidth:hl&&hl.width||0,
-        overlap:!!(nl&&hl&&nl.x+nl.width>hl.x-hl.width-2)},
+        nameWidth:0,hpWidth:0,overlap:false},
       party:[...document.querySelectorAll('#party .pcard')].map(e=>{const r=e.getBoundingClientRect();
         const name=e.querySelector('.pname'), stats=e.querySelector('.pstats'), status=e.querySelector('.pstatus');
         return {x:+r.x.toFixed(1),y:+r.y.toFixed(1),w:+r.width.toFixed(1),h:+r.height.toFixed(1),bottom:+r.bottom.toFixed(1),
@@ -9364,7 +9479,7 @@ window.__mm6Debug={
   }
 };
 bindSettings(); syncSettings();
-window.addEventListener('resize',()=>{ syncToastPlacement(); syncDialoguePlacement(); syncTurnQueuePosition(); });
+window.addEventListener('resize',()=>{ syncToastPlacement(); syncDialoguePlacement(); syncEnemyHudPlacement(); syncTurnQueuePosition(); });
 renderStart();
 
 initUnifiedLaunch({

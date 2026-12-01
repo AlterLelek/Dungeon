@@ -110,12 +110,13 @@ try {
 
   // --- Размеры панелей ---
   const hud = await ev(`window.__mm6Debug.battleHudReport()`);
-  check('враги собраны в одну панель слева с полными именами и HP',
-    hud.enemyCards.length === 0 && hud.panel.w >= 250 && hud.panel.h >= 120 &&
+  check('враги — отдельные карточки слева с полными именами и HP',
+    hud.enemyCards.length === 3 &&
+    hud.enemyCards.every(c => c.w >= 140 && c.h >= 80 && !!c.name && c.face) &&
     hud.enemyRows.length === 3 && hud.enemyRows.every(r => !!r.name &&
       /^\d+\/\d+$/.test(String(r.hp + '/' + r.maxHp))),
-    JSON.stringify({ panel: hud.panel, rows: hud.enemyRows }));
-  check('бейдж хода не перекрывает окна врагов',
+    JSON.stringify({ cards: hud.enemyCards.map(c => [c.w, c.h]), rows: hud.enemyRows }));
+  check('бейдж хода не перекрывает карточки врагов',
     hud.panel.x + hud.panel.w < hud.badge.x, JSON.stringify({ panel: hud.panel, badge: hud.badge }));
   check('окно лога компактное', hud.msg.h <= 72 && hud.msg.h >= 60, JSON.stringify(hud.msg));
   const cardStyle = await ev(`(()=>{const e=document.querySelector('#party.in-battle .pcard');if(!e)return null;

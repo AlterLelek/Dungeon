@@ -24,10 +24,13 @@ runCdp('BATTLE HUD PART 1', async api => {
         faceW:+f.width.toFixed(1),hp:!!e.querySelector('.pbar i'),mp:!!e.querySelector('.pbar.mp i')};})
   })`));
 
-  api.check('вернулась одна панель врага на canvas слева от бейджа хода',
-    hud.enemyCards.length === 0 && hud.panel && hud.panel.w >= 250 && hud.panel.h >= 120 &&
+  api.check('карточки врагов — по одной на монстра, слева от бейджа хода',
+    hud.enemyCards.length === 3 &&
+    hud.enemyCards.every(c => c.w >= 140 && c.w <= 152 && c.h >= 80 && c.h <= 90 &&
+      !!c.name && c.face) &&
     hud.panel.x + hud.panel.w < hud.badge.x && hud.enemyRect.w > 0,
-    JSON.stringify({ panel: hud.panel, badge: hud.badge, enemyRect: hud.enemyRect }));
+    JSON.stringify({ cards: hud.enemyCards.map(c => [c.w, c.h, c.name]), panel: hud.panel,
+      badge: hud.badge, enemyRect: hud.enemyRect }));
   api.check('имя и HP в панели не перекрываются и показывают всю группу',
     hud.nameHp && /Солдат Мыши/.test(String(hud.nameHp.fullName)) &&
     /Волшебница Мыши/.test(String(hud.nameHp.fullName)) &&

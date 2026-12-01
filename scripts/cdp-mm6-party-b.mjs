@@ -244,11 +244,12 @@ try {
     window.__mm6Debug.startBattle([{name:'Предводитель Элитный Скелет',alive:true,hp:1000,maxHp:1000,atk:3,defVal:2,speed:1,def:{},gold:[0,0]}]);return true;})()`);
   await sleep(140);
   const hud = await ev(`window.__mm6Debug.battleHudReport()`);
-  check('длинное имя врага целиком видно в панели и не заходит на HP',
-    hud.enemyCards.length === 0 && hud.nameHp.name === 'Предводитель Элитный Скелет' &&
+  check('длинное имя врага целиком видно в карточке и не заходит на HP',
+    hud.enemyCards.length === 1 && hud.nameHp.name === 'Предводитель Элитный Скелет' &&
     /^1000\/1000$/.test(String(hud.nameHp.hp)) && !hud.nameHp.overlap &&
     hud.enemyRows.length === 1,
-    JSON.stringify({ nameHp: hud.nameHp, rows: hud.enemyRows }));
+    JSON.stringify({ nameHp: hud.nameHp, rows: hud.enemyRows,
+      cards: hud.enemyCards.map(c => [c.w, c.h, c.name]) }));
   await ev(`window.__mm6Debug.closeBattle()`);
   const closed = await ev(`window.__mm6Debug.turnQueueReport()`);
   check('очередь скрывается при закрытии боя', closed === null || !closed.visible,
