@@ -207,22 +207,22 @@ runCdp('PARTY FINAL PART 8', async api => {
 
   // Часть 7: крупные полупрозрачные кнопки, скрытие на ПК и постоянная видимость на тач-экране.
   const controls = await api.ev('window.__mm6Debug.controlsReport()');
-  api.check('Часть 7 — крупные кнопки видны на ПК, D-pad и боевые кнопки скрыты',
+  api.check('Часть 7 — крупные кнопки видны на ПК, D-pad, стрелки и боевые кнопки скрыты',
     controls.visible && controls.setting && !controls.hiddenClass && !controls.dpad &&
-    controls.buttons.turnLeft.rect.w >= 48 && controls.buttons.turnLeft.rect.h >= 44 &&
-    controls.buttons.turnLeft.alpha >= 0.2 && controls.buttons.turnLeft.alpha <= 0.7 &&
+    !controls.turnPair && !controls.buttons.turnLeft.visible &&
     !controls.buttons.btnAttack.visible && controls.buttons.btnShop.visible &&
     controls.overlaps.length === 0,
     JSON.stringify({ visible: controls.visible, setting: controls.setting, dpad: controls.dpad,
-      turn: controls.buttons.turnLeft, attackVisible: controls.buttons.btnAttack.visible,
+      turn: controls.turnPair, attackVisible: controls.buttons.btnAttack.visible,
       shopVisible: controls.buttons.btnShop.visible, overlaps: controls.overlaps }));
   const beforeTurn = await api.ev(`(()=>{const p=window.__mm6State().player;return {dir:p.dir};})()`);
-  await press(api, '#turnLeft');
+  await api.key('q');
+  await api.sleep(90);
   const afterTurn = await api.ev(`(()=>{const p=window.__mm6State().player;return {dir:p.dir};})()`);
   await press(api, '#btnInv');
   const openedByButton = await api.ev(`(()=>{const g=window.__mm6State();
     return {open:g.invOpen,visible:!document.getElementById('inventory').classList.contains('hidden')};})()`);
-  api.check('Часть 7 — кнопки реально поворачивают и открывают инвентарь',
+  api.check('Часть 7 — клавиша Q поворачивает, кнопка открывает инвентарь',
     afterTurn.dir === (beforeTurn.dir + 3) % 4 && openedByButton.open && openedByButton.visible,
     JSON.stringify({ before: beforeTurn.dir, after: afterTurn.dir, openedByButton }));
   await api.ev(`document.getElementById('invClose').click()`);

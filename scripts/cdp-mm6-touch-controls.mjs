@@ -18,8 +18,8 @@ async function press(api, selector) {
 const player = api => api.ev(`(()=>{const g=window.__mm6State(),p=g.player;
   return {x:p.x,y:p.y,dir:p.dir,turn:g.world.turn,battle:!!g.battle};})()`);
 
-const mapIds = ['btnShop', 'btnQuests', 'btnInv', 'btnSettings', 'btnLog', 'turnLeft', 'turnRight'];
-const battleIds = ['btnAttack', 'btnSpell', 'btnFlee', 'btnInv', 'btnSettings', 'btnLog', 'turnLeft', 'turnRight'];
+const mapIds = ['btnShop', 'btnQuests', 'btnInv', 'btnSettings', 'btnLog'];
+const battleIds = ['btnAttack', 'btnSpell', 'btnFlee', 'btnInv', 'btnSettings', 'btnLog'];
 const touchIds = ['move-up', 'move-down', 'move-left', 'move-right', ...mapIds];
 const visible = (report, ids) => ids.every(id => report.buttons[id] && report.buttons[id].visible);
 
@@ -37,16 +37,16 @@ runCdp('TOUCH CONTROLS PART 7', async api => {
     JSON.stringify({visible:pc.visible,setting:pc.setting,display:pc.display,
       missing:mapIds.filter(id => !pc.buttons[id] || !pc.buttons[id].visible),
       battleShown:battleIds.filter(id => ['btnAttack','btnSpell','btnFlee'].includes(id) && pc.buttons[id]?.visible)}));
-  api.check('D-pad на ПК скрыт, кнопки поворота и действий остаются крупными',
-    !pc.dpad && pc.turnPair.w >= 100 && pc.rightDock.w >= 110 &&
+  api.check('D-pad и стрелки поворота на ПК скрыты, кнопки действий остаются крупными',
+    !pc.dpad && !pc.turnPair && !pc.buttons.turnLeft.visible && pc.rightDock.w >= 110 &&
     mapIds.filter(id => id !== 'btnLog').every(id => pc.buttons[id].rect.w >= 44 && pc.buttons[id].rect.h >= 44) &&
     pc.buttons.btnLog.rect.h >= 28,
     JSON.stringify({dpad:pc.dpad,turn:pc.turnPair,right:pc.rightDock,
       attack:pc.buttons.btnAttack?.rect}));
   api.check('кнопки полупрозрачные, фон не закрывает сцену',
-    ['turnLeft', 'btnInv', 'btnSettings', 'btnShop'].every(k =>
+    ['btnInv', 'btnSettings', 'btnShop'].every(k =>
       pc.buttons[k].alpha >= 0.2 && pc.buttons[k].alpha <= 0.7),
-    JSON.stringify(Object.fromEntries(['turnLeft', 'btnInv', 'btnSettings', 'btnShop']
+    JSON.stringify(Object.fromEntries(['btnInv', 'btnSettings', 'btnShop']
       .map(k => [k, pc.buttons[k]?.background]))));
   api.check('кнопки не перекрывают окна, плашки и сообщения на ПК',
     pc.overlaps.length === 0, JSON.stringify(pc.overlaps));
@@ -77,9 +77,10 @@ runCdp('TOUCH CONTROLS PART 7', async api => {
     JSON.stringify({before:beforeMove,after:afterMove}));
 
   const beforeTurn = await player(api);
-  await press(api, '#turnLeft');
+  await api.key('q');
+  await api.sleep(90);
   const afterTurn = await player(api);
-  api.check('кнопка поворота меняет направление героя',
+  api.check('клавиша Q поворачивает героя влево',
     afterTurn.dir === (beforeTurn.dir + 3) % 4,
     JSON.stringify({before:beforeTurn.dir,after:afterTurn.dir}));
 

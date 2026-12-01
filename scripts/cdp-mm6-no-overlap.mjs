@@ -17,9 +17,11 @@ runCdp('NO OVERLAP PART 3', async api => {
   };
 
   const map = await clean('карта: окна,Dock-панели и сообщение не пересекаются');
-  api.check('на карте есть окно состояния, мини-карта, полоса сообщения, панели управления и тост',
-    ['stateWindow', 'minimap', 'messageStrip', 'leftDock', 'rightDock', 'toast'].every(n =>
-      map.rects.some(r => r.name === n)), JSON.stringify(map.rects.map(r => r.name)));
+  api.check('на карте есть окно состояния, мини-карта, полоса сообщения, правый док и тост',
+    ['stateWindow', 'minimap', 'messageStrip', 'rightDock', 'toast'].every(n =>
+      map.rects.some(r => r.name === n)) &&
+    !map.rects.some(r => r.name === 'leftDock'),
+    JSON.stringify(map.rects.map(r => r.name)));
 
   // Подсказка и предупреждение о врагах одновременно: раньше они наезжали друг на друга.
   await api.ev(`(()=>{const g=window.__mm6State(),m=g.world.maps[g.world.current],p=g.player;
