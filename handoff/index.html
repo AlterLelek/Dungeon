@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ассеты для передачи в другой чат</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center;
+         background: #0d1117; color: #e6edf3; font: 16px/1.55 system-ui, sans-serif; }
+  main { width: min(760px, calc(100% - 32px)); padding: 28px; border: 1px solid #30363d;
+         border-radius: 14px; background: #161b22; }
+  h1 { margin: 0 0 6px; font-size: 22px; }
+  h2 { margin: 24px 0 8px; font-size: 16px; color: #9da7b3; }
+  p { margin: 0 0 16px; color: #9da7b3; }
+  a.file { display: flex; justify-content: space-between; align-items: center; gap: 16px;
+           padding: 14px 16px; margin: 10px 0; border: 1px solid #30363d; border-radius: 10px;
+           background: #1c2128; color: #e6edf3; text-decoration: none; }
+  a.file:hover, a.part:hover { border-color: #58a6ff; background: #1f2630; }
+  a.file small { display: block; color: #9da7b3; }
+  .size { color: #7ee787; white-space: nowrap; }
+  .parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+  a.part { display: flex; justify-content: space-between; gap: 10px; padding: 9px 11px;
+           border: 1px solid #30363d; border-radius: 8px; background: #1c2128;
+           color: #e6edf3; text-decoration: none; font-size: 13px; }
+  a.part span { color: #7ee787; white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ассеты для передачи в другой чат</h1>
+  <p>Если чат не принимает архив — скачивайте обычные .md-файлы или копируйте их текст.</p>
+
+  <a class="file" href="ASSET_HANDOFF_full.md" download="ASSET_HANDOFF.md">
+    <span><b>📄 ASSET_HANDOFF.md</b><small>единый файл, собранный из всех 26 частей · 331 КБ</small></span>
+    <span class="size">скачать</span>
+  </a>
+  <a class="file" href="payload/scripts/build-asset-handoff.js" download="build-asset-handoff.js">
+    <span><b>⚙️ build-asset-handoff.js</b><small>генератор таблицы · 16 КБ</small></span>
+    <span class="size">скачать</span>
+  </a>
+  <a class="file" href="asset-handoff.zip" download="asset-handoff.zip">
+    <span><b>📦 asset-handoff.zip</b><small>архив со всеми исходниками · 47 КБ</small></span>
+    <span class="size">скачать</span>
+  </a>
+
+  <h2>Части для чата (по ~20 КБ)</h2>
+  <p>Склейте по порядку part-01 … part-26 — получится тот же файл.</p>
+  <div class="parts">
+  <a class="part" href="parts/part-01.md" download="part-01.md">part-01.md<span>9.7 КБ</span></a>
+  <a class="part" href="parts/part-02.md" download="part-02.md">part-02.md<span>14.0 КБ</span></a>
+  <a class="part" href="parts/part-03.md" download="part-03.md">part-03.md<span>18.3 КБ</span></a>
+  <a class="part" href="parts/part-04.md" download="part-04.md">part-04.md<span>10.9 КБ</span></a>
+  <a class="part" href="parts/part-05.md" download="part-05.md">part-05.md<span>19.6 КБ</span></a>
+  <a class="part" href="parts/part-06.md" download="part-06.md">part-06.md<span>1.1 КБ</span></a>
+  <a class="part" href="parts/part-07.md" download="part-07.md">part-07.md<span>19.6 КБ</span></a>
+  <a class="part" href="parts/part-08.md" download="part-08.md">part-08.md<span>1.5 КБ</span></a>
+  <a class="part" href="parts/part-09.md" download="part-09.md">part-09.md<span>19.5 КБ</span></a>
+  <a class="part" href="parts/part-10.md" download="part-10.md">part-10.md<span>1.1 КБ</span></a>
+  <a class="part" href="parts/part-11.md" download="part-11.md">part-11.md<span>19.6 КБ</span></a>
+  <a class="part" href="parts/part-12.md" download="part-12.md">part-12.md<span>1.5 КБ</span></a>
+  <a class="part" href="parts/part-13.md" download="part-13.md">part-13.md<span>15.8 КБ</span></a>
+  <a class="part" href="parts/part-14.md" download="part-14.md">part-14.md<span>19.4 КБ</span></a>
+  <a class="part" href="parts/part-15.md" download="part-15.md">part-15.md<span>6.6 КБ</span></a>
+  <a class="part" href="parts/part-16.md" download="part-16.md">part-16.md<span>19.6 КБ</span></a>
+  <a class="part" href="parts/part-17.md" download="part-17.md">part-17.md<span>19.5 КБ</span></a>
+  <a class="part" href="parts/part-18.md" download="part-18.md">part-18.md<span>5.0 КБ</span></a>
+  <a class="part" href="parts/part-19.md" download="part-19.md">part-19.md<span>19.5 КБ</span></a>
+  <a class="part" href="parts/part-20.md" download="part-20.md">part-20.md<span>15.4 КБ</span></a>
+  <a class="part" href="parts/part-21.md" download="part-21.md">part-21.md<span>12.2 КБ</span></a>
+  <a class="part" href="parts/part-22.md" download="part-22.md">part-22.md<span>12.2 КБ</span></a>
+  <a class="part" href="parts/part-23.md" download="part-23.md">part-23.md<span>19.6 КБ</span></a>
+  <a class="part" href="parts/part-24.md" download="part-24.md">part-24.md<span>6.1 КБ</span></a>
+  <a class="part" href="parts/part-25.md" download="part-25.md">part-25.md<span>19.0 КБ</span></a>
+  <a class="part" href="parts/part-26.md" download="part-26.md">part-26.md<span>2.2 КБ</span></a>
+  </div>
+</main>
+</body>
+</html>

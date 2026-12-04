@@ -131,24 +131,25 @@ try {
   await waitFor('!!window.__mm6State() && document.getElementById("unified-launch").classList.contains("ul-hidden")', 8000);
   check('игра запущена реальным кликом', await ev(`!!window.__mm6State()`));
 
-  // Даже один враг не выбирается автоматически.
+  // Единственный враг становится целью сразу.
   await setupBattle(['Одинокий Враг']);
   let s = await state();
-  check('один враг не получает цель автоматически', s.targetIdx === -1, JSON.stringify(s.targetIdx));
+  check('единственный враг выбран целью автоматически', s.targetIdx === 0, JSON.stringify(s.targetIdx));
 
-  // Несколько врагов — цели нет, пока игрок её не укажет.
+  // Несколько врагов — целью становится первый по счёту.
   await setupBattle(['Враг A', 'Враг B']);
   s = await state();
-  check('при нескольких врагах цель не выбрана', s.targetIdx === -1, JSON.stringify(s.targetIdx));
-  const beforeBlind = await state();
+  check('при нескольких врагах целью выбран первый враг', s.targetIdx === 0, JSON.stringify(s.targetIdx));
+  const beforeSpace = await state();
   await key(' ', 'Space', 32);
-  let blind = await state();
-  check('пробел без цели просит выбрать её и не бьёт',
-    /Выберите цель/.test(blind.toast) && blind.hp.every((hp, i) => hp === beforeBlind.hp[i]),
-    JSON.stringify({ toast: blind.toast, hp: blind.hp }));
+  let afterSpace = await state();
+  check('пробел без клика бьёт по первому врагу',
+    afterSpace.hp[0] < beforeSpace.hp[0] && !afterSpace.armed,
+    JSON.stringify({ target: afterSpace.targetIdx, hp: afterSpace.hp, armed: afterSpace.armed }));
+  await waitFor(`(()=>{const b=window.__mm6State().battle;return !!b&&b.turn==='hero'&&!b.busy;})()`);
 
   // Выбор цели и сохранение её между ходами.
-  const firstHero = s.heroIdx;
+  const firstHero = (await state()).heroIdx;
   await clickEnemy(1);
   const selected = await state();
   // Обычное действие переводит ход дальше; цель должна пережить смену героя.
@@ -188,14 +189,14 @@ try {
     switched.hp.every((hp, i) => hp === beforeSwitch.hp[i]),
     JSON.stringify({ target: switched.targetIdx, mp: switched.mp, hp: switched.hp }));
 
-  // После гибели цели при двух живых врагах снова нужен выбор.
+  // После гибели цели при двух живых врагах цель переходит на первого живого.
   await ev(`(()=>{const b=window.__mm6State().battle;
     b.enemies.push({name:'Третий',alive:true,hp:100000,maxHp:100000,atk:1,defVal:0,speed:1,def:{},gold:[0,0]});
     b.enemies[b.targetIdx].hp=1;return true;})()`);
   await clickChip('attack');
   const killed = await state();
-  check('после гибели цели при нескольких врагах выбор требуется снова',
-    killed.targetIdx === -1 && killed.alive.filter(Boolean).length === 2,
+  check('после гибели цели выбран первый живой враг',
+    killed.targetIdx === 1 && killed.alive.filter(Boolean).length === 2,
     JSON.stringify({ target: killed.targetIdx, hp: killed.hp }));
 
   check('консоль без ошибок', consoleErrors.length === 0, JSON.stringify(consoleErrors));

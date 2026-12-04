@@ -1,0 +1,19 @@
+<!-- ASSET_HANDOFF часть 18 из 26 -->
+# ASSET_HANDOFF — часть 18 из 26
+
+Продолжение предыдущей части.
+### 🎒 Мастер › Предметы (172)
+
+| Название файла | Обозначение | Иерархия | Привязка | PNG/SVG-пара | Картинка |
+|---|---|---|---|---|---|
+| weapon_knife.svg | 🎒 Мастер › Предметы · `weapon` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/weapon_knife.png` | ![weapon_knife.svg](../shared/assets/master/items/weapon_knife.svg) |
+| weapon_knight_sword.svg | 🎒 Мастер › Предметы · `weapon` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/weapon_knight_sword.png` | ![weapon_knight_sword.svg](../shared/assets/master/items/weapon_knight_sword.svg) |
+| weapon_lavish_sword.svg | 🎒 Мастер › Предметы · `weapon` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/weapon_lavish_sword.png` | ![weapon_lavish_sword.svg](../shared/assets/master/items/weapon_lavish_sword.svg) |
+| weapon_mace.svg | 🎒 Мастер › Предметы · `weapon` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/weapon_mace.png` | ![weapon_mace.svg](../shared/assets/master/items/weapon_mace.svg) |
+| weapon_machete.svg | 🎒 Мастер › Предметы · `weapon` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/weapon_machete.png` | ![weapon_machete.svg](../shared/assets/master/items/weapon_machete.svg) |
+| weapon_red_gem_sword.svg | 🎒 Мастер › Предметы · `weapon` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/weapon_red_gem_sword.png` | ![weapon_red_gem_sword.svg](../shared/assets/master/items/weapon_red_gem_sword.svg) |
+| weapon_red_magic_staff.svg | 🎒 Мастер › Предметы · `weapon` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/weapon_red_magic_staff.png` | ![weapon_red_magic_staff.svg](../shared/assets/master/items/weapon_red_magic_staff.svg) |
+| weapon_regular_sword.svg | 🎒 Мастер › Предметы · `weapon` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/weapon_regular_sword.png` | ![weapon_regular_sword.svg](../shared/assets/master/items/weapon_regular_sword.svg) |
+| weapon_rusty_sword.svg | 🎒 Мастер › Предметы · `weapon` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/weapon_rusty_sword.png` | ![weapon_rusty_sword.svg](../shared/assets/master/items/weapon_rusty_sword.svg) |
+| weapon_saw_sword.svg | 🎒 Мастер › Предметы · `weapon` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/weapon_saw_sword.png` | ![weapon_saw_sword.svg](../shared/assets/master/items/weapon_saw_sword.svg) |
+| weapon_spear.svg | 🎒 Мастер › Предметы · `weapon` | Мастер › Предметы › items | −, упоминания: games/mm6/index.html<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/weapon_spear.png` | ![weapon_spear.svg](../shared/assets/master/items/weapon_spear.svg) |

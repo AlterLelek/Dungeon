@@ -333,7 +333,7 @@ export function weaponDefsForSet(set){
 
 export function armorDefs(){
   return ITEM_DB.filter(i => i.type === 'armor').map(it => ({
-    id: it.id, group: it.id, name: it.name, def: it.defense, cost: 2 + it.tier * 2,
+    id: it.id, base: it.base, group: it.id, name: it.name, def: it.defense, cost: 2 + it.tier * 2,
     set: it.tier <= 3 ? 'mage' : it.tier <= 6 ? 'archer' : 'warrior',
     slot: it.slot, dir: 'def', sprite: it.sprite, icon: it.icon,
     weight: it.weight, armorCategory: it.armorCategory, tier: it.tier,
@@ -343,7 +343,7 @@ export function armorDefs(){
 
 export function tieredEquipmentDefs(){
   return ITEM_DB.filter(i => i.type === 'armor' && ['greaves', 'boots', 'bracers', 'gloves'].includes(i.base)).map(it => ({
-    id: it.id, group: it.base, tier: it.tier, name: it.name, def: it.defense,
+    id: it.id, base: it.base, group: it.base, tier: it.tier, name: it.name, def: it.defense,
     cost: 2 + it.tier * 5, set: it.tier <= 3 ? 'mage' : it.tier <= 6 ? 'archer' : 'warrior',
     slot: it.slot, dir: 'def', shops: it.tier <= 3 ? ['magic'] : ['armory', 'armor'],
     sprite: it.sprite, icon: '🛡', weight: it.weight, armorCategory: it.armorCategory,

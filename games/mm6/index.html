@@ -262,6 +262,8 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .act.warn{background:#b91c1c;color:#fff}
 .act:disabled{background:#3a3d52;color:#838aa4;cursor:default}
 .sec{margin:10px 0 4px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transform:uppercase}
+.shopGroupHead{margin:7px 0 2px 2px;padding-bottom:2px;color:#ffe09a;font-size:9px;letter-spacing:2px;
+  text-transform:uppercase;border-bottom:1px dashed rgba(251,191,36,.22)}
 .foot{margin-top:10px;text-align:right;font-size:11px;color:#fbbf24}
 .invBody{display:flex;gap:12px;align-items:flex-start}
 #inventory .box{overflow-x:hidden}
@@ -339,6 +341,9 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .invGrid{display:grid;grid-template-columns:repeat(5,minmax(0,70px));grid-template-rows:repeat(5,70px);gap:3px;justify-content:start;align-content:start;
   overflow:hidden;padding:6px;border:1px solid rgba(255,255,255,.1);border-radius:10px;
   background:rgba(0,0,0,.2);min-height:0}
+.invGrid.grouped{grid-template-rows:none;grid-auto-rows:70px;overflow:visible}
+.invGroupHead{grid-column:1/-1;padding:2px 3px 0;color:#9fb0d8;font-size:9px;letter-spacing:2px;
+  text-transform:uppercase;line-height:1.2;border-bottom:1px solid rgba(255,255,255,.09)}
 .invCell{position:relative;width:100%;height:100%;padding:2px;margin:0;border:1px solid rgba(255,255,255,.13);border-radius:6px;
   background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(0,0,0,.38));display:flex;align-items:center;justify-content:center;overflow:hidden;
   cursor:pointer;color:#c8d2f0}
@@ -915,31 +920,50 @@ const UI_FONT='"Segoe UI",Tahoma,sans-serif';
 /* Фигуры на поле боя одного роста: враги уменьшены на четверть (0.95 → 0.7125),
    герои подняты до того же масштаба. Левая треть поля остаётся свободной:
    вражеский строй начинается от неё, отряд занимает правые две трети. */
-const BF={enemyY:168,enemyScale:.7125,heroY:290,heroScale:.7125,msgY:178,msgH:70,
-  msgX:16,msgW:340,enemyPanelW:258,enemyPanelH:134,badgeW:100};
+const BF={enemyY:168,enemyScale:.7125,heroY:262,heroScale:.7125,msgY:274,msgH:70,
+  msgX:16,msgW:300,enemyPanelW:258,enemyPanelH:134,badgeW:100};
 /* Границы строёв в долях ширины поля. Слева 1/3 не занята никем; враги идут
-   от этой границы вправо и заканчиваются до правого дока с кнопками. */
-const FORM={left:1/3,enemyRight:.72,heroRight:.84,pad:20,
-  // Лёгкий угол отряда: каждый следующий герой ниже на четверть роста фигуры.
-  heroStagger:12,
+   от этой границы вправо и заканчиваются до правого дока с кнопками.
+   Отряд начинается у нижней середины и поднимается к правому краю. */
+const FORM={left:1/3,enemyRight:.72,heroLeft:.5,heroRight:.86,pad:20,
+  // Подъём всей линии героев: от нижней середины к правому краю примерно на 22% высоты поля.
+  heroRise:78,
   // Враги стоят «шашками»: чётные впереди, нечётные на полшага глубже.
   enemyRow:24};
 //Прежняя сводная панель врага: одна плашка сверху, но с расширенными данными.
 function enemyPanelRect(){
   return {x:settings.battleMirror?W-(BF.enemyPanelW+10):10,y:10,w:BF.enemyPanelW,h:BF.enemyPanelH};
 }
-// [ГОБОРЕНО] в вертикальном режиме окно лога уходит вправо от очереди ходов
-// и поднимается над карточками отряда: все плашки остаются отдельными.
+// [ГОБОРЕНО] в вертикальном режиме сцена низкая, а карточки отряда занимают её
+// нижнюю полосу. Лог поднимается над карточками, но остаётся слева: так он не
+// наезжает на поднятую линию героев и на очередь ходов.
 // battleMsgShift сдвигает лог вправо ровно настолько, насколько его левый край
 // пересекается с очередью ходов на средних экранах.
 let battleMsgShift=0;
 function battleMsgBase(){
   const portrait=window.matchMedia&&window.matchMedia('(orientation:portrait)').matches;
-  return portrait?{x:174,y:150}:{x:BF.msgX,y:BF.msgY};
+  // В портрете лог у́же: слева от первого героя (его фигура начинается на x≈300).
+  return portrait?{x:BF.msgX,y:150,w:260}:{x:BF.msgX,y:BF.msgY,w:BF.msgW};
+}
+/* Ширина лога ужимается только там, где карточки отряда стоят в той же нижней
+   полосе: на 800×600 иначе окно заезжает под первую карточку. На широком экране
+   и в портрете (лог выше карточек) ширина остаётся в пределах base.w. */
+function battleLogMaxWidth(x,y,maxW){
+  const cap=maxW||BF.msgW;
+  const p=$('party');
+  if(!game||!game.battle||!p||!p.getClientRects().length) return cap;
+  const r=cv.getBoundingClientRect(), s=Math.min(r.width/W,r.height/H);
+  if(!(s>0)) return cap;
+  const vx=r.left+(r.width-W*s)/2, vy=r.top+(r.height-H*s)/2;
+  const pr=p.getBoundingClientRect();
+  const top=(pr.top-vy)/s;
+  if(top>=y+BF.msgH) return cap;
+  return Math.max(220,Math.min(cap,(pr.left-vx)/s-8-x));
 }
 function battleMsgRect(){
   const base=battleMsgBase();
-  return {x:base.x+battleMsgShift,y:base.y,w:BF.msgW,h:BF.msgH};
+  const x=base.x+battleMsgShift;
+  return {x,y:base.y,w:battleLogMaxWidth(x,base.y,base.w),h:BF.msgH};
 }
 function queueLogShift(){
   const q=$('turnQueue');
@@ -949,9 +973,11 @@ function queueLogShift(){
   const vx=(r.width-W*scale)/2, vy=(r.height-H*scale)/2;
   const base=battleMsgBase(), qr=q.getBoundingClientRect();
   const logTop=r.top+vy+base.y*scale, logBottom=logTop+BF.msgH*scale;
-  if(!(qr.bottom>logTop-6&&qr.top<logBottom)) return 0;
+  // Очередь считается пересекающейся только при реальном нахлёсте по высоте:
+  // в портрете она стоит выше лога с зазором 5 px и не требует сдвига вправо.
+  if(!(qr.bottom>logTop-2&&qr.top<logBottom)) return 0;
   const need=(qr.right-r.left-vx)/scale+8-base.x;
-  return Math.max(0,Math.min(W-BF.msgW-8-base.x,need));
+  return Math.max(0,Math.min(W-(base.w||BF.msgW)-8-base.x,need));
 }
 // Тела павших героев рисуются в бою до его завершения; враги удаляются как раньше.
 const corpseDrawState={drawn:[],at:0};
@@ -1678,6 +1704,97 @@ function drawWildlife(kind,now){
     ctx.drawImage(im,-w/2,-h*flap/2,w,h*flap);
     ctx.restore();
   });
+}
+/* --- Охота: дичь впереди, шанс зависит от класса оружия, птицы — только из лука --- */
+const WILD_NAMES={sparrow:'воробей',eagle:'орёл',rabbit:'кролик',fox:'лиса',
+  squirrel:'белка',hedgehog:'ёж',deer:'олень'};
+const HUNT_WEAPON_BASE={bow:.58,spear:.46,sword:.42,axe:.38,mace:.36,dagger:.32,staff:.24};
+const HUNT_LOOT={
+  rabbit:{id:'hare_meat',type:'food',name:'Мясо кролика',icon:'🍖',hp:16,mp:0,cost:3,sell:1,desc:'Восстанавливает 16 HP'},
+  deer:{id:'venison',type:'food',name:'Оленина',icon:'🍖',hp:34,mp:0,cost:8,sell:4,desc:'Восстанавливает 34 HP'},
+  fox:{id:'fox_pelt',type:'material',name:'Лисья шкура',icon:'🦊',cost:4,sell:2,desc:'Материал для ремесла'},
+  squirrel:{id:'squirrel_pelt',type:'material',name:'Беличья шкура',icon:'🐿',cost:2,sell:1,desc:'Материал для ремесла'},
+  hedgehog:{id:'hedgehog_needles',type:'material',name:'Иглы ежа',icon:'🦔',cost:2,sell:1,desc:'Материал для ремесла'},
+  sparrow:{id:'feather',type:'material',name:'Птичье перо',icon:'🪶',cost:1,sell:1,desc:'Материал для ремесла'},
+  eagle:{id:'eagle_feather',type:'material',name:'Орлиное перо',icon:'🪶',cost:5,sell:2,desc:'Материал для ремесла'}
+};
+function wildName(type){ return WILD_NAMES[type]||'дичь'; }
+function huntChanceForWeapon(w){
+  if(!w||isFists(w)) return null;
+  const kind=w.wkind||weaponKind(w.name||'');
+  const base=HUNT_WEAPON_BASE[kind];
+  if(base===undefined) return null;
+  // Чем выше класс оружия (тир/качество), тем выше шанс попадания.
+  const tier=clamp(Number(w.tier)||((Number(w.quality)||0)+1),1,10);
+  return clamp(base+(tier-1)*.035+(Number(w.quality)||0)*.01,.15,.92);
+}
+function huntCandidates(){
+  const m=currentMap(), p=game&&game.player;
+  if(!m||!m.wildlife||!m.wildlife.length||!p) return [];
+  const f=DIRS[p.dir], r=DIRS[(p.dir+1)%4];
+  return m.wildlife.map(a=>{
+    const dx=a.wx-p.x, dy=a.wy-p.y;
+    const forward=dx*f[0]+dy*f[1], side=dx*r[0]+dy*r[1];
+    return {a,forward,side,dist:Math.hypot(dx,dy)};
+  }).filter(o=>o.forward>=.35&&o.forward<=5.5&&Math.abs(o.side)<=3.2)
+    .sort((a,b)=>a.forward-b.forward||Math.abs(a.side)-Math.abs(b.side));
+}
+function bestHunter(needBow){
+  let best=null;
+  party().forEach(h=>{
+    if(!h||h.hp<=0) return;
+    const w=equippedWeapon(h);
+    if(!w||isFists(w)) return;
+    if(needBow&&(w.wkind||weaponKind(w.name||''))!=='bow') return;
+    const chance=huntChanceForWeapon(w);
+    if(chance===null) return;
+    if(!best||chance>best.chance) best={h,w,chance};
+  });
+  return best;
+}
+function tryHunt(){
+  if(!game||phase!=='play'||game.battle||game.shopOpen||game.invOpen||game.reward||game.spellOpen) return false;
+  const target=huntCandidates()[0];
+  if(!target){ toast('Впереди нет дичи.'); return false; }
+  const a=target.a, def=WILD_KINDS[a.type]||{}, bird=def.kind==='bird', name=wildName(a.type);
+  const hunter=bestHunter(bird);
+  if(!hunter){
+    const weaponKinds=party().filter(h=>h.hp>0).map(h=>equippedWeapon(h)).filter(w=>w&&!isFists(w));
+    if(!weaponKinds.length) toast('Кулаками не охотятся: возьмите оружие.');
+    else if(bird) toast('Птицу можно сбить только из лука или арбалета.');
+    else toast('Нечем охотиться: нужно подходящее оружие.');
+    return true;
+  }
+  const chance=hunter.chance, hit=Math.random()<chance;
+  const m=currentMap();
+  if(hit){
+    const at=m.wildlife.indexOf(a); if(at>=0) m.wildlife.splice(at,1);
+    const loot=HUNT_LOOT[a.type];
+    if(loot) addItem(Object.assign({},loot));
+    const xp=bird?8:(a.type==='deer'?26:a.type==='fox'?18:12);
+    grantPartyXp(xp,false);
+    awardSkill(hunter.h,'accuracy');
+    game.msg='Охота: '+name+' '+(bird?'сбит':'добыт')+' — '+hunter.h.def.name+
+      ' ('+Math.round(chance*100)+'%), +'+xp+' опыта'+(loot?' · '+loot.name:'')+'.';
+    toast('Добыча: '+name);
+    pushHistory(game.msg,'loot');
+    sfx('hit');
+  }else{
+    // Промах пугает зверя: он уходит в сторону, птица улетает дальше.
+    if(bird){ a.wx+=a.dir*1.4; }
+    else{
+      a.tx=clamp(a.wx+pick([-1,1])*3,0,m.size);
+      a.ty=clamp(a.wy+pick([-1,1])*2,0,m.size);
+      a.rest=0;
+    }
+    game.msg='Охота: промах по '+name+' ('+hunter.h.def.name+', шанс '+Math.round(chance*100)+'%).';
+    toast('Промах');
+    pushHistory(game.msg,'neutral');
+    sfx('miss');
+  }
+  afterStep(1);
+  updateParty();
+  return true;
 }
 const DEFAULT_SPELLS={
   warrior:['heal','bless','stun'], mage:['fire','ice','heal','shield','lightning'],
@@ -2837,16 +2954,21 @@ function generateForest(cells,size,occupied,cx,cy,farX,farY,rng){
   }
   return trees;
 }
-/* Поселение — один двор: все официальные здания стоят рядом и соединены дорогами.
-   Деревня получает урезанный состав из данных SETTLEMENTS, город — полный. */
-/* Официальные здания поселения образуют один двор: ратуша в центре, остальные
-   здания расходятся по спирали до радиуса 4. Все клетки двора очищаются от дикого
-   рельефа и связываются дорогами, поэтому состав SETTLEMENTS placement не теряет. */
+/* Поселение — одна улица: дома стоят слева и справа от дороги, дверями к ней.
+   Деревня получает урезанный состав из данных SETTLEMENTS, город — полный.
+   Игроку не нужно искать, с какой стороны вход: каждая дверь выходит на улицу. */
 function placeSettlement(cells,size,rng,keep,cx,cy,def){
-  const center={x:clamp(cx+2,2,size-3),y:clamp(cy-2,2,size-3)};
+  const center={x:clamp(cx+2,3,size-4),y:clamp(cy-2,3,size-4)};
   const deco=BUILDING_TYPES.filter(b=>!Array.isArray(b.shop_kind)||!b.shop_kind.length);
   const used=new Set([ckey(center.x,center.y)]);
   const buildings=[];
+  const blockedForBuilding=['gate','boss','chest','treasure','shop','house'];
+  const canPlace=(x,y)=>{
+    if(x<1||y<1||x>=size-1||y>=size-1) return false;
+    const k=ckey(x,y);
+    if(used.has(k)||keep.has(k)) return false;
+    return !blockedForBuilding.includes(cells[y][x].t);
+  };
   const put=(spot,b,kind)=>{
     const c=cells[spot.y][spot.x];
     const ground=GROUND_IDS.includes(c.t)?c.t:(GROUND_IDS.includes(c.ground)?c.ground:'grass');
@@ -2860,53 +2982,55 @@ function placeSettlement(cells,size,rng,keep,cx,cy,def){
     buildings.push(item);
     return item;
   };
-  const hallDef=BUILDING_TYPES.find(b=>b.id==='hall_0')||BUILDING_TYPES[0];
-  const hall=put(center,hallDef,'hall');
-  const offsets=[];
-  const entryDx=cx-center.x, entryDy=cy-center.y;
-  for(let r=1;r<=4;r++) for(let dy=-r;dy<=r;dy++) for(let dx=-r;dx<=r;dx++){
-    if(Math.max(Math.abs(dx),Math.abs(dy))!==r) continue;
-    // Чётная манхэттенская чётность: здания не стоят бок о бок, у каждого есть проход.
-    if((Math.abs(dx)+Math.abs(dy))%2) continue;
-    // Полный город занимает все восемь клеток второго кольца, кроме входа;
-    // оставляем сторону входа свободной, чтобы ратуша не оказалась в тупике.
-    if(def.shops.length>=12&&r===2&&Math.abs(dx)+Math.abs(dy)===2){
-      const towardEntry=Math.abs(entryDx)>=Math.abs(entryDy)
-        ?(entryDx<0?dx===-2:entryDx>0?dx===2:false)
-        :(entryDy<0?dy===-2:entryDy>0?dy===2:false);
-      if(towardEntry) continue;
-    }
-    offsets.push({dx,dy,r,angle:Math.atan2(dy,dx)});
+  // Слоты идут от центра улицы к краям и чередуют стороны: слева/справа.
+  const half=def.shops.length>=10?4:3;
+  const slots=[];
+  for(const d of [0,-1,1,-2,2,-3,3,-4,4]){
+    if(Math.abs(d)>half) continue;
+    slots.push({dx:d,dy:-1},{dx:d,dy:1});
   }
-  // Сначала диагонали, потом стороны: в кольце остаётся хотя бы один
-  // проход от ратуши к улице, даже когда город получает все лавки сразу.
-  const ringWeight=o=>(Math.abs(o.dx)===Math.abs(o.dy)?0:1);
-  offsets.sort((a,b)=>a.r-b.r||ringWeight(a)-ringWeight(b)||a.angle-b.angle);
+  // Главная улица: центральная линия и обе стороны расчищаются от дикого рельефа,
+  // чтобы дома гарантированно встали вдоль дороги, а не в лесной чаще.
+  for(let x=center.x-half;x<=center.x+half;x++){
+    if(x<1||x>=size-1) continue;
+    const c=cells[center.y][x];
+    if(['gate','boss','chest','treasure','shop','house'].includes(c.t)) continue;
+    const ground=GROUND_IDS.includes(c.ground)?c.ground:'grass';
+    cells[center.y][x]={t:ground,ground,decoSeed:c.decoSeed};
+    keep.add(ckey(x,center.y));
+  }
+  slots.forEach(o=>{
+    const x=center.x+o.dx, y=center.y+o.dy;
+    if(x<1||y<1||x>=size-1||y>=size-1) return;
+    if(used.has(ckey(x,y))||keep.has(ckey(x,y))) return;
+    const c=cells[y][x];
+    if(['gate','boss','chest','treasure','shop','house'].includes(c.t)) return;
+    const ground=GROUND_IDS.includes(c.ground)?c.ground:'grass';
+    cells[y][x]={t:ground,ground,decoSeed:c.decoSeed};
+  });
+  const hallDef=BUILDING_TYPES.find(b=>b.id==='hall_0')||BUILDING_TYPES[0];
+  const hall=put({x:center.x,y:center.y-1},hallDef,'hall');
+  const freeSlots=slots.filter(s=>!used.has(ckey(center.x+s.dx,center.y+s.dy)));
   def.shops.forEach(kind=>{
     if(kind==='hall') return;
     const house=kind==='house';
     const b=house?rngPick(rng,deco):BUILDING_TYPES.find(x=>Array.isArray(x.shop_kind)&&x.shop_kind.includes(kind));
     if(!b) return;
-    for(const o of offsets){
+    for(const o of freeSlots){
       const x=clamp(center.x+o.dx,1,size-2), y=clamp(center.y+o.dy,1,size-2);
-      const k=ckey(x,y);
-      if(used.has(k)||keep.has(k)) continue;
-      if(['gate','boss','chest','treasure'].includes(cells[y][x].t)) continue;
+      if(!canPlace(x,y)) continue;
       put({x,y},b,kind);
       return;
     }
   });
-  // Улицы двора: нечётные клетки вокруг зданий остаются проходимыми.
-  for(let dy=-4;dy<=4;dy++) for(let dx=-4;dx<=4;dx++){
-    if((Math.abs(dx)+Math.abs(dy))%2===0) continue;
-    const x=center.x+dx, y=center.y+dy;
-    if(x<1||y<1||x>=size-1||y>=size-1) continue;
-    const c=cells[y][x];
-    if(['gate','boss','chest','treasure'].includes(c.t)) continue;
-    const ground=GROUND_IDS.includes(c.ground)?c.ground:'grass';
-    cells[y][x]={t:ground,ground,decoSeed:c.decoSeed};
-  }
+  // Пустые места вдоль улицы остаются проходами и не зарастают позже.
+  slots.forEach(o=>{
+    const x=center.x+o.dx, y=center.y+o.dy;
+    if(x>=1&&y>=1&&x<size-1&&y<size-1) keep.add(ckey(x,y));
+  });
+  // Дороги: вход → улица, сама улица и короткие подходы к каждой двери.
   carveRoad(cells,size,rng,{x:cx,y:cy},{x:center.x,y:center.y},'stone');
+  carveRoad(cells,size,rng,{x:center.x-half,y:center.y},{x:center.x+half,y:center.y},'stone');
   buildings.forEach(b=>carveRoad(cells,size,rng,{x:center.x,y:center.y},{x:b.x,y:b.y},'brick'));
   return {id:def.id,name:def.name,type:def.type,x:center.x,y:center.y,hall:{x:hall.x,y:hall.y},buildings};
 }
@@ -2939,7 +3063,8 @@ function connectObjects(cells,size,rng,cx,cy){
   let seen=reachableCells(cells,size,cx,cy);
   for(let y=0;y<size;y++) for(let x=0;x<size;x++){
     const c=cells[y][x], t=c.t;
-    if(!['gate','boss','chest','treasure'].includes(t)&&!c.official) continue;
+    // Дома и лавки (в том числе декоративные) тоже должны иметь подход.
+    if(!['gate','boss','chest','treasure','shop','house'].includes(t)&&!c.official) continue;
     if(objectAccessible(cells,size,seen,x,y)) continue;
     let best=null,bestD=Infinity;
     for(const k of seen){
@@ -2957,6 +3082,27 @@ function connectObjects(cells,size,rng,cx,cy){
     carveRoad(cells,size,rng,best,target,'stone');
     seen=reachableCells(cells,size,cx,cy);
   }
+}
+/* Враги не должны стоять в отрезанных карманах: к каждому прокладывается подход.
+   Босс непроходим, поэтому для него проверяется доступность соседней клетки. */
+function connectMonsterSpots(cells,size,rng,cx,cy,monsters){
+  let seen=reachableCells(cells,size,cx,cy);
+  (monsters||[]).forEach(e=>{
+    if(!e||e.alive===false) return;
+    const x=clamp(Math.round(Number(e.x)||0),0,size-1);
+    const y=clamp(Math.round(Number(e.y)||0),0,size-1);
+    const ok=e.isBoss?objectAccessible(cells,size,seen,x,y):seen.has(ckey(x,y));
+    if(ok) return;
+    let best=null,bestD=Infinity;
+    for(const k of seen){
+      const [rx,ry]=k.split(',').map(Number);
+      const d=Math.abs(rx-x)+Math.abs(ry-y);
+      if(d<bestD){ bestD=d; best={x:rx,y:ry}; }
+    }
+    if(!best) return;
+    carveRoad(cells,size,rng,best,{x,y},'stone');
+    seen=reachableCells(cells,size,cx,cy);
+  });
 }
 const LAIR_DISTANCE={mouse_nest:8,spider_lair:12,bone_yard:18};
 function lairAnchor(id,cx,cy,size,rng){
@@ -3238,6 +3384,8 @@ function generateMap(i,total,slot,d,pos,cols,rows,worldSeed){
   }
   normalizeLakes(cells,size);
   normalizeRoads(cells,size);
+  // После расстановки все враги и босс получают путь от входа.
+  connectMonsterSpots(cells,size,rng,cx,cy,mons.concat([boss]));
   const guide=lairGuide(lairId,anchor,town,town.hall,i,{x:cx,y:cy});
   return {index:i,size,biome,seed,cells,seen:new Set(),entry:{x:cx,y:cy},trees,slot:{gx:slot.gx,gy:slot.gy},
     boss:{x:farX,y:farY,def:boss,dead:false,band:bossBand.id},monsters:mons,packSizes,shops,
@@ -3470,12 +3618,15 @@ function maybeSpawnBonus(m){
   game.bonusStep=0;
   const chance=clamp(.2+(Number(settings.itemRate)||2)*.12,.2,.8);
   if(Math.random()>chance) return;
+  // Находка появляется только в клетке, до которой игрок реально может дойти.
+  const reachable=reachableCells(m.cells,m.size,game.player.x,game.player.y);
   const spots=[];
   for(let y=0;y<m.size;y++) for(let x=0;x<m.size;x++){
     const dist=Math.abs(x-game.player.x)+Math.abs(y-game.player.y);
     if(dist<2||dist>6) continue;
     const cell=m.cells[y][x];
     if(!['grass','road'].includes(cell.t)) continue;
+    if(!reachable.has(ckey(x,y))) continue;
     if(m.monsters.some(e=>e.alive&&e.x===x&&e.y===y)) continue;
     spots.push({x,y});
   }
@@ -3621,6 +3772,7 @@ function tryInteract(){
   if(Math.abs(p.x-m.boss.x)+Math.abs(p.y-m.boss.y)<=2&&m.boss.dead){ openBossChest(); return; }
   if(nx>=0&&ny>=0&&nx<m.size&&ny<m.size&&m.cells[ny][nx].t==='shop'){ openBuilding(m.cells[ny][nx]); return; }
   if(nx>=0&&ny>=0&&nx<m.size&&ny<m.size&&m.cells[ny][nx].t==='house'){ interactBuilding(m.cells[ny][nx]); return; }
+  if(huntCandidates().length){ tryHunt(); return; }
   game.msg='Здесь не с чем взаимодействовать.';
 }
 function canInteractHere(){
@@ -3630,7 +3782,8 @@ function canInteractHere(){
   if(here.t==='shop'||here.t==='house'||(here.t==='chest'&&!here.opened)) return true;
   if(Math.abs(p.x-m.boss.x)+Math.abs(p.y-m.boss.y)<=2&&m.boss.dead&&!m.cells[m.boss.y][m.boss.x].bossOpened) return true;
   const d=DIRS[p.dir], nx=p.x+d[0], ny=p.y+d[1];
-  return nx>=0&&ny>=0&&nx<m.size&&ny<m.size&&(m.cells[ny][nx].t==='shop'||m.cells[ny][nx].t==='house');
+  if(nx>=0&&ny>=0&&nx<m.size&&ny<m.size&&(m.cells[ny][nx].t==='shop'||m.cells[ny][nx].t==='house')) return true;
+  return huntCandidates().length>0;
 }
 
 /* ============================ 5. ВЕРХНЯЯ ПОЛОСА ОТРЯДА ============================ */
@@ -3650,15 +3803,16 @@ function updateParty(){
       '<div class="pstatus" title="'+esc(statusLine)+'">'+esc(statusLine)+'</div>'+
       '<div class="nums"><b>'+Math.max(0,Math.round(h.hp))+'/'+h.maxHp+'</b><em>'+Math.max(0,Math.round(h.mp))+'/'+h.maxMp+'</em></div>'+
       '<div class="pbar"><i style="width:'+hp+'%"></i></div><div class="pbar mp"><i style="width:'+mp+'%"></i></div>'+
-      '<div class="mini"><i title="Итоговая атака: оружие, броня, эффекты">⚔ Атака '+heroAtk(h)+'</i>'+
-      '<i title="Итоговая защита: броня, эффекты">🛡 Защита '+heroDef(h)+'</i>'+
+      // Значки мечей и щита уже подписаны: слова «Атака»/«Защита» только съедали место.
+      '<div class="mini"><i title="Итоговая атака: оружие, броня, эффекты">⚔ '+heroAtk(h)+'</i>'+
+      '<i title="Итоговая защита: броня, эффекты">🛡 '+heroDef(h)+'</i>'+
       '<i>✨ '+magicText(h)+'</i><i>⚡ '+heroSpeedValue(h)+'</i></div>'+
       '<div class="mini" title="Опыт общий на отряд; уровень повышает только тренер в гостинице">'+
-      '<i>★ Уровень '+(h.level||1)+'</i><i>до следующего: '+xpToNext(h)+'</i></div>'+
+      '<i>★ Ур. '+(h.level||1)+'</i><i>Цель: '+xpToNext(h)+'</i></div>'+
       '<div class="pstats" title="Итоговые статы героя"><i>⚔ '+heroAtk(h)+'</i><i>🛡 '+heroDef(h)+'</i>'+
       '<i>✨ '+magicText(h)+'</i><i>⚡ '+heroSpeedValue(h)+'</i></div>'+
       '<div class="plevel" title="Опыт общий на отряд; уровень повышает только тренер в гостинице">'+
-      'Ур '+(h.level||1)+' · до следующего: '+xpToNext(h)+'</div>'+
+      'Ур. '+(h.level||1)+' · Цель: '+xpToNext(h)+'</div>'+
       (h.statuses&&h.statuses.length?'<div class="fx">'+statusIcons(h)+'</div>':'')+'</div>';
   }).join('');
   updateEnemyHud();
@@ -3871,13 +4025,21 @@ function enemyGroupLabel(b){
   if(names.every(n=>n===names[0])) return names[0]+' +'+(names.length-1);
   return names.join(', ');
 }
+// Первый живой враг — цель по умолчанию. Порядок стабилен: индекс в b.enemies,
+// поэтому «первый по счёту» не меняется от кликов и ходов.
+function firstAliveEnemyIndex(b){
+  if(!b||!Array.isArray(b.enemies)) return -1;
+  return b.enemies.findIndex(e=>e&&e.alive);
+}
 function selectedTarget(b){
   const battle=b||(game&&game.battle); if(!battle) return null;
-  // -1 — осознанное «цели ещё нет»: запрос цели вместо молчаливого автовыбора.
-  if(battle.targetIdx===-1) return null;
-  let m=battle.enemies[battle.targetIdx];
-  if(!m||!m.alive){ battle.targetIdx=-1; return null; }
-  return m||null;
+  let i=battle.targetIdx;
+  // Цель всегда есть, пока жив хотя бы один враг: после старта и после смерти
+  // она автоматически переходит на первого живого по порядку.
+  if(!(i>=0)||!battle.enemies[i]||!battle.enemies[i].alive) i=firstAliveEnemyIndex(battle);
+  if(i<0){ battle.targetIdx=-1; return null; }
+  battle.targetIdx=i;
+  return battle.enemies[i];
 }
 function cycleTarget(d){
   const b=game&&game.battle; if(!b||b.end) return;
@@ -3887,11 +4049,11 @@ function cycleTarget(d){
   const next=at<0?(d>0?0:live.length-1):(at+d+live.length)%live.length;
   b.targetIdx=live[next].i; clearArmedAction(); sfx('ui'); toast('Цель: '+live[next].e.name);
 }
-// После смерти врага цель НЕ выбирается автоматически — даже если остался один враг.
-// Игрок всегда выбирает цель сам, в начале боя и после каждой смерти.
+// После смерти врага цель переходит на первого живого по порядку, а не пропадает:
+// иначе игрок каждый раз упирается в «выберите цель» и теряет темп боя.
 function retargetAfterKill(b){
   if(!b||!b.enemies) return;
-  b.targetIdx=-1;
+  b.targetIdx=firstAliveEnemyIndex(b);
 }
 function battleEnemyPoint(b,i){
   const n=Math.max(1,(b&&b.enemies?b.enemies.length:1));
@@ -3907,11 +4069,12 @@ function battleEnemyPoint(b,i){
 }
 function battleHeroPoint(b,i){
   const n=Math.max(1,party().length);
-  // Отряд занимает правые две трети поля: от той же границы 1/3 до правого дока.
-  const left=W*FORM.left+FORM.pad, right=W*FORM.heroRight;
-  const gap=n>1?Math.min(200,(right-left)/(n-1)):0;
-  // Лёгкий угол: линия отряда идёт вниз-вправо, как будто герои стоят плечом.
-  return {x:left+i*gap,y:BF.heroY+i*FORM.heroStagger};
+  // Отряд идёт от нижней середины поля к правому краю и поднимается лесенкой:
+  // каждый следующий герой выше на 1/(n-1) от общего подъёма FORM.heroRise.
+  const left=W*FORM.heroLeft, right=W*FORM.heroRight;
+  const gap=n>1?Math.min(220,(right-left)/(n-1)):0;
+  const rise=n>1?FORM.heroRise/(n-1):0;
+  return {x:left+i*gap,y:BF.heroY-i*rise};
 }
 // Кнопки действий переехали в правый док: текстовое окно отдано только логу.
 function spellNeedsTarget(s){ return !!s&&!!(s.power||s.poison||s.stun||s.def); }
@@ -3969,8 +4132,9 @@ function startBattle(list,mapRef,opts){
   /* Активных не больше 9 (на четверть меньше прежних 12): остальные — зрители и подкрепление. */
   const enemies=all.slice(0,ACTIVE_ENEMY_LIMIT);
   const spectators=(opts&&Array.isArray(opts.spectators)?opts.spectators:all.slice(ACTIVE_ENEMY_LIMIT)).filter(e=>e&&e.alive);
+  const firstTarget=firstAliveEnemyIndex({enemies});
   const b={enemies,fromMap:!mapRef,map:mapRef,units:[],order:[],clock:0,turnIndex:-1,
-    turn:'hero',heroIdx:0,lastHeroIdx:0,targetIdx:-1,
+    turn:'hero',heroIdx:0,lastHeroIdx:0,targetIdx:firstTarget,
     pendingXp:0,pendingLoot:[],kills:0,spectators,
     budget:battleBudget({levels:enemies.map(e=>e.level||1),heroes:party().length,elites:enemies.filter(e=>e.elite).length}),
     busy:false,end:null,log:[],anim:null,floaters:[],boss:mapRef?mapRef.boss.def:null};
@@ -3990,7 +4154,7 @@ function startBattle(list,mapRef,opts){
   party().forEach(h=>pushLog('  '+heroName(h)+' — атака '+heroAtk(h)+', защита '+heroDef(h)+', магия '+magicText(h)+', скорость '+heroSpeedValue(h)+'.',C_HERO,'hero'));
   enemies.forEach(e=>pushLog(e.name+' — атака '+e.atk+', защита '+e.defVal+', скорость '+monsterSpeedValue(e)+'.',C_ENEMY,'enemy'));
   pushHistory('Бой начался: '+party().map(heroName).join(', ')+' против '+enemies.map(e=>e.name).join(', ')+'.','neutral');
-  game.msg='Бой! Цель — нажмите на монстра · Пробел — атака · F — магия · R — бегство.';
+  game.msg='Бой! Цель — первый враг; сменить — клик по монстру · Пробел — атака · F — магия · R — бегство.';
   nextTurn(); updateParty(); updateControls(); sfx('ui');
   return b;
 }
@@ -4134,6 +4298,8 @@ function heroAttack(){
   target.hp=Math.max(0,target.hp-dmg);
   const weaponText=instrumental(w?w.name:FISTS);
   b.lastHit={attacker:heroName(h),weapon:w?w.name:FISTS,raw:attack,defense,final:dmg,crit:false};
+  // Выпад делает только бьющий герой: выдвигается вверх-влево, к вражескому строю.
+  b.anim={who:'hero',idx:b.heroIdx,t:1,lunge:18,dx:-10};
   pushLog(combatLog(h.def.name,genderVerb(h.def.name,'ударил','ударила'),weaponText,attack,defense,dmg,target.name),C_HERO,'hero');
   if(w&&w.enchant){
     const en=w.enchant;
@@ -4208,7 +4374,7 @@ function castSpell(id,targetIdx){
   const failInfo=loadInfo(h);
   if(!failInfo.magicBlocked&&failInfo.failChance>0&&Math.random()*100<failInfo.failChance){
     pushLog('«'+heroName(h)+' пытался применить «'+s.name+'», но метал сковал чары: провал ('+failInfo.failChance+'%). Мана потрачена.»',C_NEUTRAL,'neutral');
-    b.anim={who:'hero',idx:b.heroIdx,t:1,lunge:10}; sfx('miss');
+    b.anim={who:'hero',idx:b.heroIdx,t:1,lunge:10,dx:-6}; sfx('miss');
     closeSpellMenu(); updateParty();
     setTimeout(()=>{ if(game&&game.battle===b&&!b.end) nextTurn(); },420);
     return true;
@@ -4244,7 +4410,7 @@ function castSpell(id,targetIdx){
   pushLog(txt,C_HERO,'hero');
   const school=SPELL_SCHOOL[id]||'light';
   sfx(school,school); if(s.power) shakeScreen();
-  b.anim={who:'hero',idx:b.heroIdx,t:1,lunge:18};
+  b.anim={who:'hero',idx:b.heroIdx,t:1,lunge:18,dx:-10};
   closeSpellMenu(); updateParty();
   if(checkBattleEnd()) return true;
   setTimeout(()=>{ if(game&&game.battle===b&&!b.end) nextTurn(); },420);
@@ -4781,6 +4947,28 @@ function shopSec(title){
   $('shopList').appendChild(d);
   shopCategories.push({title,rows:0,category});
 }
+/* Подзаголовок семейства внутри раздела: категорию не меняет, поэтому фильтр
+   вкладок продолжает показывать его вместе с родительским разделом. */
+function shopGroup(title){
+  const d=document.createElement('div'); d.className='shopGroupHead'; d.textContent=title;
+  $('shopList').appendChild(d);
+}
+function shopFamilySort(list){
+  return list.slice().sort((a,b)=>{
+    const fa=itemFamilyOf(a), fb=itemFamilyOf(b);
+    return ((fa&&fa.order)||99)-((fb&&fb.order)||99)||
+      (Number(a.tier)||0)-(Number(b.tier)||0)||
+      String(a.name||'').localeCompare(String(b.name||''),'ru');
+  });
+}
+function shopFamilyRows(list,addRow){
+  let last=null;
+  shopFamilySort(list).forEach(item=>{
+    const fam=itemFamilyOf(item);
+    if(fam&&fam.key!==last){ shopGroup(fam.label); last=fam.key; }
+    addRow(item);
+  });
+}
 function shopButton(text,fn,disabled,cls,reason){
   const b=document.createElement('button'); b.className='act'+(cls?' '+cls:''); b.textContent=text;
   if(disabled){
@@ -4862,7 +5050,7 @@ function addShopArmor(def,a,h){
       const it=addItem({type:'armor',owner:h.slot,name:displayName,armorDef:a.def,baseArmor:a.def,cost:price,
         sell:Math.max(1,Math.floor(price*((SHOP_STOCK[def.id]||{}).sell||.6))),slot,dir:a.dir||'def',set:a.set||'any',
         weight:a.weight,armorCategory:a.armorCategory,quality:a.quality===undefined?1:a.quality,upgrades:0,
-        icon:a.icon||'🛡',sprite:a.sprite||null,tier:a.tier||null,id:a.id||null,group:a.group||null,
+        icon:a.icon||'🛡',sprite:a.sprite||null,tier:a.tier||null,id:a.id||null,group:a.group||null,base:a.base||null,
         schools:(a.schools||[]).slice(),grade:a.grade||null});
       equipOnHero(h,slot,it); shopNotice('Надето на '+heroName(h)+': '+a.name);
     }),game.gold<price)],'ПОКУПКА');
@@ -5151,25 +5339,29 @@ function shopCategoryFromTitle(title){
   return null;
 }
 function shopCategoryAvailable(id,def,stock){
+  // Вкладка существует только там, где renderShop действительно рисует раздел.
+  // Сырой запас SHOP_STOCK не годится: он бывает запасом для продажи, а не прилавком.
   if(id==='sale') return !['tavern','inn','church','hall'].includes(def.id);
-  if(id==='weapons') return (stock.weapons||[]).length>0||['forge','weapons'].includes(def.id);
-  if(id==='armor') return (stock.armor||[]).length>0||['forge','armor'].includes(def.id)||
-    EQUIPMENT_GROUPS.some(g=>TIERED_EQUIPMENT.some(a=>a.group===g.id&&(a.shops||[]).includes(def.id)));
+  if(id==='weapons') return ['weapons','forge','armory','market'].includes(def.id);
+  if(id==='armor') return ['armory','armor','weapons','market'].includes(def.id);
   if(id==='magic') return def.id==='magic';
-  if(id==='stones') return def.id==='jeweler'||def.id==='magic'||!!stock.crystals;
-  if(id==='herbs') return !!stock.herbs||!!stock.food||!!stock.containers||!!stock.berries||def.id==='market';
+  if(id==='stones') return def.id==='jeweler'||def.id==='magic';
+  if(id==='herbs') return !!stock.food||def.id==='market';
   return false;
 }
 function renderShopHeaderTabs(def,stock){
   const host=$('shopTabs'); if(!host) return;
-  host.innerHTML=SHOP_HEADER_TABS.map(t=>{
-    const enabled=shopCategoryAvailable(t.id,def,stock);
+  // Лавка показывает только те разделы, которыми действительно торгует.
+  // Недоступная категория не рисуется вовсе — ни иконкой, ни серой кнопкой.
+  const tabs=SHOP_HEADER_TABS.filter(t=>shopCategoryAvailable(t.id,def,stock));
+  if(shopCategory&&!tabs.some(t=>t.id===shopCategory)) shopCategory=null;
+  host.innerHTML=tabs.map(t=>{
     const selected=shopCategory===t.id;
     return '<button type="button" class="tab'+(selected?' sel':'')+'" data-shop-tab="'+t.id+'"'+
-      (t.id==='sale'?' data-sale="1"':'')+(enabled?'':' disabled')+'>'+t.icon+' '+t.label+'</button>';
+      (t.id==='sale'?' data-sale="1"':'')+'>'+t.icon+' '+t.label+'</button>';
   }).join('');
   host.querySelectorAll('button[data-shop-tab]').forEach(b=>b.onclick=()=>{
-    if(!b.disabled) setShopCategory(b.dataset.shopTab);
+    setShopCategory(b.dataset.shopTab);
   });
 }
 function setShopCategory(id){
@@ -5186,8 +5378,9 @@ function applyShopCategoryFilter(){
   });
 }
 function finishShopRender(def,stock){
-  applyShopCategoryFilter();
+  // Сначала вкладки: они могут сбросить выбранную категорию, которой больше нет.
   renderShopHeaderTabs(def,stock);
+  applyShopCategoryFilter();
   renderShopCategoryPanel();
   drawShopInterior(def.id,performance.now(),game.shopName||def.title,visibleShopIconSrcs());
   $('shopGold').textContent=game.gold;
@@ -5236,19 +5429,23 @@ function renderShop(){
     shopSec('Оружие · '+def.title+' · для '+h.def.name);
     // Ассортимент зависит от дня: список циклически сдвигается на период обновления.
     const weapons=allShopWeapons().filter(w=>w.set===h.def.set||w.set==='any');
+    const picked=[];
     (stock.weapons||[]).forEach((idx,i)=>{
       const w=weapons[(idx+rotation+i*2)%weapons.length]; if(!w||isFists(w)) return;
       if(def.id==='jeweler'&&w.kind==='bow') return;
-      addShopWeapon(def,w,h);
+      picked.push(Object.assign({},w,{type:'weapon'}));
     });
+    shopFamilyRows(picked,w=>addShopWeapon(def,w,h));
   }
   if(showsArmor){
     shopSec('Броня · '+ARMOR_SLOTS.length+' слотов');
+    const picked=[];
     (stock.armor||[]).forEach((idx,i)=>{
       const a=ARMORS[(idx+rotation+i*3)%ARMORS.length]; if(!a||isStartingRags(a)) return;
       if(stock.noHeavy&&a.def>=7) return;
-      addShopArmor(def,a,h);
+      picked.push(Object.assign({},a,{type:'armor'}));
     });
+    shopFamilyRows(picked,a=>addShopArmor(def,a,h));
   }
   // Новый комплект: каждая лавка продаёт только свои группы/тиры.
   EQUIPMENT_GROUPS.forEach(group=>{
@@ -5403,7 +5600,7 @@ function renderShop(){
     shopSec('Тренер · повышение уровня');
     party().forEach((x,i)=>{
       const need=xpToNext(x), cost=trainerCost({kind:'level',level:(x.level||1)+1});
-      shopRow('★',heroName(x),'Уровень '+(x.level||1)+' · опыта до следующего: '+need+' · оплата и отдых',[
+      shopRow('★',heroName(x),'Ур. '+(x.level||1)+' · цель: '+need+' · оплата и отдых',[
         shopButton('🪙 '+cost+' повысить',()=>trainLevel(i),need>0||game.gold<cost,
           need>0?'Нужно ещё '+need+' XP':'Не хватает золота')
       ],'ТРЕНЕР');
@@ -6080,6 +6277,73 @@ function itemStatsText(it,h){
   if(it.type==='chest') return 'Сундук с добычей. Нажмите, чтобы открыть.';
   return it.desc||it.name||'';
 }
+/* --- Иерархия снаряжения: оружие и броня делятся на семейства. ---
+   В инвентаре и лавке предметы одной семьи идут под общим заголовком:
+   МЕЧИ → ржавый меч, заточенный меч; ПАНЦИРИ → ржавый панцирь, острый панцирь. */
+const WEAPON_FAMILIES=[
+  {key:'dagger',label:'Кинжалы',bases:['dagger'],words:['кинжал','нож']},
+  {key:'sword',label:'Мечи',bases:['sword'],words:['меч']},
+  {key:'axe',label:'Топоры',bases:['axe'],words:['топор']},
+  {key:'mace',label:'Молоты',bases:['mace','hammer'],words:['молот','булав','палиц']},
+  {key:'staff',label:'Посохи',bases:['staff'],words:['посох','палочк','книга','жезл']},
+  {key:'spear',label:'Копья',bases:['spear'],words:['копь','пик','рогатин']},
+  {key:'bow',label:'Луки',bases:['bow'],words:['лук','арбалет']}
+];
+const ARMOR_FAMILIES=[
+  {key:'breastplate',label:'Панцири',bases:['breastplate'],words:['панцир','кирас']},
+  {key:'chainmail',label:'Кольчуги',bases:['chainmail'],words:['кольчуг']},
+  {key:'robe',label:'Робы',bases:['robe'],words:['роб','манти']},
+  {key:'shield',label:'Щиты',bases:['shield'],words:['щит']},
+  {key:'helmet',label:'Шлемы',bases:['helmet'],words:['шлем']},
+  {key:'hood',label:'Капюшоны',bases:['hood'],words:['капюшон']},
+  {key:'crown',label:'Короны',bases:['crown'],words:['корон']},
+  {key:'greaves',label:'Поножи',bases:['greaves'],words:['понож','наголен']},
+  {key:'boots',label:'Сапоги',bases:['boots'],words:['сапог']},
+  {key:'sandals',label:'Сандалии',bases:['sandals'],words:['сандал']},
+  {key:'bracers',label:'Поручи',bases:['bracers'],words:['поруч','наруч']},
+  {key:'gloves',label:'Перчатки',bases:['gloves'],words:['перчат','рукавиц']}
+];
+const ARMOR_SLOT_FAMILY={shield:'shield',helmet:'helmet',legs:'greaves',boots:'boots',
+  feet:'sandals',bracers:'bracers',hands:'gloves'};
+function familyByBase(defs,base){
+  if(!base) return null;
+  const key=String(base).toLowerCase();
+  return defs.find(d=>d.bases.includes(key))||null;
+}
+function itemFamilyOf(it){
+  if(!it) return null;
+  const type=it.type;
+  if(type!=='weapon'&&type!=='armor') return null;
+  const defs=type==='weapon'?WEAPON_FAMILIES:ARMOR_FAMILIES;
+  const rawName=String(it.name||it.catalogName||'');
+  const name=rawName.toLowerCase();
+  const idBase=it.id?String(it.id).split('_')[0].toLowerCase():'';
+  let def=familyByBase(defs,it.base)||familyByBase(defs,it.wkind)||familyByBase(defs,idBase);
+  if(!def) def=defs.find(d=>d.words.some(w=>name.includes(w)))||null;
+  if(!def&&type==='armor'&&ARMOR_SLOT_FAMILY[it.slot]) def=defs.find(d=>d.key===ARMOR_SLOT_FAMILY[it.slot])||null;
+  const order=defs.indexOf(def);
+  return def
+    ?{key:type+':'+def.key,label:def.label,kind:type,order:order}
+    :{key:type+':other',label:type==='weapon'?'Прочее оружие':'Прочая броня',kind:type,order:99};
+}
+function familyCells(cells){
+  const groups=new Map(), rest=[];
+  cells.forEach(c=>{
+    if(!c||!c.family){ rest.push(c); return; }
+    const fam=c.family;
+    if(!groups.has(fam.key)) groups.set(fam.key,{fam,cells:[]});
+    groups.get(fam.key).cells.push(c);
+  });
+  const out=[];
+  [...groups.values()].sort((a,b)=>a.fam.order-b.fam.order).forEach(g=>{
+    g.cells.sort((a,b)=>(Number(a.tier)||0)-(Number(b.tier)||0)||
+      String(a.name||'').localeCompare(String(b.name||''),'ru'));
+    out.push({groupHeader:g.fam.label});
+    out.push(...g.cells);
+  });
+  out.push(...rest);
+  return out;
+}
 function invTabItems(tab){
   const equipped=equippedUidSet();
   // Сундуки и сумки — только в секции экипировки; в сетке предметов их нет.
@@ -6228,7 +6492,7 @@ function itemCell(it,h){
     action=()=>{ useItem(it.uid); renderInventory(); };
   }
   return {name:it.name,uid:it.uid,desc:itemStatsText(it,h),sprite:itemSpritePath(it),spritePaths:itemSpritePaths(it),
-    spriteLayers:itemLayerSpecs(it),
+    spriteLayers:itemLayerSpecs(it),family:itemFamilyOf(it),tier:Number(it.tier)||0,
     count:it.count||1,action,
     context:(it.type==='herb'||it.type==='scroll')?it.uid:null,contextKind:it.type,
     blocked:!!block&&(it.type==='weapon'||it.type==='armor'),
@@ -6615,20 +6879,39 @@ function renderInventory(){
       }
     }
   }
-  const visible=cells.slice(0,INVENTORY_GRID.cells);
-  visible.forEach(c=>grid.appendChild(makeInvCell(c)));
-  for(let i=visible.length;i<INVENTORY_GRID.cells;i++){
-    const empty=document.createElement('div'); empty.className='invCell empty'; empty.title='Пустая клетка';
-    if(!cells.length&&i===0){
-      empty.classList.add('emptyNote');
-      empty.textContent='Пусто';
+  // Вкладки оружия и брони показывают иерархию семейств: заголовок, затем
+  // предметы этой семьи от простого к сложному. Сетка растёт по высоте.
+  const groupedTab=invTab==='Оружие'||invTab==='Броня';
+  if(groupedTab){
+    const ordered=familyCells(cells);
+    grid.classList.add('grouped');
+    if(!ordered.length){
+      const empty=document.createElement('div'); empty.className='invCell empty emptyNote';
+      empty.textContent='Пусто'; grid.appendChild(empty);
+    }else{
+      ordered.forEach(c=>{
+        if(c.groupHeader){
+          const head=document.createElement('div'); head.className='invGroupHead';
+          head.textContent=c.groupHeader; grid.appendChild(head);
+        }else grid.appendChild(makeInvCell(c));
+      });
     }
-    grid.appendChild(empty);
-  }
-  if(cells.length>INVENTORY_GRID.cells){
-    const over=document.createElement('div'); over.className='invNote';
-    over.textContent='Сетка '+INVENTORY_GRID.cols+'×'+INVENTORY_GRID.rows+' заполнена: ещё '+(cells.length-INVENTORY_GRID.cells)+' предметов не показаны.';
-    list.appendChild(over);
+  }else{
+    const visible=cells.slice(0,INVENTORY_GRID.cells);
+    visible.forEach(c=>grid.appendChild(makeInvCell(c)));
+    for(let i=visible.length;i<INVENTORY_GRID.cells;i++){
+      const empty=document.createElement('div'); empty.className='invCell empty'; empty.title='Пустая клетка';
+      if(!cells.length&&i===0){
+        empty.classList.add('emptyNote');
+        empty.textContent='Пусто';
+      }
+      grid.appendChild(empty);
+    }
+    if(cells.length>INVENTORY_GRID.cells){
+      const over=document.createElement('div'); over.className='invNote';
+      over.textContent='Сетка '+INVENTORY_GRID.cols+'×'+INVENTORY_GRID.rows+' заполнена: ещё '+(cells.length-INVENTORY_GRID.cells)+' предметов не показаны.';
+      list.appendChild(over);
+    }
   }
   list.appendChild(grid);
   const detail=document.createElement('div');
@@ -7912,20 +8195,21 @@ function drawBattle(now,dt){
   ctx.save(); ctx.globalAlpha=.18; ctx.fillStyle='#000';
   ctx.fillRect(0,92,W,battleMsgRect().y-92); ctx.restore();
   // Атакующий делает выпад вперёд: герой поднимается к врагам, враг опускается к отряду.
-  let hLunge=0,eLunge=0;
   const anim=b.anim;
+  let animV=0;
   if(anim){ anim.t=Math.max(0,anim.t-dt/520);
-    const v=Math.sin(Math.PI*(1-anim.t));
-    const amount=v*(anim.lunge==null?anim.jump||0:anim.lunge);
-    if(anim.who==='hero') hLunge=amount; else eLunge=amount;
+    animV=Math.sin(Math.PI*(1-anim.t));
     if(anim.t<=0) b.anim=null;
   }
+  const animLunge=anim?animV*(anim.lunge==null?anim.jump||0:anim.lunge):0;
+  const animDx=anim?animV*(anim.dx||0):0;
   // Враг выше текстового окна.
   b.enemies.forEach((e,i)=>{
     if(!e.alive) return;
     const p=battleEnemyPoint(b,i);
-    const step=(anim&&anim.who==='enemy'&&(anim.idx==null||anim.idx===i))?eLunge:0;
-    drawMonsterArt(p.x,p.y+step,BF.enemyScale,e,now);
+    const acting=!!(anim&&anim.who==='enemy'&&(anim.idx==null||anim.idx===i));
+    const step=acting?animLunge:0;
+    drawMonsterArt(p.x+(acting?animDx:0),p.y+step,BF.enemyScale,e,now);
   });
   const target=selectedTarget(b);
   if(target&&target.alive){
@@ -7942,8 +8226,9 @@ function drawBattle(now,dt){
       if(!b.end){ drawHeroCorpse(p.x,p.y,BF.heroScale,h); corpseDrawState.drawn.push(i); }
       return;
     }
-    const step=(anim&&anim.who==='hero'&&(anim.idx==null||anim.idx===i))?hLunge:0;
-    drawHeroFigure(p.x,p.y-step,BF.heroScale,h,now);
+    const acting=!!(anim&&anim.who==='hero'&&(anim.idx==null||anim.idx===i));
+    const step=acting?animLunge:0;
+    drawHeroFigure(p.x+(acting?animDx:0),p.y-step,BF.heroScale,h,now);
   });
   if(b.floaters&&b.floaters.length){
     b.floaters=b.floaters.filter(f=>f.t>0);
@@ -8187,6 +8472,7 @@ document.addEventListener('keydown',e=>{
   if(e.key===' '){ e.preventDefault(); return; }
   if(k==='q'||k==='й'){ e.preventDefault(); turnPlayer(-1); return; }
   if(k==='e'||k==='у'){ e.preventDefault(); turnPlayer(1); return; }
+  if(k==='h'||k==='р'){ e.preventDefault(); tryHunt(); return; }
   if(e.key==='Enter'){ e.preventDefault(); tryInteract(); return; }
   const mv=MOVE_KEYS[k]; if(mv&&keyAllowed(k)){ e.preventDefault(); relativeMove(mv[0],mv[1]); }
 });

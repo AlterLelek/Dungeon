@@ -263,17 +263,15 @@ try {
   // --- Тост в бою не перекрывает плашки героев ---
   await ev(`(()=>{window.__mm6Debug.startGame('normal',[0,1,2]);
     const mk=(name)=>({name,alive:true,hp:100000,maxHp:100000,atk:1,defVal:0,speed:1,def:{},gold:[0,0]});
-    window.__mm6Debug.startBattle([mk('Враг A'),mk('Враг B')]);window.__mm6State().battle.targetIdx=-1;return true;})()`);
+    window.__mm6Debug.startBattle([mk('Враг A'),mk('Враг B')]);return true;})()`);
   await waitFor(`(()=>{const b=window.__mm6State().battle;return !!b&&b.turn==='hero'&&!b.busy;})()`);
-  const chipClient = await ev(`(()=>{const e=document.getElementById('btnAttack');
-    const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()`);
-  await click(chipClient.x, chipClient.y);
+  await ev(`window.__mm6Debug.showToast('Проверка тоста в бою')`);
   await sleep(120);
   const toastInfo = await ev(`(()=>{const t=document.getElementById('toast'),r=t.getBoundingClientRect();
     const cards=[...document.querySelectorAll('#party .pcard')].map(e=>e.getBoundingClientRect());
     return {text:t.textContent,shown:t.classList.contains('show'),bottom:+r.bottom.toFixed(1),
       partyTop:+Math.min(...cards.map(c=>c.top)).toFixed(1),cards:cards.length};})()`);
-  check('тост «Выберите цель» показан', toastInfo.shown && /Выберите цель/.test(toastInfo.text), JSON.stringify(toastInfo.text));
+  check('тост в бою показан', toastInfo.shown && /Проверка тоста/.test(toastInfo.text), JSON.stringify(toastInfo.text));
   check('тост в бою не заступает на плашки героев',
     toastInfo.cards === 3 && toastInfo.bottom < toastInfo.partyTop,
     JSON.stringify({ toastBottom: toastInfo.bottom, partyTop: toastInfo.partyTop }));

@@ -1,5 +1,5 @@
 // Часть 1 [ОБНОВЛЕНО]: прежняя сводная панель врага на canvas, но с расширенными
-// данными; крупные портреты отряда стоят справа внизу; цель не выбирается автоматически.
+// данными; крупные портреты отряда стоят справа внизу; первый враг выбирается целью сразу.
 // Запуск: node scripts/cdp-mm6-battle-hud-part1.mjs
 import { runCdp } from './cdp-lib.mjs';
 
@@ -56,8 +56,22 @@ runCdp('BATTLE HUD PART 1', async api => {
     queueWidthOk(await api.ev(`document.getElementById('turnQueue').getBoundingClientRect().width`)) &&
     queue.rows.every((r, i) => !i || r.y >= queue.rows[i - 1].y),
     JSON.stringify({ rows: queue.rows.length, y: queue.rows.map(r => r.y) }));
-  api.check('новый бой и после смерти врага не выбирают цель автоматически',
-    target === -1, JSON.stringify({ target }));
+  api.check('новый бой сразу выбирает первого врага целью',
+    target === 0, JSON.stringify({ target }));
+
+  const layout = await api.ev(`(()=>{const m=window.__mm6Debug.mechanicsReport(),
+    h=window.__mm6Debug.battleHudReport();
+    return {heroes:m.heroPoints,msg:h.msg};})()`);
+  const heroX = layout.heroes.map(p => p.x), heroY = layout.heroes.map(p => p.y);
+  const rise = Math.max(...heroY) - Math.min(...heroY);
+  api.check('отряд идёт от центра низа к правому краю вверх на 20–30% высоты',
+    Math.abs(heroX[0] - 320) < 1 && heroX[2] > heroX[0] + 150 &&
+    heroY[0] > heroY[1] && heroY[1] > heroY[2] &&
+    rise >= 72 && rise <= 108,
+    JSON.stringify({ heroX, heroY, rise }));
+  api.check('окно лога ниже фигур и опущено больше четверти поля',
+    layout.msg.y >= Math.max(...heroY) + 6 && layout.msg.y - 178 >= 90,
+    JSON.stringify({ msgY: layout.msg.y, lowestHeroY: Math.max(...heroY) }));
 
   // На узком экране карточки отряда занимают нижнюю полосу, поэтому наложение
   // тоста и Dock-панелей допустимо только если оно не задевает панель врага/очередь.
@@ -78,6 +92,24 @@ runCdp('BATTLE HUD PART 1', async api => {
         report.rects.some(r => r.name === n)),
       JSON.stringify(report.overlaps));
   }
+
+  // Портрет: лог поднят над карточками отряда, но стоит слева и не наезжает
+  // на поднятую линию героев и очередь ходов.
+  await api.touchViewport(390, 844); await api.sleep(180);
+  const portrait = await api.ev(`(()=>{const m=window.__mm6Debug.mechanicsReport(),
+    h=window.__mm6Debug.battleHudReport(),r=window.__mm6Debug.overlapReport();
+    return {heroes:m.heroPoints,msg:h.msg,overlaps:r.overlaps};})()`);
+  const heroBoxes = portrait.heroes.map(p => ({
+    left: p.x - 28 * 0.7125, right: p.x + 28 * 0.7125,
+    top: p.y - 76 * 0.7125, bottom: p.y }));
+  const log = portrait.msg;
+  const logHitsHero = heroBoxes.some(b =>
+    b.right > log.x && b.left < log.x + log.w &&
+    b.bottom > log.y && b.top < log.y + log.h);
+  api.check('в портрете лог слева от героев и окна HUD не пересекаются',
+    !logHitsHero && portrait.overlaps.length === 0 &&
+    log.x + log.w < heroBoxes[0].left,
+    JSON.stringify({ log, firstHeroLeft: heroBoxes[0].left, overlaps: portrait.overlaps }));
 });
 
 function queueWidthOk(width) { return width <= 120; }

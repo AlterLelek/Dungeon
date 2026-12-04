@@ -111,6 +111,7 @@ try {
   const tapEnemy = async i => { const p = await enemyPoint(i); await tap(p.x, p.y); };
   const state = () => ev(`(()=>{const g=window.__mm6State(),b=g&&g.battle;if(!b)return null;
     return {hp:b.enemies.map(e=>Math.round(e.hp)),targetIdx:b.targetIdx,busy:b.busy,turn:b.turn,heroIdx:b.heroIdx,
+      anim:b.anim?{who:b.anim.who,idx:b.anim.idx,lunge:b.anim.lunge,dx:b.anim.dx}:null,
       armed:window.__mm6Debug.battleInputReport().armed,mp:g.party.map(h=>Math.round(h.mp)),
       log:b.log.map(e=>e.text),toast:document.getElementById('toast').textContent};})()`);
   async function waitHero(heroIdx = null) {
@@ -148,14 +149,20 @@ try {
   check('кнопка «Атака» живёт в правом доке, а текстовое окно свободно от кнопок',
     elAtChip === 'btnAttack' && textChips === 0, JSON.stringify({ el: elAtChip, chips: textChips }));
 
-  // Без цели атака только просит выбрать врага.
+  // В начале боя цель уже выбрана — первый враг.
+  check('в начале боя целью выбран первый враг', s0.targetIdx === 0, JSON.stringify(s0.targetIdx));
   await clickChip('attack');
   const s1 = await state();
-  check('без цели атака ждёт выбора и не бьёт',
-    !!s1.armed && s1.armed.kind === 'attack' && s1.hp[1] === s0.hp[1] && /Выберите цель/.test(s1.toast),
-    JSON.stringify({ armed: s1.armed, hp: s1.hp, toast: s1.toast }));
+  check('атака сразу бьёт по первому врагу без выбора',
+    !s1.armed && s1.hp[0] < s0.hp[0],
+    JSON.stringify({ target: s1.targetIdx, hp: s1.hp, armed: s1.armed }));
+  check('ударивший герой делает выпад вверх-влево',
+    !!s1.anim && s1.anim.who === 'hero' && s1.anim.idx === s0.heroIdx &&
+    s1.anim.lunge > 0 && s1.anim.dx < 0,
+    JSON.stringify(s1.anim));
 
   // Выбор цели сам по себе не наносит урона и не тратит ману.
+  await waitHero();
   await clickEnemy(1);
   const s2 = await state();
   check('клик по врагу выбирает цель, но не атакует',
@@ -231,13 +238,16 @@ try {
   await playWith(tap);
   await setupBattle();
   const m0 = await state();
+  check('на тач-экране цель тоже выбрана автоматически', m0.targetIdx === 0, JSON.stringify(m0.targetIdx));
   await tapChip('attack');
-  await tapEnemy(0);
   const m1 = await state();
-  await tapChip('attack');
+  check('тап по «Атаке» сразу бьёт по первому врагу',
+    !m1.armed && m1.hp[0] < m0.hp[0], JSON.stringify({ target: m1.targetIdx, hp: m1.hp, armed: m1.armed }));
+  await waitHero();
+  await tapEnemy(1);
   const m2 = await state();
-  check('тап выбирает цель, а повторный тап по «Атаке» бьёт по ней',
-    m1.targetIdx === 0 && m1.hp[0] === m0.hp[0] && !m2.armed && m2.targetIdx === 0 && m2.hp[0] < m0.hp[0],
+  check('тап по другому врагу только переключает цель',
+    m2.targetIdx === 1 && m2.hp[1] === m1.hp[1],
     JSON.stringify({ target: m2.targetIdx, hp: m2.hp, armed: m2.armed }));
 
   check('консоль без ошибок', consoleErrors.length === 0, JSON.stringify(consoleErrors));

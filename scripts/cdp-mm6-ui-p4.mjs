@@ -159,8 +159,9 @@ try {
   // Итоговые атаки/защиты в плашке героя и инвентаре.
   const stats = await ev(`window.__mm6Debug.statsReport()`);
   const cardMini = await ev(`document.querySelector('#party .pcard .mini').textContent`);
-  check('в плашке героя есть итоговые Атака и Защита',
-    cardMini.includes('Атака '+stats[0].attack) && cardMini.includes('Защита '+stats[0].defense),
+  check('в плашке героя есть итоговые атака и защита под значками мечей и щита',
+    cardMini.includes('⚔ '+stats[0].attack) && cardMini.includes('🛡 '+stats[0].defense) &&
+    !/Атака|Защита/.test(cardMini),
     JSON.stringify({ card: cardMini, stats: stats[0] }));
   await ev(`window.__mm6Debug.toggleInventory(true)`);
   await sleep(120);
