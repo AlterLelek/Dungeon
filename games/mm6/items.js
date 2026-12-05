@@ -112,30 +112,39 @@ export const CONTAINER_PURPOSES = {
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const round = (v, digits = 1) => Number(Number(v).toFixed(digits));
 
+/* Вес падает с тиром: каждая ступень облегчает предмет на 5% базы, но не
+   ниже одного килограмма. Решение владельца от 2026-12-03, часть 3. */
+function weightForTier(base, tier){
+  const weight = Number(base) * (1 - (clampTier(tier) - 1) * 0.05);
+  return Math.max(1, round(weight, 2));
+}
+
 // ── Базовые виды: тип, ущерб, вес, шанс выпадения ──────────────────────
+/* gender нужен для согласования слова качества: Ржавый меч, Ржавая кольчуга,
+   Ржавое копьё, Ржавые сапоги. */
 const WEAPON_BASES = [
-  { base: 'dagger', name: 'Кинжал', damage: 2, weight: 3, drop: 42, sets: ['warrior', 'mage'] },
-  { base: 'sword', name: 'Меч', damage: 3, weight: 4, drop: 38, sets: ['warrior'] },
-  { base: 'axe', name: 'Топор', damage: 4, weight: 6, drop: 34, sets: ['warrior'] },
-  { base: 'mace', name: 'Молот', damage: 5, weight: 7, drop: 30, sets: ['warrior'] },
-  { base: 'staff', name: 'Посох', damage: 3, weight: 2, drop: 36, sets: ['mage'] },
-  { base: 'spear', name: 'Копьё', damage: 4, weight: 5, drop: 32, sets: ['archer'] },
-  { base: 'bow', name: 'Лук', damage: 3, weight: 4, drop: 40, sets: ['archer'] }
+  { base: 'dagger', name: 'Кинжал', gender: 'm', damage: 2, weight: 3, drop: 42, sets: ['warrior', 'mage'] },
+  { base: 'sword', name: 'Меч', gender: 'm', damage: 3, weight: 4, drop: 38, sets: ['warrior'] },
+  { base: 'axe', name: 'Топор', gender: 'm', damage: 4, weight: 6, drop: 34, sets: ['warrior'] },
+  { base: 'mace', name: 'Молот', gender: 'm', damage: 5, weight: 7, drop: 30, sets: ['warrior'] },
+  { base: 'staff', name: 'Посох', gender: 'm', damage: 3, weight: 2, drop: 36, sets: ['mage'] },
+  { base: 'spear', name: 'Копьё', gender: 'n', damage: 4, weight: 5, drop: 32, sets: ['archer'] },
+  { base: 'bow', name: 'Лук', gender: 'm', damage: 3, weight: 4, drop: 40, sets: ['archer'] }
 ];
 
 const ARMOR_BASES = [
-  { base: 'breastplate', name: 'Панцирь', defense: 3, weight: 8, drop: 30, folder: 'armor', sprite: 'breastplate.svg', slot: 'body', categories: ['light_metal', 'heavy'] },
-  { base: 'chainmail', name: 'Кольчуга', defense: 2, weight: 6, drop: 34, folder: 'armor', sprite: 'chainmail.svg', slot: 'body', categories: ['light_metal'] },
-  { base: 'robe', name: 'Роба', defense: 1, weight: 2, drop: 38, folder: 'armor', sprite: 'robe.svg', slot: 'cloak', categories: ['robe', 'cloth'] },
-  { base: 'shield', name: 'Щит', defense: 2, weight: 5, drop: 36, folder: 'armor', sprite: 'shield.svg', slot: 'shield', categories: ['cloth', 'leather', 'light_metal'] },
-  { base: 'helmet', name: 'Шлем', defense: 2, weight: 5, drop: 36, folder: 'head', sprite: 'helmet.svg', slot: 'helmet', categories: ['cloth', 'leather', 'light_metal'] },
-  { base: 'hood', name: 'Капюшон', defense: 1, weight: 1, drop: 40, folder: 'head', sprite: 'hood.svg', slot: 'helmet', categories: ['cloth', 'robe'] },
-  { base: 'crown', name: 'Корона', defense: 2, weight: 1, drop: 8, folder: 'head', sprite: 'crown.svg', slot: 'helmet', categories: ['cloth', 'light_metal'] },
-  { base: 'greaves', name: 'Поножи', defense: 2, weight: 5, drop: 34, folder: 'boots', sprite: 'greaves.svg', slot: 'legs', categories: ['cloth', 'leather', 'light_metal'] },
-  { base: 'boots', name: 'Сапоги', defense: 1, weight: 3, drop: 40, folder: 'boots', sprite: 'boots.svg', slot: 'boots', categories: ['cloth', 'leather', 'light_metal'] },
-  { base: 'sandals', name: 'Сандалии', defense: 1, weight: 1, drop: 42, folder: 'boots', sprite: 'sandals.svg', slot: 'feet', categories: ['cloth', 'leather'] },
-  { base: 'bracers', name: 'Поручи', defense: 1, weight: 2, drop: 38, folder: 'armor', sprite: 'bracers.svg', slot: 'bracers', categories: ['cloth', 'leather', 'light_metal'] },
-  { base: 'gloves', name: 'Перчатки', defense: 1, weight: 2, drop: 38, folder: 'armor', sprite: 'gloves.svg', slot: 'hands', categories: ['cloth', 'leather', 'light_metal'] }
+  { base: 'breastplate', name: 'Панцирь', gender: 'm', defense: 3, weight: 8, drop: 30, folder: 'armor', sprite: 'breastplate.svg', slot: 'body', categories: ['light_metal', 'heavy'] },
+  { base: 'chainmail', name: 'Кольчуга', gender: 'f', defense: 2, weight: 6, drop: 34, folder: 'armor', sprite: 'chainmail.svg', slot: 'body', categories: ['light_metal'] },
+  { base: 'robe', name: 'Роба', gender: 'f', defense: 1, weight: 2, drop: 38, folder: 'armor', sprite: 'robe.svg', slot: 'cloak', categories: ['robe', 'cloth'] },
+  { base: 'shield', name: 'Щит', gender: 'm', defense: 2, weight: 5, drop: 36, folder: 'armor', sprite: 'shield.svg', slot: 'shield', categories: ['cloth', 'leather', 'light_metal'] },
+  { base: 'helmet', name: 'Шлем', gender: 'm', defense: 2, weight: 5, drop: 36, folder: 'head', sprite: 'helmet.svg', slot: 'helmet', categories: ['cloth', 'leather', 'light_metal'] },
+  { base: 'hood', name: 'Капюшон', gender: 'm', defense: 1, weight: 1, drop: 40, folder: 'head', sprite: 'hood.svg', slot: 'helmet', categories: ['cloth', 'robe'] },
+  { base: 'crown', name: 'Корона', gender: 'f', defense: 2, weight: 1, drop: 8, folder: 'head', sprite: 'crown.svg', slot: 'helmet', categories: ['cloth', 'light_metal'] },
+  { base: 'greaves', name: 'Поножи', gender: 'p', defense: 2, weight: 5, drop: 34, folder: 'boots', sprite: 'greaves.svg', slot: 'legs', categories: ['cloth', 'leather', 'light_metal'] },
+  { base: 'boots', name: 'Сапоги', gender: 'p', defense: 1, weight: 3, drop: 40, folder: 'boots', sprite: 'boots.svg', slot: 'boots', categories: ['cloth', 'leather', 'light_metal'] },
+  { base: 'sandals', name: 'Сандалии', gender: 'p', defense: 1, weight: 1, drop: 42, folder: 'boots', sprite: 'sandals.svg', slot: 'feet', categories: ['cloth', 'leather'] },
+  { base: 'bracers', name: 'Поручи', gender: 'p', defense: 1, weight: 2, drop: 38, folder: 'armor', sprite: 'bracers.svg', slot: 'bracers', categories: ['cloth', 'leather', 'light_metal'] },
+  { base: 'gloves', name: 'Перчатки', gender: 'p', defense: 1, weight: 2, drop: 38, folder: 'armor', sprite: 'gloves.svg', slot: 'hands', categories: ['cloth', 'leather', 'light_metal'] }
 ];
 
 // Фиксированные образцы из задания: id на английском, имя на русском.
@@ -156,24 +165,41 @@ function variantFor(tier, schools, forced){
   return schools[1] ? primary + '_' + SCHOOL_TOKEN[schools[1]] + '_' + tier : primary + '_' + tier;
 }
 
-/* Шаблон имени: `{элемент в родительном падеже} {база}`; тьма даёт
-   «Тёмный … крови», двухшкольные перечисляются («Тёмный ледяной меч»). */
-function nameFor(baseName, tier, schools){
+/* Слово качества всегда стоит первым: Ржавый → Острый → Золотой → Волшебный.
+   Дальше идёт элемент в родительном падеже; тьма даёт «… крови»,
+   двухшкольные перечисляются («Волшебный тёмный ледяной меч»). */
+const QUALITY_ADJ = [
+  { m: 'Ржавый', f: 'Ржавая', n: 'Ржавое', p: 'Ржавые' },
+  { m: 'Острый', f: 'Острая', n: 'Острое', p: 'Острые' },
+  { m: 'Золотой', f: 'Золотая', n: 'Золотое', p: 'Золотые' },
+  { m: 'Волшебный', f: 'Волшебная', n: 'Волшебное', p: 'Волшебные' }
+];
+function agreeWord(word, gender){
+  const end = ({ f: 'ая', n: 'ое', p: 'ые' })[gender];
+  if (!end) return word;
+  if (word.endsWith('ый')) return word.slice(0, -2) + end;
+  if (word.endsWith('ой')) return word.slice(0, -2) + end;
+  return word;
+}
+function nameFor(baseName, tier, schools, gender){
+  const quality = tier === 1 ? 0 : tier === 2 ? 1 : tier <= 5 ? 2 : 3;
+  const adj = QUALITY_ADJ[quality][gender] || QUALITY_ADJ[quality].m;
   const base = baseName.toLowerCase();
-  if (!schools.length) return (tier === 1 ? 'Ржавый ' : 'Острый ') + base;
+  if (!schools.length) return adj + ' ' + base;
   const primary = schools[0], secondary = schools[1];
+  const dark = agreeWord('тёмный', gender), water = agreeWord('ледяной', gender);
   if (secondary) {
-    const parts = [];
-    if (schools.includes('dark')) parts.push('Тёмный');
-    if (schools.includes('water')) parts.push('ледяной');
+    const parts = [adj];
+    if (schools.includes('dark')) parts.push(dark);
+    if (schools.includes('water')) parts.push(water);
     parts.push(base);
     if (schools.includes('dark') && !schools.includes('water')) parts.push('крови');
     else if (!schools.includes('dark')) schools.forEach(id => parts.push(schoolById(id).genitive));
     return parts.join(' ');
   }
-  if (primary === 'dark') return 'Тёмный ' + base + ' крови';
-  if (primary === 'water') return 'Ледяной ' + base;
-  return baseName + ' ' + schoolById(primary).genitive;
+  if (primary === 'dark') return adj + ' ' + dark + ' ' + base + ' крови';
+  if (primary === 'water') return adj + ' ' + water + ' ' + base;
+  return adj + ' ' + base + ' ' + schoolById(primary).genitive;
 }
 
 function schoolPair(tier, baseIndex, itemIndex){
@@ -204,7 +230,7 @@ function makeEntry(entry){
     tier, schools, grade: grade ? grade.id : null,
     quality: QUALITY_NUM[tierQuality(tier).id],
     qualityId: tierQuality(tier).id,
-    name: entry.name || nameFor(entry.baseName, tier, schools)
+    name: entry.name || nameFor(entry.baseName, tier, schools, entry.gender)
   });
 }
 
@@ -217,8 +243,8 @@ WEAPON_BASES.forEach((b, bi) => {
     const variant = variantFor(tier, schools, override && override.variant);
     catalog.push(makeEntry({
       id: b.base + '_' + variant,
-      type: 'weapon', base: b.base, baseName: b.name, tier, schools, damage: b.damage + tier * 2,
-      drop: clamp(b.drop - (tier - 1) * 3, 4, 45), weight: b.weight, volume: 1,
+      type: 'weapon', base: b.base, baseName: b.name, gender: b.gender, tier, schools, damage: b.damage + tier * 2,
+      drop: clamp(b.drop - (tier - 1) * 3, 4, 45), weight: weightForTier(b.weight, tier), volume: 1,
       wkind: b.base, sets: b.sets.slice(), icon: '⚔',
       sprite: ITEM_ASSET_BASE + 'weapons/' + b.base + '.svg'
     }));
@@ -233,9 +259,9 @@ ARMOR_BASES.forEach((b, bi) => {
     const defense = b.defense + Math.ceil(tier / 2);
     catalog.push(makeEntry({
       id: b.base + '_' + variant,
-      type: 'armor', base: b.base, baseName: b.name, tier, schools, damage: 0,
+      type: 'armor', base: b.base, baseName: b.name, gender: b.gender, tier, schools, damage: 0,
       defense, armorDef: defense, drop: clamp(b.drop - (tier - 1) * 3, 3, 42),
-      weight: b.weight, volume: round(1 + tier * 0.2),
+      weight: weightForTier(b.weight, tier), volume: round(1 + tier * 0.2),
       slot: b.slot, armorCategory: b.categories[clamp(tier - 1, 0, b.categories.length - 1)],
       icon: '🛡', sprite: ITEM_ASSET_BASE + b.folder + '/' + b.sprite
     }));
@@ -257,6 +283,15 @@ Object.keys(CONTAINER_PURPOSES).forEach(kind => {
       icon: '🎒', sprite: ITEM_ASSET_BASE + 'containers/' + p.sprite
     }));
   });
+});
+
+/* Две ступени одного качества могут получить одну школу. Чтобы строки лавки
+   и ключи остатка не сливались, повторное имя получает номер тира. */
+const usedNames = new Set();
+catalog.forEach(it => {
+  if (it.type !== 'weapon' && it.type !== 'armor') return;
+  if (usedNames.has(it.name)) it.name += ' (тир ' + it.tier + ')';
+  usedNames.add(it.name);
 });
 
 /** Полная база: 70 оружий + 120 доспехов + 12 ёмкостей = 202 записи. */
@@ -314,9 +349,15 @@ export function qualityLayer(item){
   return Number.isInteger(n) && n >= 0 && n < QUALITY_IDS.length
     ? { id: QUALITY_IDS[n], src: qualityLayerPath(QUALITY_IDS[n]) } : null;
 }
+/* Старые имена D28 несут «++» и «★» вместо слов о качестве. В MM6 качество
+   подписано словами (ржавое → острое → золотое → волшебное), поэтому знаки
+   качества из отображаемого имени убираются. */
+export function cleanItemName(name){
+  return String(name || '').replace(/\s*[+★]+\s*/g, ' ').replace(/\s+/g, ' ').trim();
+}
 export function itemDisplayName(item){
   if (!item) return '';
-  return item.name || item.baseName || String(item.id || 'Предмет');
+  return cleanItemName(item.name || item.baseName || String(item.id || 'Предмет'));
 }
 
 export function weaponDefsForSet(set){
@@ -412,6 +453,9 @@ export function itemReport(){
     errors.push('Классы ёмкостей 1/2/3 должны давать +2/+4/+6');
   ['chest', 'bag'].forEach(kind => { if (CONTAINER_PURPOSES[kind].worn) errors.push(kind + ' нельзя надевать'); });
   ['belt', 'purse'].forEach(kind => { if (!CONTAINER_PURPOSES[kind].worn) errors.push(kind + ' должен надеваться'); });
+  const itemNames = ITEM_DB.map(it => it.name);
+  if (new Set(itemNames).size !== itemNames.length) errors.push('Имена предметов повторяются');
+  if (itemNames.some(name => /[+★]/.test(String(name)))) errors.push('В имени остался знак качества');
   const examples = {
     dagger_rusty: (itemById('dagger_rusty') || {}).name,
     dagger_flame: (itemById('dagger_flame') || {}).name,
@@ -420,9 +464,10 @@ export function itemReport(){
     sword_dark_ice: (itemById('sword_dark_ice') || {}).name,
     breastplate_flame: (itemById('breastplate_flame') || {}).name
   };
-  Object.entries({ dagger_rusty: 'Ржавый кинжал', dagger_flame: 'Кинжал пламени',
-    sword_holy: 'Меч света', sword_dark: 'Тёмный меч крови', sword_dark_ice: 'Тёмный ледяной меч',
-    breastplate_flame: 'Панцирь пламени' })
+  Object.entries({ dagger_rusty: 'Ржавый кинжал', dagger_flame: 'Золотой кинжал пламени',
+    sword_holy: 'Золотой меч света', sword_dark: 'Волшебный тёмный меч крови',
+    sword_dark_ice: 'Волшебный тёмный ледяной меч',
+    breastplate_flame: 'Золотой панцирь пламени' })
     .forEach(([id, name]) => { if (examples[id] !== name) errors.push(id + ' → ' + examples[id]); });
   const secondSchoolTiers = [...new Set(ITEM_DB.filter(i => i.schools.length === 2).map(i => i.tier))].sort((a, b) => a - b);
   const magicTiers1_2 = ITEM_DB.filter(i => i.type !== 'container' && i.tier <= 2 &&

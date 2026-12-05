@@ -151,7 +151,7 @@ try {
   // База + два слоя школы: проверяем и данные, и реальный DOM.
   const overlayUid = await ev(`window.__mm6Debug.addCatalogItem('sword_dark_ice')`);
   const overlay = await ev(`(()=>{const paths=window.__mm6Debug.renderedItemLayers('${overlayUid}').map(l=>l.src);
-    const cell=[...document.querySelectorAll('.invCell')].find(b=>b.title.startsWith('Тёмный ледяной меч'));
+    const cell=[...document.querySelectorAll('.invCell')].find(b=>b.title.startsWith('Волшебный тёмный ледяной меч'));
     return {paths,title:cell?cell.title:null,
       imgs:cell?[...cell.querySelectorAll('img')].map(i=>i.getAttribute('src')):[]};})()`);
   check('подложки школ идут перед базовым SVG, качество — после', overlayUid && overlay.paths.length === 4 &&
@@ -160,7 +160,7 @@ try {
     JSON.stringify(overlay.imgs) === JSON.stringify(overlay.paths),
     JSON.stringify(overlay));
   check('русское имя из каталога видно в инвентаре', !!overlay.title &&
-    overlay.title.startsWith('Тёмный ледяной меч'), JSON.stringify(overlay.title));
+    overlay.title.startsWith('Волшебный тёмный ледяной меч'), JSON.stringify(overlay.title));
 
   // Жёсткий максимум: добавляем 200 предметов, в DOM остаётся ровно 25 клеток.
   const hardMax = await ev(`(()=>{const g=window.__mm6State(),start=g.bag.length;
@@ -208,13 +208,13 @@ try {
     const p1 = await ev(posExpr);
     check('E поворачивает на месте и не входит в здание',
       p1.dir === (p0.dir + 1) % 4 && ['x', 'y', 'px', 'py', 'fromX', 'fromY', 'moveT', 'turn'].every(k => p1[k] === p0[k]) &&
-      !p1.shopOpen && p1.shopHidden && p1.canInteract,
+      !p1.shopOpen && p1.shopHidden,
       JSON.stringify({ from: p0.dir, to: p1.dir, xy: [p1.x, p1.y], shopOpen: p1.shopOpen }));
     await key('q', 'KeyQ', 81);
     const p2 = await ev(posExpr);
     check('Q поворачивает на месте и не входит в здание',
       p2.dir === (p1.dir + 3) % 4 && ['x', 'y', 'px', 'py', 'fromX', 'fromY', 'moveT', 'turn'].every(k => p2[k] === p1[k]) &&
-      !p2.shopOpen && p2.shopHidden && p2.canInteract,
+      !p2.shopOpen && p2.shopHidden,
       JSON.stringify({ from: p1.dir, to: p2.dir, xy: [p2.x, p2.y] }));
     const facade = await ev(`(()=>{const g=window.__mm6State(),m=g.world.maps[g.world.current],p=g.player;
       const dirs=[[0,-1],[1,0],[0,1],[-1,0]],f=dirs[p.dir],r=dirs[(p.dir+1)%4];

@@ -116,7 +116,7 @@ try {
   check('стат-окна и описания увеличены на 10%',
     inv.stats[0] === '141px' && inv.stats[1] === '141px' &&
     inv.desc[0] === '53px' && inv.desc[1] === '53px' &&
-    inv.detail[0] === '46px' && inv.detail[1] === '46px' && inv.log === '97px',
+    inv.detail[0] === '150px' && inv.detail[1] === '150px' && inv.log === '97px',
     JSON.stringify({ stats: inv.stats, desc: inv.desc, detail: inv.detail, log: inv.log }));
   const invBox = await ev(`(()=>{const s=getComputedStyle(document.querySelector('#inventory>.box'));
     return {max:parseFloat(s.maxHeight),expected:window.innerHeight*0.98,

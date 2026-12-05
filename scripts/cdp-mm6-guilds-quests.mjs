@@ -221,10 +221,12 @@ try {
     items.magicTiers1_2.length === 0,
     JSON.stringify({ ok: items.ok, errors: items.errors, count: items.count, types: items.types,
       magicTiers1_2: items.magicTiers1_2 }));
-  check('имена: английский id и русское название по шаблону', items.examples.dagger_rusty === 'Ржавый кинжал' &&
-    items.examples.dagger_flame === 'Кинжал пламени' && items.examples.sword_holy === 'Меч света' &&
-    items.examples.sword_dark === 'Тёмный меч крови' && items.examples.sword_dark_ice === 'Тёмный ледяной меч' &&
-    items.examples.breastplate_flame === 'Панцирь пламени', JSON.stringify(items.examples));
+  check('имена: качество словом, английский id и русское название по шаблону',
+    items.examples.dagger_rusty === 'Ржавый кинжал' &&
+    items.examples.dagger_flame === 'Золотой кинжал пламени' && items.examples.sword_holy === 'Золотой меч света' &&
+    items.examples.sword_dark === 'Волшебный тёмный меч крови' &&
+    items.examples.sword_dark_ice === 'Волшебный тёмный ледяной меч' &&
+    items.examples.breastplate_flame === 'Золотой панцирь пламени', JSON.stringify(items.examples));
   check('ученик 10–20%, мастер 25–35%, вторая школа только 8–10', items.powers.novice >= 10 &&
     items.powers.novice <= 20 && items.powers.master >= 25 && items.powers.master <= 35 &&
     items.powers.expert >= 40 && items.powers.second >= 5 && items.powers.second <= 20 &&

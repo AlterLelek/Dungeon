@@ -1480,7 +1480,7 @@ function weaponKind(name){
   if(n.includes('лук')||n.includes('арбалет')) return 'bow';
   if(n.includes('копь')||n.includes('пик')) return 'spear';
   if(n.includes('топор')) return 'axe';
-  if(n.includes('молот')) return 'hammer';
+  if(n.includes('молот')) return 'mace';
   if(n.includes('булав')||n.includes('палиц')) return 'mace';
   if(n.includes('посох')||n.includes('палочк')||n.includes('книга')||n.includes('кольцо')||n.includes('амулет')) return 'staff';
   if(n.includes('кинжал')||n.includes('нож')) return 'dagger';
@@ -1499,7 +1499,8 @@ function catalogWeaponFor(name,kind,quality){
   const tier=({0:1,1:2,2:4,3:7})[quality]||1;
   const pool=catalogItems('weapon',tier).filter(w=>w.wkind===kind);
   const def=pool[0]||catalogItems('weapon').find(w=>w.wkind===kind)||null;
-  return def?{id:def.id,catalogName:itemDisplayName(def),sprite:def.sprite,tier:def.tier,schools:def.schools.slice(),grade:def.grade}:{};
+  return def?{id:def.id,catalogName:itemDisplayName(def),sprite:def.sprite,tier:def.tier,
+    weight:def.weight,schools:def.schools.slice(),grade:def.grade}:{};
 }
 const HEROES = D28_DATA.heroes.map((h,i)=>({
   name:h.name, key:h.key, set:h.set, emoji:h.emoji||'⚔️', sprite:h.sprite, hp:h.maxHp, mp:h.maxMp,
@@ -2450,7 +2451,7 @@ function makeItem(o){
 function makeHeroState(def,slot){
   const w=def.weapons[0];
   /* Кулаки — только подпись пустого слота: предмета в сумке нет, цены и торговли нет. */
-  const weapon=isFists(w)?null:makeItem({type:'weapon',owner:slot,name:w.name,dmg:w.dmg,baseDmg:w.dmg,cost:w.cost,
+  const weapon=isFists(w)?null:makeItem({type:'weapon',owner:slot,name:itemDisplayName({name:w.catalogName||w.name}),dmg:w.dmg,baseDmg:w.dmg,cost:w.cost,
     sell:Math.max(1,Math.floor(w.cost*.6)),quality:w.quality===undefined?1:w.quality,weight:w.weight,
     wkind:w.kind||weaponKind(w.name),set:def.set||'any',reforges:0,enchant:null,icon:'⚔',
     id:w.id||null,sprite:w.sprite||null,tier:w.tier||null,schools:(w.schools||[]).slice(),grade:w.grade||null});
@@ -2587,7 +2588,8 @@ function freshGameShell(diffId){
     version:SAVE_VERSION,clockMinutes:8*60,gameMinutes:8*60,hunger:0,lootCounters:defaultLootCounters(),
     floorLoot:[],pendingXp:0,pendingLoot:[],battleLimit:ACTIVE_ENEMY_LIMIT,
     quests:defaultQuestState(),journal:defaultJournal(),journalOpen:false,
-    msg:'',audio:null,nearShop:null,totalTurns:0,lastRegen:performance.now(),regenBoost:0,shopKeeperSeed:0};
+    msg:'',audio:null,nearShop:null,totalTurns:0,lastRegen:performance.now(),regenBoost:0,shopKeeperSeed:0,
+    stockLeft:{},stockPeriod:0};
 }
 function startGame(diffId,a,b){
   const d=DIFFICULTY.find(x=>x.id===(diffId||selDiff))||DIFFICULTY[1];
@@ -2623,6 +2625,7 @@ function saveWorldState(){
     seasonOverride:game.seasonOverride,clockMinutes:game.clockMinutes,gameMinutes:game.gameMinutes,hunger:game.hunger,
     lootCounters:game.lootCounters,floorLoot:game.floorLoot,pendingXp:game.pendingXp,pendingLoot:game.pendingLoot,
     battleLimit:game.battleLimit,quests:game.quests,journal:game.journal,
+    stockLeft:game.stockLeft||{},stockPeriod:game.stockPeriod||0,
     log:(game.log||[]).slice(-LOG_LIMIT),history:(game.history||[]).slice(-LOG_LIMIT),msg:game.msg};
   try{ localStorage.setItem(WORLD_SAVE_KEY,JSON.stringify(snap,(k,v)=>v instanceof Set?[...v]:v)); }
   catch(e){ return false; }
@@ -4731,6 +4734,7 @@ function advanceGameTime(minutes){
   const after=stockPeriod();
   if(after!==before){
     game.stockPeriod=after;
+    game.stockLeft={};
     if(game.shopOpen) renderShop();
     toast('Лавки получили новый сток: '+STOCK_RULES.periodName+' '+after+'.');
   }
@@ -5093,14 +5097,53 @@ function shopButton(text,fn,disabled,cls,reason){
   } else b.onclick=fn;
   return b;
 }
+/* Остаток товара живёт в состоянии игры: ключ «лавка|товар». Покупка
+   уменьшает число, новый период стока обнуляет счётчики. */
+const STOCK_MODES=new Set(['ПОКУПКА','ЕДА','ЁМКОСТЬ']);
+let pendingShopStockKey=null;
+function shopStockLimit(name,card){
+  let h=0; const text=String(name||'');
+  for(let i=0;i<text.length;i++) h=(h*31+text.charCodeAt(i))%1009;
+  return card?1+(h%2):3+(h%5);
+}
+function shopStockFor(name,mode,card){
+  if(!game||!game.shopOpen||!STOCK_MODES.has(mode)) return null;
+  if(!game.stockLeft||typeof game.stockLeft!=='object') game.stockLeft={};
+  const goods=(card&&(card.id||card.uid))||name;
+  const key=(game.shopType||'shop')+'|'+goods;
+  if(!Number.isFinite(game.stockLeft[key]))
+    game.stockLeft[key]=shopStockLimit(name+'|'+goods,!!card);
+  return {key,left:game.stockLeft[key]};
+}
+function consumeShopStock(key){
+  if(!key||!game||!game.stockLeft) return 0;
+  const left=Math.max(0,Math.floor(Number(game.stockLeft[key])||0)-1);
+  game.stockLeft[key]=left;
+  return left;
+}
 function shopRow(icon,name,sub,buttons,mode,card){
   const r=document.createElement('div'); r.className='rowItem';
+  const stock=shopStockFor(name,mode,card);
+  if(stock){
+    sub+=' · '+(stock.left>0?'в наличии '+stock.left:'нет в наличии');
+    if(stock.left<=0) buttons.forEach(b=>{ if(b&&!b.disabled){ b.disabled=true; b.title='Товар распродан'; b.textContent+=' ⚠'; } });
+  }
   r.innerHTML=iconHtml(icon)+'<div class="info"><b class="ellip">'+esc(name)+'</b><small>'+sub+'</small></div>'+
     (mode?'<span class="ellip" style="font-size:8px;color:#9fb0d8;max-width:78px;text-align:right">'+mode+'</span>':'');
   buttons.forEach(b=>r.appendChild(b)); $('shopList').appendChild(r);
+  if(stock&&stock.left>0){
+    r.dataset.stockKey=stock.key;
+    buttons.forEach(b=>{
+      if(!b||b.disabled||typeof b.onclick!=='function') return;
+      const fn=b.onclick;
+      b.onclick=()=>{ pendingShopStockKey=stock.key; try{ fn(); } finally { pendingShopStockKey=null; } };
+    });
+  }
   if(card){
-    const key=card.uid||card.name;
+    const key=card.uid||card.id||card.name;
     r.dataset.shopCard=key;
+    r.dataset.cardTier=String(card.tier||itemTierNumber(card)||'');
+    r.dataset.cardFamily=card.family||((itemFamilyOf(card)||{}).key||'');
     r.addEventListener('mouseenter',()=>{ if(!shopCardPin) showShopDetail(card,'hint'); });
     r.addEventListener('focus',()=>{ if(!shopCardPin) showShopDetail(card,'hint'); });
     r.addEventListener('click',e=>{
@@ -5138,6 +5181,7 @@ function buy(price,add){
     shopNotice('Покупка отменена: нет места в инвентаре.');
     renderShop(); updateParty(); return false;
   }
+  if(pendingShopStockKey) consumeShopStock(pendingShopStockKey);
   sfx('coins'); renderShop(); updateParty();
   return true;
 }
@@ -5164,7 +5208,7 @@ function addShopWeapon(def,w,h){
   const schools=(w.schools||[]).map(id=>(SCHOOLS.find(s=>s.id===id)||{}).name).filter(Boolean);
   const preview={type:'weapon',name:displayName,wkind:w.kind||weaponKind(w.name),quality:w.quality,set:w.set||'any',weight:w.weight,
     id:w.id,sprite:w.sprite,tier:w.tier,schools:w.schools,grade:w.grade};
-  shopRow(itemIconHtml(preview),displayName,'Урон '+w.dmg+' · '+QUALITY[w.quality].name+
+  shopRow(itemIconHtml(preview),displayName,'Урон '+w.dmg+' · тир '+(w.tier||'—')+' · '+QUALITY[w.quality].name+
     (schools.length?' · '+schools.join('/'):'')+' · '+(w.set||'любой')+' набор'+
     weightForecast(h,preview)+(game.gold<price?' · ⚠ не хватает золота':''),
     [shopButton('🪙 '+price,()=>buy(price,()=>{
@@ -5570,20 +5614,25 @@ function renderShop(){
     shopSec('Оружие · '+def.title+' · для '+h.def.name);
     // Ассортимент зависит от дня: список циклически сдвигается на период обновления.
     const weapons=allShopWeapons().filter(w=>w.set===h.def.set||w.set==='any');
-    const picked=[];
+    const picked=[], seen=new Set();
     (stock.weapons||[]).forEach((idx,i)=>{
       const w=weapons[(idx+rotation+i*2)%weapons.length]; if(!w||isFists(w)) return;
       if(def.id==='jeweler'&&w.kind==='bow') return;
+      // Один каталог-предмет не дублируется в списке несколькими D28-записями.
+      const key=w.catalogName||w.id||w.name;
+      if(seen.has(key)) return; seen.add(key);
       picked.push(Object.assign({},w,{type:'weapon'}));
     });
     shopFamilyRows(picked,w=>addShopWeapon(def,w,h));
   }
   if(showsArmor){
     shopSec('Броня · '+ARMOR_SLOTS.length+' слотов');
-    const picked=[];
+    const picked=[], seen=new Set();
     (stock.armor||[]).forEach((idx,i)=>{
       const a=ARMORS[(idx+rotation+i*3)%ARMORS.length]; if(!a||isStartingRags(a)) return;
       if(stock.noHeavy&&a.def>=7) return;
+      const key=a.id||a.name;
+      if(seen.has(key)) return; seen.add(key);
       picked.push(Object.assign({},a,{type:'armor'}));
     });
     shopFamilyRows(picked,a=>addShopArmor(def,a,h));
@@ -6432,6 +6481,16 @@ function itemTierText(it){
   const t=itemTierNumber(it);
   return t?'тир '+t:'—';
 }
+/* Качество подписано словами: Ржавое → Острое → Золотое → Волшебное. */
+function itemQualityName(it){
+  const q=it&&QUALITY[it.quality];
+  return q&&q.name?q.name:'';
+}
+function itemTierLabel(it){
+  const t=itemTierNumber(it), q=itemQualityName(it);
+  if(!t) return q||'—';
+  return q?t+' · '+q:String(t);
+}
 function itemSpeedModifier(it){
   if(!it) return 0;
   if(it.type==='weapon'){
@@ -6470,11 +6529,11 @@ function itemMainStats(it){
   if(!it) return [];
   if(it.type==='weapon'&&!isRingItem(it)&&!isAmuletItem(it)){
     return [{label:'Урон',value:String(it.dmg||0)},{label:'Вес',value:String(itemWeight(it))},
-      {label:'Скорость',value:itemSpeedText(it)},{label:'Тир',value:String(itemTierNumber(it)||'—')}];
+      {label:'Скорость',value:itemSpeedText(it)},{label:'Тир',value:itemTierLabel(it)}];
   }
   if(it.type==='armor'){
     return [{label:'Защита',value:'+'+(it.armorDef||0)},{label:'Вес',value:String(itemWeight(it))},
-      {label:'Скорость',value:itemSpeedText(it)},{label:'Тир',value:String(itemTierNumber(it)||'—')}];
+      {label:'Скорость',value:itemSpeedText(it)},{label:'Тир',value:itemTierLabel(it)}];
   }
   if(it.type==='container'){
     return [{label:'Слотов',value:String(it.capacity||0)},{label:'Вес',value:String(itemWeight(it))},
@@ -6528,7 +6587,9 @@ function itemCardModel(it,h){
   else if(h&&li.failChance>0) notes.push('Провал магии в металле: '+li.failChance+'%.');
   if(block) notes.push(block);
   return {
-    uid:it.uid||null,name:it.name||'Предмет',kind:itemKindText(it),icon:itemIconHtml(it),
+    uid:it.uid||null,id:it.id||null,type:it.type||'',tier:itemTierNumber(it),
+    family:(itemFamilyOf(it)||{}).key||'',
+    name:it.name||'Предмет',kind:itemKindText(it),icon:itemIconHtml(it),
     stats:itemMainStats(it),
     schools:itemSchoolEntries(it,h),
     set:itemSetProgressText(it,h),
@@ -9392,6 +9453,30 @@ function stockReport(){
     gameMinutes:game?Math.floor(Number(game.gameMinutes)||0):0,
     crossSell:{weaponsArmor:(weapons.armor||[]).length,armoryWeapons:(armory.weapons||[]).length}};
 }
+/* Сводка лавки для CDP: имена без знаков качества, остатки товара,
+   группы и веса по тирам. */
+function shopStockReport(){
+  const rows=[...document.querySelectorAll('#shopList .rowItem')].map(r=>({
+    name:(r.querySelector('.info b')||{}).textContent||'',
+    sub:(r.querySelector('.info small')||{}).textContent||'',
+    key:r.dataset.stockKey||null,
+    tier:Number(r.dataset.cardTier)||0,
+    family:r.dataset.cardFamily||''
+  }));
+  const heads=[...document.querySelectorAll('#shopList .shopGroupHead')].map(e=>e.textContent);
+  const weightSeries={};
+  ['sword','axe','bow','staff','dagger','mace','spear','hammer'].forEach(base=>{
+    const list=ITEM_DB.filter(i=>i.type==='weapon'&&i.base===base);
+    if(!list.length) return;
+    const t1=list.filter(i=>i.tier===1)[0], t10=list.filter(i=>i.tier===10)[0];
+    if(t1&&t10) weightSeries[base]={t1:t1.weight,t10:t10.weight};
+  });
+  const names=ITEM_DB.map(i=>i.name);
+  return {ok:!rows.length?false:true,rows,heads,weightSeries,names,
+    bagNames:(game&&game.bag||[]).map(i=>i.name),
+    stockLeft:Object.assign({},(game&&game.stockLeft)||{}),
+    period:stockPeriod()};
+}
 function worldMapReport(){
   const errors=[],w=game&&game.world;
   if(!w) return {ok:false,errors:['Мир не загружен']};
@@ -9696,6 +9781,7 @@ window.__mm6Debug={
       buildingId:String(id),kind:target.cell.kind||null,path:buildingPathFor(target.cell)};
   },
   stockReport:()=>stockReport(),
+  shopStockReport:()=>shopStockReport(),
   worldMapReport:()=>worldMapReport(),
   terrainRenderReport:()=>terrainRenderReport(),
   advanceTime:(minutes)=>({period:advanceGameTime(minutes),stock:stockReport()}),

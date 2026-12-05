@@ -1,0 +1,79 @@
+// Часть 3: имена без знаков качества, вес по тирам, группы товара,
+// скрытие пустых вкладок и остаток «в наличии N» в состоянии игры.
+// Запуск: node scripts/cdp-mm6-shop-stock.mjs
+import { runCdp } from './cdp-lib.mjs';
+
+const QUALITY = ['Ржавое', 'Острое', 'Золотое', 'Волшебное'];
+const FORBIDDEN = /[+★]/;
+
+runCdp('SHOP STOCK PART 3', async api => {
+  await api.startGame();
+  await api.ev(`window.__mm6Debug.setPartyGold(99999); true`);
+  const report = await api.ev(`window.__mm6Debug.forceShop('weapons')`);
+  await api.sleep(160);
+  const shop = await api.ev(`window.__mm6Debug.shopStockReport()`);
+
+  api.check('лавка оружия открывается и показывает товар', !!report && report.ok && !!shop && shop.rows.length >= 3,
+    JSON.stringify({ report: report && { ok: report.ok, errors: report.errors }, rows: shop && shop.rows.length }));
+
+  api.check('в именах и сумке нет «++» и «★»',
+    !!shop && shop.names.every(n => !FORBIDDEN.test(n)) &&
+      shop.bagNames.every(n => !FORBIDDEN.test(n)) &&
+      shop.rows.every(r => !FORBIDDEN.test(r.name)),
+    JSON.stringify({ names: shop && shop.names.filter(n => FORBIDDEN.test(n)).slice(0, 4),
+      bag: shop && shop.bagNames.filter(n => FORBIDDEN.test(n)).slice(0, 4),
+      rows: shop && shop.rows.filter(r => FORBIDDEN.test(r.name)).map(r => r.name).slice(0, 4) }));
+
+  api.check('качество подписано словами Ржавое → Острое → Золотое → Волшебное',
+    !!shop && shop.rows.filter(r => QUALITY.some(q => r.sub.includes(q))).length >= 3,
+    JSON.stringify(shop && shop.rows.slice(0, 6).map(r => r.sub)));
+
+  api.check('товар разбит на группы с заголовками', !!shop && shop.heads.length >= 1,
+    JSON.stringify(shop && shop.heads));
+
+  const sorted = (() => {
+    if (!shop) return false;
+    let lastFamily = null, lastTier = -1;
+    for (const row of shop.rows) {
+      if (!row.family) continue;
+      if (row.family !== lastFamily) { lastFamily = row.family; lastTier = -1; }
+      if (row.tier && row.tier < lastTier) return false;
+      if (row.tier) lastTier = row.tier;
+    }
+    return true;
+  })();
+  api.check('внутри группы товар отсортирован по тиру', sorted,
+    JSON.stringify(shop && shop.rows.map(r => ({ f: r.family, t: r.tier }))));
+
+  const weightOk = !!shop && Object.keys(shop.weightSeries).length > 0 &&
+    Object.values(shop.weightSeries).every(w => w.t10 < w.t1);
+  api.check('вес оружия падает с тиром', weightOk, JSON.stringify(shop && shop.weightSeries));
+
+  const stockRows = shop ? shop.rows.filter(r => r.key) : [];
+  api.check('у товара показан остаток «в наличии N»', stockRows.length >= 3 &&
+    stockRows.every(r => /в наличии|нет в наличии/.test(r.sub)) &&
+    Object.keys(shop.stockLeft).length >= 3,
+    JSON.stringify({ rows: stockRows.slice(0, 4).map(r => ({ name: r.name, sub: r.sub, key: r.key })),
+      left: shop && shop.stockLeft }));
+
+  // Покупка первого доступного товара уменьшает остаток ровно на единицу.
+  const beforeKey = await api.ev(`(()=>{const r=[...document.querySelectorAll('#shopList .rowItem')]
+    .find(x=>x.dataset.stockKey&&[...x.querySelectorAll('button.act')].some(b=>!b.disabled));
+    if(!r) return null; const b=[...r.querySelectorAll('button.act')].find(b=>!b.disabled);
+    const key=r.dataset.stockKey, before=window.__mm6State().stockLeft[key];
+    b.click(); return {key,before};})()`);
+  await api.sleep(180);
+  const after = beforeKey ? await api.ev(`window.__mm6State().stockLeft[${JSON.stringify(beforeKey.key)}]`) : null;
+  api.check('покупка уменьшает остаток в состоянии игры',
+    !!beforeKey && after === beforeKey.before - 1,
+    JSON.stringify({ beforeKey, after }));
+
+  // Пустые вкладки не рисуются: в таверне нет оружия и брони.
+  const tavern = await api.ev(`window.__mm6Debug.forceShop('tavern')`);
+  await api.sleep(120);
+  const tavernTabs = (tavern && tavern.tabs || []).map(t => ({ id: t.id, label: t.label }));
+  api.check('пустые вкладки лавки не рисуются',
+    tavernTabs.length > 0 && tavernTabs.length < 6 &&
+      !tavernTabs.some(t => /Оружие|Броня/.test(t.label)),
+    JSON.stringify({ tabs: tavernTabs }));
+});
