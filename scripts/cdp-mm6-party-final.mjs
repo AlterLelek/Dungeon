@@ -9,7 +9,7 @@ import { runCdp } from './cdp-lib.mjs';
 const PARTS = Object.freeze({
   1: ['cdp-mm6-battle-hud-part1.mjs', 'cdp-mm6-battle-hud-v2.mjs', 'cdp-mm6-window-persistence.mjs',
     'cdp-mm6-school-effects.mjs'],
-  2: ['cdp-mm6-map-info-part2.mjs', 'cdp-mm6-map-info.mjs'],
+  2: ['cdp-mm6-map-info-part2.mjs', 'cdp-mm6-map-info.mjs', 'cdp-mm6-item-card.mjs'],
   3: ['cdp-mm6-items-icons-part3.mjs', 'cdp-mm6-items-icons.mjs'],
   4: ['cdp-mm6-signs-layout-part4.mjs', 'cdp-mm6-signs-layout.mjs', 'cdp-mm6-buildings-render.mjs',
     'cdp-mm6-shop-scenes.mjs', 'cdp-mm6-shop-inplace.mjs'],

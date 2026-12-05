@@ -360,8 +360,38 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
   background:rgba(12,18,30,.55);border:1px solid rgba(200,220,255,.25);color:#c8d2f0;font-size:30px;font-weight:800}
 .invCell .cnt{position:absolute;right:3px;bottom:0;font-size:15px;font-weight:800;color:#fff3c4;text-shadow:0 0 3px #000,0 0 3px #000}
 .invCell .spellRune{display:flex;align-items:center;justify-content:center;width:64px;height:64px;color:#e9d5ff;font-size:44px;font-weight:800}
-.invDetail{padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);font-size:10px;line-height:1.4;color:#a8afc8;min-height:46px;max-height:46px;overflow-y:auto;overflow-wrap:anywhere}
+.invDetail{padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);font-size:10px;line-height:1.4;color:#a8afc8;min-height:150px;max-height:150px;overflow-y:auto;overflow-wrap:anywhere}
 .invDetail b{color:#ffe9b0;display:block;font-size:11px;margin-bottom:1px}
+/* Карточка предмета: основные строки, школьный эффект, набор и прочность. */
+.icard{display:flex;flex-direction:column;gap:4px}
+.icardHead{display:flex;align-items:center;gap:8px}
+.icardIcon{position:relative;flex:0 0 34px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;
+  border:1px solid rgba(251,191,36,.35);border-radius:8px;background:rgba(0,0,0,.3)}
+.icardIcon .itemStack,.icardIcon img{width:30px!important;height:30px!important;max-width:30px!important;max-height:30px!important}
+.icardIcon>span{font-size:19px}
+.icardTitle{min-width:0;flex:1}
+.icardTitle b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.icardTitle small{display:block;color:#9aa4c2;font-size:9px}
+.icardStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.icardStat{padding:3px 4px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);min-width:0}
+.icardStat small{display:block;color:#8d98b8;font-size:8px;letter-spacing:.4px;text-transform:uppercase;white-space:nowrap}
+.icardStat b{display:block;color:#ffe9b0;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icardLines{display:flex;flex-direction:column;gap:2px}
+.icardLine{display:flex;gap:6px;min-width:0}
+.icardLine small{flex:0 0 62px;color:#8d98b8;font-size:9px;text-transform:uppercase;letter-spacing:.4px}
+.icardLine span{min-width:0;color:#c8d2f0;font-size:10px;overflow-wrap:anywhere}
+.icardLoad{padding:3px 5px;border-radius:6px;border:1px solid rgba(251,191,36,.22);background:rgba(251,191,36,.06);
+  color:#ffe9b0;font-size:9px;line-height:1.35}
+.icardLoad.warn{border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.08);color:#fecaca}
+.icardNote{color:#9aa4c2;font-size:9px;line-height:1.35}
+.icardActions{display:flex;flex-wrap:wrap;gap:5px;margin-top:1px}
+.icardActions button{padding:4px 8px;min-height:24px;border:1px solid rgba(251,191,36,.45);border-radius:6px;
+  background:rgba(251,191,36,.14);color:#ffe9b0;font-size:10px;font-weight:700;cursor:pointer}
+.icardActions button:hover{border-color:#fbbf24;background:rgba(251,191,36,.24)}
+.icardActions button:disabled{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:#7d869f;cursor:default}
+.icardActions button.ghost{border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:#b9bfd6}
+.shopDetail{margin-top:8px}
+.shopDetail .icardStats{grid-template-columns:repeat(4,minmax(0,1fr))}
 .invNote{padding:10px;border-radius:9px;border:1px dashed rgba(255,255,255,.12);color:#8b94b2;font-size:11px;line-height:1.45;text-align:center}
 /* Контекстное меню трав и свитков + простая таблица алхимии без прокрутки сетки. */
 .invCell .ctxBtn{position:absolute;top:1px;right:1px;width:12px;height:12px;padding:0;margin:0;border:0;border-radius:4px;
@@ -721,6 +751,7 @@ body:has(#party.in-battle) #controls .leftDock{top:auto;bottom:120px}
     </svg>
   </div>
   <div id="shopBody"><div id="shopList"></div><aside id="shopCategories" aria-label="Разбивка ассортимента"><h3>Разделы лавки</h3></aside></div>
+  <div id="shopDetail" class="invDetail shopDetail" data-card-mode="hint"><span>Наведите или нажмите на товар: карточка появится здесь. Наведение — краткая, нажатие — полная.</span></div>
 </div></div>
 
 <div id="settings" class="overlay hidden"><div class="box">
@@ -2211,10 +2242,10 @@ function loadTitle(h,it){
   const i=loadInfo(h,it);
   if(i.magicBlocked) return 'Перегруз: '+loadText(i);
   if(i.level==='encumbered') return 'Заметная нагрузка: '+loadText(i)+'.';
-  return 'Нагрузка после надевания: '+loadText(i)+'.';
+  return 'Нагрузка: '+loadText(i)+'.';
 }
 function weightForecast(h,it){
-  return ' · вес '+itemWeight(it)+' · после надевания '+loadText(loadInfo(h,it));
+  return ' · нагрузка '+loadText(loadInfo(h,it));
 }
 function heroSpeedValue(h){
   const base={mage:6,archer:9,paladin:7,angel:8,warrior:7}[h.def.set]||7;
@@ -2409,7 +2440,7 @@ function gearRecipeBlock(){ return ''; }
 /* ============================ 3. СОСТОЯНИЕ И ОТРЯД ============================ */
 let game=null, phase='start', last=performance.now();
 let selHero=[0,1,2], selDiff=settings.difficulty, heroNameText='Герой', pickHeroTab=0;
-let invTab='Общий', invSlot=null, invArmedSlot=null, invContainer=null, invContextUid=null;
+let invTab='Общий', invSlot=null, invArmedSlot=null, invContainer=null, invContextUid=null, invCardUid=null;
 
 function makeItem(o){
   const item=Object.assign({uid:uid(),count:1,cost:1,sell:1,type:'misc',name:'Предмет',icon:'•'},o);
@@ -5062,12 +5093,37 @@ function shopButton(text,fn,disabled,cls,reason){
   } else b.onclick=fn;
   return b;
 }
-function shopRow(icon,name,sub,buttons,mode){
+function shopRow(icon,name,sub,buttons,mode,card){
   const r=document.createElement('div'); r.className='rowItem';
   r.innerHTML=iconHtml(icon)+'<div class="info"><b class="ellip">'+esc(name)+'</b><small>'+sub+'</small></div>'+
     (mode?'<span class="ellip" style="font-size:8px;color:#9fb0d8;max-width:78px;text-align:right">'+mode+'</span>':'');
   buttons.forEach(b=>r.appendChild(b)); $('shopList').appendChild(r);
+  if(card){
+    const key=card.uid||card.name;
+    r.dataset.shopCard=key;
+    r.addEventListener('mouseenter',()=>{ if(!shopCardPin) showShopDetail(card,'hint'); });
+    r.addEventListener('focus',()=>{ if(!shopCardPin) showShopDetail(card,'hint'); });
+    r.addEventListener('click',e=>{
+      if(e.target.closest('button')||e.target.closest('select')) return;
+      if(shopCardPin===key){ shopCardPin=null; resetShopDetail(); return; }
+      shopCardPin=key; showShopDetail(card,'full');
+    });
+  }
   if(shopCategories.length) shopCategories[shopCategories.length-1].rows++;
+}
+function resetShopDetail(){
+  const d=$('shopDetail');
+  if(d) d.innerHTML='<span>Наведите или нажмите на товар: карточка появится здесь. Наведение — краткая, нажатие — полная.</span>';
+}
+function showShopDetail(card,mode){
+  const d=$('shopDetail'); if(!d||!card) return;
+  d.innerHTML=itemCardHtml(card,mode);
+  if(mode==='full'){
+    const hint=document.createElement('div');
+    hint.className='icardNote'; hint.dataset.cardHint='1';
+    hint.textContent='Нажмите на товар ещё раз, чтобы скрыть карточку.';
+    d.appendChild(hint);
+  }
 }
 function buy(price,add){
   const cost=Math.max(0,Math.round(price));
@@ -5117,7 +5173,7 @@ function addShopWeapon(def,w,h){
         weight:w.weight,reforges:0,enchant:null,icon:'⚔',id:w.id||null,sprite:w.sprite||null,tier:w.tier||null,
         schools:(w.schools||[]).slice(),grade:w.grade||null});
       equipOnHero(h,'weapon',it); shopNotice('Куплено и надето на '+heroName(h)+': '+displayName);
-    }),game.gold<price)],'ПОКУПКА');
+    }),game.gold<price)],'ПОКУПКА',itemCardModel(preview,h));
 }
 function addShopArmor(def,a,h){
   const price=priceMult(def,a);
@@ -5136,7 +5192,7 @@ function addShopArmor(def,a,h){
         icon:a.icon||'🛡',sprite:a.sprite||null,tier:a.tier||null,id:a.id||null,group:a.group||null,base:a.base||null,
         schools:(a.schools||[]).slice(),grade:a.grade||null});
       equipOnHero(h,slot,it); shopNotice('Надето на '+heroName(h)+': '+a.name);
-    }),game.gold<price)],'ПОКУПКА');
+    }),game.gold<price)],'ПОКУПКА',itemCardModel(preview,h));
 }
 function weaponIcon(kind){
   return kind==='axe'?'🪓':kind==='bow'?'🏹':kind==='staff'?'🪄':kind==='dagger'?'🗡':'⚔';
@@ -5394,7 +5450,7 @@ function questReport(){
     entries:(game.journal.active||[]).concat(game.journal.done||[]).map(x=>x.id)};
   return {ok:!errors.length,errors,quests,journal,hallMap:hall&&hall.index,tagged,saveIncludesJournal:!!game.journal};
 }
-let shopCategories=[], shopSaleOnly=false, shopCategory=null;
+let shopCategories=[], shopSaleOnly=false, shopCategory=null, shopCardPin=null;
 const SHOP_HEADER_TABS=[
   {id:'weapons',label:'Оружие',icon:'⚔️'},
   {id:'armor',label:'Броня',icon:'🛡️'},
@@ -5488,11 +5544,13 @@ function renderShopSale(def){
     const total=Math.max(1,Math.round(it.sell||1))*(it.count||1);
     const name=itemDisplayName(it)+(it.count>1?' ×'+it.count:'');
     shopRow(itemIconHtml(it),name,'Цена продажи: 🪙 '+total,
-      [shopButton('Продать '+total,()=>{ sellBagItem(it.uid,true); renderShop(); },false,'sell')],'ПРОДАЖА');
+      [shopButton('Продать '+total,()=>{ sellBagItem(it.uid,true); renderShop(); },false,'sell')],'ПРОДАЖА',
+      itemCardModel(it,party()[game.invHero||0]));
   });
 }
 function renderShop(){
   if(!game) return;
+  shopCardPin=null; resetShopDetail();
   const def=SHOP_TYPES.find(s=>s.id===game.shopType)||SHOP_TYPES[0];
   const stock=SHOP_STOCK[def.id]||SHOP_STOCK.market;
   const h=party()[game.invHero||0];
@@ -6360,6 +6418,150 @@ function itemStatsText(it,h){
   if(it.type==='chest') return 'Сундук с добычей. Нажмите, чтобы открыть.';
   return it.desc||it.name||'';
 }
+/* --- Карточка предмета: короткая подсказка при наведении и полная по нажатию. ---
+   Основные строки: урон/защита, вес, скорость, тир. Второстепенные: школа,
+   набор и прочность. Карточка живёт в том же окне, где открыт предмет. */
+const SET_LABELS={warrior:'Воитель',mage:'Маг',archer:'Лучник',any:'Любой'};
+function itemTierNumber(it){
+  const n=Number(it&&it.tier);
+  if(Number.isFinite(n)&&n>0) return n;
+  const q=it&&QUALITY[it.quality];
+  return q?Number(q.id)+1:0;
+}
+function itemTierText(it){
+  const t=itemTierNumber(it);
+  return t?'тир '+t:'—';
+}
+function itemSpeedModifier(it){
+  if(!it) return 0;
+  if(it.type==='weapon'){
+    const kind=it.wkind||weaponKind(it.name||'');
+    return Number.isFinite({dagger:2,bow:1,sword:0,staff:-1,axe:-1,hammer:-2,mace:-2}[kind])
+      ?{dagger:2,bow:1,sword:0,staff:-1,axe:-1,hammer:-2,mace:-2}[kind]:0;
+  }
+  if(it.type==='armor'){
+    const cat=armorCategory(it), w=itemWeight(it);
+    if(cat==='robe'||cat==='cloth') return 0;
+    return -Math.max(1,Math.round(w/4));
+  }
+  return 0;
+}
+function itemSpeedText(it){
+  const m=itemSpeedModifier(it);
+  return (m>0?'+':'')+m;
+}
+function itemKindText(it){
+  if(!it) return '';
+  if(it.type==='weapon'){
+    if(isRingItem(it)) return 'Кольцо · слот: кольцо';
+    if(isAmuletItem(it)) return 'Амулет · слот: амулет';
+    const fam=itemFamilyOf(it), kind=(it.wkind||weaponKind(it.name||''));
+    return 'Оружие'+(fam?' · '+fam.label:'')+(kind?' · '+kind:'');
+  }
+  if(it.type==='armor'){
+    const cat=armorCategory(it);
+    return 'Броня · слот: '+armorSlotName(it.slot||'body')+(cat?' · '+(ARMOR_CATEGORY_NAMES[cat]||cat):'');
+  }
+  if(it.type==='container') return 'Ёмкость · '+(containerDef(it.containerKind)||{}).name;
+  return ({herb:'Трава',potion:'Зелье',liquid:'Жидкость',scroll:'Свиток',food:'Еда',
+    grenade:'Граната',material:'Материал',crystal:'Кристалл',chest:'Сундук'})[it.type]||'Предмет';
+}
+function itemMainStats(it){
+  if(!it) return [];
+  if(it.type==='weapon'&&!isRingItem(it)&&!isAmuletItem(it)){
+    return [{label:'Урон',value:String(it.dmg||0)},{label:'Вес',value:String(itemWeight(it))},
+      {label:'Скорость',value:itemSpeedText(it)},{label:'Тир',value:String(itemTierNumber(it)||'—')}];
+  }
+  if(it.type==='armor'){
+    return [{label:'Защита',value:'+'+(it.armorDef||0)},{label:'Вес',value:String(itemWeight(it))},
+      {label:'Скорость',value:itemSpeedText(it)},{label:'Тир',value:String(itemTierNumber(it)||'—')}];
+  }
+  if(it.type==='container'){
+    return [{label:'Слотов',value:String(it.capacity||0)},{label:'Вес',value:String(itemWeight(it))},
+      {label:'Тир',value:((containerTier(it.tier||'rusty')||{}).name||'—')},{label:'Цена',value:'🪙 '+(it.sell||0)}];
+  }
+  const stats=[{label:'Цена',value:'🪙 '+(it.sell||it.cost||0)}];
+  if(itemWeight(it)>0) stats.push({label:'Вес',value:String(itemWeight(it))});
+  if(it.count>1) stats.push({label:'Количество',value:'×'+it.count});
+  return stats;
+}
+function itemSchoolEntries(it,h){
+  if(!it||!Array.isArray(it.schools)||!it.schools.length) return [];
+  const base=it.type==='weapon'?(h?heroAtk(h):Number(it.dmg)||0):undefined;
+  return it.schools.map(id=>{
+    const s=SCHOOLS.find(x=>x.id===id)||{id,name:id,color:'#ffe9b0'};
+    const power=effectPower(it,id,base);
+    const mech=(SCHOOL_MECHANICS[id]||{}).ordinary||'';
+    return {id,name:s.name,color:s.color,power,text:mech+(power?' · '+power:'')};
+  });
+}
+function itemSetProgressText(it,h){
+  if(!it) return {text:'не входит в набор',present:false};
+  if(typeof setProgress==='function'){
+    const p=setProgress(it,h);
+    if(p) return {text:(p.name||'набор')+' · '+(p.count||0)+'/'+(p.total||3)+
+      (p.bonusText?' · '+p.bonusText:''),present:true};
+  }
+  if(it.set&&it.set!=='any') return {text:(SET_LABELS[it.set]||it.set)+' · классовый набор',present:false};
+  return {text:'не входит в набор',present:false};
+}
+function itemDurabilityText(it){
+  if(typeof durabilityText==='function'){
+    const text=durabilityText(it);
+    if(text) return text;
+  }
+  if(it&&Number.isFinite(it.durability)&&Number.isFinite(it.maxDurability))
+    return it.durability+'/'+it.maxDurability;
+  return 'не изнашивается';
+}
+function itemCardModel(it,h){
+  if(!it) return null;
+  const li=h?loadInfo(h,it):null;
+  const block=h&&(it.type==='weapon'||it.type==='armor')?equipBlockReason(h,it):'';
+  const notes=[];
+  if(isTwoHanded(it)) notes.push('Двуручное: щит блокируется.');
+  if(it.enchant) notes.push('Зачарование: '+it.enchant.stat+' +'+it.enchant.value+'.');
+  if(it.type==='weapon'&&isRingItem(it)) notes.push('Кольцо не занимает руки.');
+  if(it.type==='weapon'&&isAmuletItem(it)) notes.push('Амулет не занимает руки.');
+  if(h) notes.push('Нагрузка: '+li.weight+'/'+li.capacity+' · '+li.percent+'% · скорость ×'+li.speedMult+'.');
+  if(h&&li.magicBlocked) notes.push('Перегруз: магия недоступна.');
+  else if(h&&li.failChance>0) notes.push('Провал магии в металле: '+li.failChance+'%.');
+  if(block) notes.push(block);
+  return {
+    uid:it.uid||null,name:it.name||'Предмет',kind:itemKindText(it),icon:itemIconHtml(it),
+    stats:itemMainStats(it),
+    schools:itemSchoolEntries(it,h),
+    set:itemSetProgressText(it,h),
+    durability:itemDurabilityText(it),
+    load:h?{text:'нагрузка '+li.weight+'/'+li.capacity,percent:li.percent,
+      magicBlocked:li.magicBlocked,failChance:li.failChance}:null,
+    notes:notes.filter(Boolean),block:block||'',
+    desc:itemStatsText(it,h)
+  };
+}
+function itemCardHtml(model,mode){
+  if(!model) return '';
+  const full=mode==='full';
+  const stats=model.stats.map(s=>'<span class="icardStat" data-stat="'+esc(s.label)+'">'+
+    '<small>'+esc(s.label)+'</small><b>'+esc(s.value)+'</b></span>').join('');
+  const schoolText=model.schools.length?model.schools.map(s=>
+    '<span style="color:'+s.color+'" data-school="'+esc(s.id)+'">'+esc(s.name)+' · '+esc(s.text)+'</span>').join(' / '):
+    'нет';
+  const loadClass=model.load&&(model.load.magicBlocked||model.load.percent>100)?' warn':'';
+  return '<div class="icard" data-item-card="'+mode+'" data-card-uid="'+esc(model.uid||'')+'" data-card-mode="'+mode+'">'+
+    '<div class="icardHead"><span class="icardIcon">'+model.icon+'</span><div class="icardTitle">'+
+      '<b>'+esc(model.name)+'</b><small>'+esc(model.kind)+'</small></div></div>'+
+    '<div class="icardStats" data-card-stats>'+stats+'</div>'+
+    (full?'<div class="icardLines">'+
+      '<div class="icardLine"><small>Школа</small><span data-card-school>'+schoolText+'</span></div>'+
+      '<div class="icardLine"><small>Набор</small><span data-card-set>'+esc(model.set.text)+'</span></div>'+
+      '<div class="icardLine"><small>Прочность</small><span data-card-durability>'+esc(model.durability)+'</span></div>'+
+      '</div>':'')+
+    (full&&model.load?'<div class="icardLoad'+loadClass+'" data-card-load>'+esc(model.load.text)+
+      ' · '+model.load.percent+'%'+(model.load.magicBlocked?' · магия недоступна':'')+'</div>':'')+
+    (full&&model.notes.length?'<div class="icardNote" data-card-note>'+esc(model.notes.join(' '))+'</div>':'')+
+    '</div>';
+}
 /* --- Иерархия снаряжения: оружие и броня делятся на семейства. ---
    В инвентаре и лавке предметы одной семьи идут под общим заголовком:
    МЕЧИ → ржавый меч, заточенный меч; ПАНЦИРИ → ржавый панцирь, острый панцирь. */
@@ -6561,8 +6763,9 @@ function itemCell(it,h){
   // Выбранный на манекене слот второй руки направляет туда одноручное оружие.
   const preferred=invSlot===OFFHAND_SLOT&&isSecondHandItem(it)?OFFHAND_SLOT:target;
   const block=equipBlockReason(h,it,preferred);
-  let action=null;
+  let action=null, actionLabel='';
   if(it.type==='weapon'||it.type==='armor'){
+    actionLabel=block?'Нельзя надеть':'Надеть';
     action=()=>{
       if(block){ toast(block); return; }
       if(preferred&&equipOnHero(h,preferred,it)){
@@ -6572,13 +6775,14 @@ function itemCell(it,h){
       }
     };
   }else if(it.type==='herb'||it.type==='potion'||it.type==='liquid'||it.type==='scroll'||it.type==='food'||it.type==='chest'){
+    actionLabel=it.type==='chest'?'Открыть':'Использовать';
     action=()=>{ useItem(it.uid); renderInventory(); };
   }
   return {name:it.name,uid:it.uid,desc:itemStatsText(it,h),sprite:itemSpritePath(it),spritePaths:itemSpritePaths(it),
     spriteLayers:itemLayerSpecs(it),family:itemFamilyOf(it),tier:Number(it.tier)||0,
-    count:it.count||1,action,
+    count:it.count||1,action,actionLabel,card:itemCardModel(it,h),
     context:(it.type==='herb'||it.type==='scroll')?it.uid:null,contextKind:it.type,
-    blocked:!!block&&(it.type==='weapon'||it.type==='armor'),
+    blocked:!!block&&(it.type==='weapon'||it.type==='armor'),blockReason:block,
     moveFrom:invContainer?it.uid:null,moveTo:invContainer?nextContainerFor(it,invContainer):null};
 }
 function spellCell(s,h){
@@ -6667,20 +6871,55 @@ function makeInvCell(cell){
     ctx.onclick=e=>{ e.stopPropagation(); openItemContext(cell.context,ctx); };
     b.appendChild(ctx);
   }
-  const show=()=>showInvDetail(cell);
-  b.addEventListener('mouseenter',show);
-  b.addEventListener('focus',show);
-  b.addEventListener('click',()=>{ invArmedSlot=null; show(); if(cell.action) cell.action(); });
+  const show=()=>showInvDetail(cell,'hint');
+  const pin=()=>{
+    if(!cell.uid) return;
+    if(invCardUid===cell.uid){ invCardUid=null; showInvDetail(null,'none'); return; }
+    invCardUid=cell.uid; showInvDetail(cell,'full');
+  };
+  b.addEventListener('mouseenter',()=>{ if(!invCardUid) show(); });
+  b.addEventListener('focus',()=>{ if(!invCardUid) show(); });
+  b.addEventListener('click',()=>{ invArmedSlot=null; pin(); });
   return b;
 }
-function showInvDetail(cell){
+function invDetailPlaceholder(){
+  const d=$('invDetail');
+  if(d) d.innerHTML='<span>Наведите или нажмите на предмет: описание появится здесь. Наведение — краткая карточка, нажатие — полная.</span>';
+}
+function showInvDetail(cell,mode){
   const d=$('invDetail'); if(!d) return;
-  d.innerHTML='';
-  const b=document.createElement('b');
-  b.textContent=cell.name;
-  const s=document.createElement('span');
-  s.textContent=cell.desc||'';
-  d.appendChild(b); d.appendChild(s);
+  if(!cell||mode==='none'){ d.innerHTML=''; invDetailPlaceholder(); return; }
+  const full=mode==='full';
+  if(cell.card){
+    d.innerHTML=itemCardHtml(cell.card,mode);
+  }else{
+    d.innerHTML='<div class="icard" data-item-card="'+mode+'"><div class="icardHead"><div class="icardTitle">'+
+      '<b>'+esc(cell.name)+'</b><small>'+esc(cell.desc||'')+'</small></div></div></div>';
+  }
+  if(full&&cell.action){
+    const bar=document.createElement('div');
+    bar.className='icardActions';
+    const btn=document.createElement('button');
+    btn.type='button'; btn.dataset.cardAction=cell.actionLabel||'Применить';
+    btn.textContent=cell.actionLabel||'Применить';
+    btn.disabled=!!cell.blocked;
+    btn.title=cell.blocked?(cell.blockReason||'Действие недоступно'):'';
+    if(cell.blocked&&cell.blockReason) btn.dataset.blockReason=cell.blockReason;
+    btn.onclick=e=>{
+      e.stopPropagation();
+      if(cell.blocked){ toast(cell.blockReason||'Действие недоступно'); return; }
+      invCardUid=null;
+      cell.action();
+    };
+    bar.appendChild(btn);
+    (d.querySelector('.icard')||d).appendChild(bar);
+  }
+  if(full&&cell.uid){
+    const hint=document.createElement('div');
+    hint.className='icardNote'; hint.dataset.cardHint='1';
+    hint.textContent='Нажмите на предмет ещё раз, чтобы скрыть карточку.';
+    (d.querySelector('.icard')||d).appendChild(hint);
+  }
 }
 function mannequinStage(){
   const hero=party()[game.invHero||0];
@@ -6789,6 +7028,7 @@ function renderPartySummary(){
 function renderInventory(){
   if(!game) return;
   closeItemContext();
+  invCardUid=null;
   const h=party()[game.invHero||0];
   if(!h) return;
   if(invContainer&&!containerAvailable(invContainer)) invContainer=null;
@@ -6999,7 +7239,7 @@ function renderInventory(){
   list.appendChild(grid);
   const detail=document.createElement('div');
   detail.className='invDetail'; detail.id='invDetail';
-  detail.innerHTML='<span>Наведите или нажмите на предмет: описание появится здесь.</span>';
+  detail.innerHTML='<span>Наведите или нажмите на предмет: описание появится здесь. Наведение — краткая карточка, нажатие — полная.</span>';
   list.appendChild(detail);
 }
 function renderMannequin(){
