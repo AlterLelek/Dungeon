@@ -158,11 +158,11 @@ canvas { background-color: #241f1d; border: 3px solid #4f46e5; width: 326px; hei
 </head>
 <body>
 
-<div id="splash">ПОДЗЕМЕЛЬЕ <span id="splash-ver">28</span></div>
+<div id="splash">ПОДЗЕМЕЛЬЕ <span id="splash-ver"></span></div>
 
 <div id="start-screen">
 <div id="start-inner">
-<h1>ПОДЗЕМЕЛЬЕ <span id="version-number">28</span></h1>
+<h1>ПОДЗЕМЕЛЬЕ <span id="version-number"></span></h1>
 <p class="big-instruction">Выбери героя и режим<br>игры, отважный.<br>◀ ▶ — герой, ▲ ▼ — режим, Enter — старт</p>
 
 <div class="carousel-container">
@@ -296,7 +296,6 @@ canvas { background-color: #241f1d; border: 3px solid #4f46e5; width: 326px; hei
 </div>
 
 <script>
-const VERSION = 28;
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const startScreen = document.getElementById('start-screen');
@@ -2522,7 +2521,7 @@ refreshRecordsPanel();
 window.__sfState = function () {
 var theme = heroTheme();
 return {
-version: VERSION,
+version: window.__GAME_VERSION || 0,
 mode: gameMode,
 menuActive: menuActive,
 gameActive: gameActive,
@@ -2558,12 +2557,16 @@ window.__sfLaunch = {
 };
 </script>
 <script type="module">
+import { VERSION } from '../../version.js';
 import { D28_DATA } from '../dungeon28/shared-data.js';
 import { recordDeath, unlockRecord, recordsHTML, recordsList, RECORDS } from '../shared/records.js';
 import { SHOP_TABS, SERVICES, ENCHANT_LIQUIDS, reforgeCost, reforgeGain, FORGE_RULES, QUALITY } from '../shared/shop-data.js';
 import { initUnifiedLaunch } from '../shared/launch.js';
 import { HERO_DOSSIERS, RULES } from '../shared/universe.js';
 window.D28_DATA = D28_DATA;
+window.__GAME_VERSION = VERSION;
+document.getElementById('version-number').textContent = VERSION;
+document.getElementById('splash-ver').textContent = VERSION;
 window.__SF_SHARED = { D28_DATA, recordDeath, unlockRecord, recordsHTML, RECORDS,
 SHOP_TABS, SERVICES, ENCHANT_LIQUIDS, reforgeCost, reforgeGain, FORGE_RULES, QUALITY };
 window.dispatchEvent(new CustomEvent('d28-data', { detail: D28_DATA }));
@@ -2572,7 +2575,7 @@ initUnifiedLaunch({
   game:'sf',
   title:'ПОДЗЕМЕЛЬЕ 28',
   logo:'🥊',
-  version:D28_DATA.version,
+  version:VERSION,
   heroes:HERO_DOSSIERS,
   modes:(window.__sfLaunch && window.__sfLaunch.modes) || [],
   rules:RULES.sf,

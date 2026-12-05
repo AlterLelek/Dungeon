@@ -899,7 +899,8 @@ body:has(#party.in-battle) #controls .leftDock{top:auto;bottom:120px}
 </div>
 
 <script type="module">
-import { QUALITY, EXTRA_HEROES, MONSTER_COLORS, EXTRA_MONSTERS, SPELLS, SPELL_TIERS, HERBS, FOODS, MATERIALS, RECIPES, LIQUIDS, SCROLLS, ARMORS, ARMOR_SLOTS, EQUIPMENT_GROUPS, TIERED_EQUIPMENT, LOAD_RULES, weaponWeight, capacityFor, heroStrength, ARMOR_CATEGORIES, ARMOR_CATEGORY_NAMES, FIST_ATTACK, SHOP_TYPES, SHOP_STOCK, BUILDING_TYPES, BIOMES, SEASON_WEATHER, WEATHER_CYCLE_STEPS, SEASON_KEYS, GROUND_TYPES, TERRAIN_TYPES, ROAD_KINDS, SWAMP_COST, SEASON_GROUND_COLORS, DIFFICULTY, LAYOUTS, TREASURES, BOSS_BONUSES, GAME_RECORDS, DEFAULT_SETTINGS, SETTLEMENTS, settlementOf, SETTLEMENT_TYPE_NAME, DISTANCE_BANDS, distanceBand, STOCK_RULES, INVENTORY_GRID, MAGIC_GRADES, SCHOOLS, SCHOOL_MECHANICS, elementLayerPaths, elementLayers, QUALITY_IDS, qualityLayerPath, qualityLayer,
+import { VERSION } from '../../version.js';
+import { QUALITY, EXTRA_HEROES, MONSTER_COLORS, EXTRA_MONSTERS, SPELLS, SPELL_TIERS, HERBS, FOODS, MATERIALS, RECIPES, LIQUIDS, SCROLLS, ARMORS, ARMOR_SLOTS, EQUIPMENT_GROUPS, TIERED_EQUIPMENT, LOAD_RULES, weaponWeight, capacityFor, heroStrength, ARMOR_CATEGORIES, ARMOR_CATEGORY_NAMES, FIST_ATTACK, SHOP_TYPES, SHOP_STOCK, BUILDING_TYPES, BIOMES, SEASON_WEATHER, WEATHER_CYCLE_STEPS, SEASON_KEYS, GROUND_TYPES, TERRAIN_TYPES, ROAD_KINDS, SWAMP_COST, SEASON_GROUND_COLORS, DIFFICULTY, LAYOUTS, TREASURES, BOSS_BONUSES, GAME_RECORDS, DEFAULT_SETTINGS, SETTLEMENTS, settlementOf, SETTLEMENT_TYPE_NAME, DISTANCE_BANDS, distanceBand, STOCK_RULES, INVENTORY_GRID, MAGIC_GRADES, SCHOOLS, SCHOOL_MECHANICS, effectPower, elementLayerPaths, elementLayers, QUALITY_IDS, qualityLayerPath, qualityLayer,
   itemById, ITEM_ID_SET, ITEM_DB, itemInstance, catalogItems, rollCatalogItem, itemReport, itemDisplayName, CONTAINER_CLASSES } from './data.js';
 import { SAVE_VERSION, BASE_XP, ACTIVE_ENEMY_LIMIT, SKILL_CAP_PER_LEVEL, SKILL_COOLDOWN_TURNS, SKILL_POINTS_PER_RANK, xpLevelCost, xpTotalToLevel, xpKill, threatOf, battleBudget, trainerCost, skillCost, SKILL_DEFS, GUILD_RANKS, skillDef, guildAtLeast, guildRankNumber, carryingRank, heroCarryingIds, CARRY_ORDER, GUILD_POINT_THRESHOLDS, GUILD_DISCOUNT_STEP, guildPointsNeeded, guildRankCost, SPELL_TIER_RANK, spellTierRank, CONTAINER_TIERS, CONTAINER_TIER_IDS, containerTier, SHOP_QUESTS, questDef, skillForWeapon, MONSTER_PROFILES, resolveProfile, MONSTER_VARIANTS, FIRST_CIRCLE_SPELLS, ARCHER_VARIANT, ARCHER_MISS_RANGE, MOUSE_VARIANT_IDS, LOOT_TABLES, lootTableFor, rollLoot, GRENADES, GRENADE_FF_RATIO, churchCost, LAIR_TEMPLATES, ASSET_STRUCTURE_PROPOSAL, migrateSave, defaultHeroProgression, defaultLootCounters, defaultQuestState, defaultJournal, RULES_SUMMARY } from './rules.js';
 import { createWeather } from './weather.js';
@@ -4207,6 +4208,18 @@ function nextTurn(){
       m.poison=Math.max(0,m.poison-1);
       if(m.hp<=0){ onEnemyKilled(b,m); if(checkBattleEnd()) return; }
     }
+    // Поджог школы Огня: тикает в ход врага и гаснет сам.
+    if(m.burn>0&&m.alive){
+      const bd=Math.min(m.burn,Math.max(0,m.hp));
+      if(bd>0){
+        m.hp=Math.max(0,m.hp-bd);
+        addBattleFloater(battleEnemyPoint(b,u.idx),'-'+bd,schoolColor('flame'));
+        pushLog('Пламя снимает '+bd+' HP с '+m.name+'.',schoolColor('flame'),'hero');
+      }
+      m.burnTurns=Math.max(0,(m.burnTurns||0)-1);
+      if(!m.burnTurns) m.burn=0;
+      if(m.hp<=0){ onEnemyKilled(b,m); if(checkBattleEnd()) return; }
+    }
     if(m.stun>0){ m.stun--; pushLog(m.name+' пропускает ход.',C_NEUTRAL,'neutral'); continue; }
     b.turn='enemy'; b.busy=true; updateParty(); updateControls();
     setTimeout(()=>enemyAct(b,u.idx),520); return;
@@ -4282,6 +4295,62 @@ function fleeBlockReason(){
   if(b.busy||b.turn!=='hero') return 'Дождитесь своего хода — бегство недоступно.';
   return '';
 }
+const UNDEAD_NAME_RE=/скелет|призрак|зомби|мумия|лич|некромант|вампир/i;
+function schoolName(id){ const s=SCHOOLS.find(x=>x.id===id); return s?s.name:String(id||''); }
+function schoolColor(id){ const s=SCHOOLS.find(x=>x.id===id); return s?s.color:'#ffe9b0'; }
+/* Школьный эффект оружия добавляется поверх замороженной формулы
+   max(0, attack − defense). Грейд задаёт силу через effectPower:
+   ученик 10–20%, мастер 25–35%, эксперт 40–60% и слабый второй эффект. */
+function applyWeaponSchools(h,target,w,attack){
+  const out={bonus:0,drain:0,burn:0,burnTurns:0,slow:0,stun:0,crit:false,
+    schools:[],effects:[]};
+  if(!w||!target||!Array.isArray(w.schools)||!w.schools.length) return out;
+  w.schools.forEach((sid,index)=>{
+    const power=effectPower(w,sid,attack);
+    if(!power) return;
+    out.schools.push(sid);
+    if(sid==='flame'){
+      out.bonus+=power;
+      out.burn=Math.max(out.burn,Math.max(1,Math.round(power/2)));
+      out.burnTurns=Math.max(out.burnTurns,index===0?2:1);
+      out.effects.push('поджог '+out.burn+'×'+out.burnTurns);
+    }else if(sid==='dark'){
+      out.bonus+=power; out.drain+=power;
+      out.effects.push('вытянул '+power+' HP');
+    }else if(sid==='light'){
+      if(UNDEAD_NAME_RE.test(String(target.name||''))){
+        out.bonus+=power; out.effects.push('свет +'+power+' по нежити');
+      }else out.effects.push('свет жжёт только нежить');
+    }else if(sid==='water'){
+      out.slow=Math.max(out.slow,1);
+      out.effects.push('цель замедлена');
+    }else if(sid==='earth'){
+      out.stun=Math.max(out.stun,power>=15?2:1);
+      out.effects.push('цель отброшена и оглушена');
+    }else if(sid==='wind'){
+      out.bonus+=power; out.crit=true;
+      out.effects.push('крит +'+power);
+    }
+  });
+  return out;
+}
+function schoolCombatReport(){
+  const b=game&&game.battle, h=party()[b?b.heroIdx:0];
+  const w=h?equippedWeapon(h):null;
+  const attack=h?heroAtk(h):0;
+  const schools=w&&Array.isArray(w.schools)?w.schools.map(id=>({
+    id,name:schoolName(id),color:schoolColor(id),power:effectPower(w,id,attack)
+  })):[];
+  return {
+    ok:schools.length>0,hero:h?h.def.name:null,weapon:w?w.name:null,
+    tier:w?w.tier:null,grade:w?w.grade:null,attack,schools,
+    lastHit:b&&b.lastHit?{...b.lastHit}:null,
+    enemies:b?b.enemies.map(e=>({name:e.name,hp:Math.round(e.hp),burn:e.burn||0,
+      burnTurns:e.burnTurns||0,slow:e.slow||0,stun:e.stun||0,
+      undead:UNDEAD_NAME_RE.test(String(e.name||''))})):[],
+    mechanics:SCHOOL_MECHANICS
+  };
+}
 function heroAttack(){
   clearArmedAction();
   const reason=attackBlockReason(); if(reason){ toast(reason); return false; }
@@ -4290,17 +4359,31 @@ function heroAttack(){
   const w=equippedWeapon(h);
   let attack=heroAtk(h);
   if(w&&w.enchant){
-    if(w.enchant.stat==='light'&&/скелет|призрак|зомби|мумия|лич|некромант|вампир/i.test(target.name)) attack+=w.enchant.value;
+    if(w.enchant.stat==='light'&&UNDEAD_NAME_RE.test(target.name)) attack+=w.enchant.value;
   }
-  // Замороженное правило: урон = max(0, атака - защита). Критов и случайных надбавок нет.
+  // Замороженное правило: урон = max(0, атака - защита). Школьный эффект идёт поверх.
   const defense=Math.max(0,target.defVal);
-  const dmg=Math.max(0,attack-defense);
+  const baseDmg=Math.max(0,attack-defense);
+  const school=applyWeaponSchools(h,target,w,attack);
+  const dmg=baseDmg+school.bonus;
   target.hp=Math.max(0,target.hp-dmg);
+  if(school.slow) target.slow=(target.slow||0)+school.slow;
+  if(school.stun) target.stun=Math.max(target.stun||0,school.stun);
+  if(school.burn>0){
+    target.burn=Math.max(target.burn||0,school.burn);
+    target.burnTurns=Math.max(target.burnTurns||0,school.burnTurns||2);
+  }
+  if(school.drain>0&&dmg>0) h.hp=Math.min(h.maxHp,h.hp+school.drain);
   const weaponText=instrumental(w?w.name:FISTS);
-  b.lastHit={attacker:heroName(h),weapon:w?w.name:FISTS,raw:attack,defense,final:dmg,crit:false};
+  b.lastHit={attacker:heroName(h),weapon:w?w.name:FISTS,raw:attack,defense,final:dmg,crit:school.crit,
+    base:baseDmg,schoolBonus:school.bonus,schools:school.schools.slice(),effects:school.effects.slice()};
   // Выпад делает только бьющий герой: выдвигается вверх-влево, к вражескому строю.
   b.anim={who:'hero',idx:b.heroIdx,t:1,lunge:18,dx:-10};
   pushLog(combatLog(h.def.name,genderVerb(h.def.name,'ударил','ударила'),weaponText,attack,defense,dmg,target.name),C_HERO,'hero');
+  if(school.schools.length){
+    pushLog('Школа '+school.schools.map(schoolName).join(' + ')+': '+school.effects.join(', ')+
+      (school.bonus?' · +'+school.bonus+' урона':''),schoolColor(school.schools[0]),'hero');
+  }
   if(w&&w.enchant){
     const en=w.enchant;
     if(en.stat==='hp') h.hp=Math.min(h.maxHp,h.hp+en.value);
@@ -4311,7 +4394,7 @@ function heroAttack(){
   /* Навык качает только реальный эффект: пустая атака (нет цели/нулевой урон) — ничего. */
   if(dmg>0){ awardSkill(h,skillForWeapon(w)); awardSkill(h,'accuracy'); }
   if(target.hp<=0) onEnemyKilled(b,target);
-  sfx(dmg>0?'hit':'miss'); updateParty();
+  sfx(dmg>0?'hit':'miss',school.schools[0]); updateParty();
   if(checkBattleEnd()) return true;
   setTimeout(()=>{ if(game&&game.battle===b&&!b.end) nextTurn(); },420);
   return true;
@@ -7265,14 +7348,19 @@ function drawGround(biome,map,season){
     if(groundFieldCache.size>6) groundFieldCache.delete(groundFieldCache.keys().next().value);
   }
   ctx.drawImage(field,0,0);
-  terrainRenderStats.field=Object.assign({cached,key},field.stats||{});
+  terrainRenderStats.field=Object.assign({cached,key,mosaic:true,horizontalBands:false},field.stats||{});
   noteTerrainTime('field',performance.now()-t0);
 }
 function drawGroundDecor(sx,sy,sc,cell,mapX,mapY,seed,season,alpha){
-  if(!GROUND_IDS.includes(cell.ground)||['road','bridge','gate','boss','chest','treasure','shop','house','tree','mountain','rock'].includes(cell.t)||cell.water) return;
+  if(cell.water) return;
   const stats=terrainRenderStats.frame||(terrainRenderStats.frame={});
+  // Мягкие пятна травы рисуются и на дорогах/постройках: у них та же земля,
+  // поэтому стартовый кадр тоже получает органический рельеф. Камни, кусты
+  // и тропы остаются только у естественных типов клеток.
+  const natural=!['road','bridge','gate','boss','chest','treasure','shop','house','tree','mountain','rock'].includes(cell.t);
+  const ground=GROUND_IDS.includes(cell.ground)?cell.ground:'grass';
   const h=cellHash(mapX,mapY,seed||0), h2=cellHash(mapY,mapX,(seed||0)+29);
-  const pal=terrainPalette(season), base=pal[cell.ground]||pal.grass;
+  const pal=terrainPalette(season), base=pal[ground]||pal.grass;
   const unit=sc*(clamp(Number(settings.cellSize)||16,8,28)/16);
   stats.cells=(stats.cells||0)+1;
   for(let i=0;i<3;i++){
@@ -7280,15 +7368,15 @@ function drawGroundDecor(sx,sy,sc,cell,mapX,mapY,seed,season,alpha){
     softTerrainBlob(ctx,px,py,(8+(h>>i)%11)*unit,i%2?base:shade(base,i%3?12:-16),alpha*.42);
     stats.patches=(stats.patches||0)+1; stats.soft=(stats.soft||0)+1;
   }
-  if(cell.ground==='dirt'&&cell.t!=='swamp'){
+  if(natural&&ground==='dirt'&&cell.t!=='swamp'){
     ctx.save(); ctx.globalAlpha=alpha*.38; ctx.strokeStyle=shade(base,-32);
     ctx.lineWidth=Math.max(.7,1.2*sc); ctx.setLineDash([5*sc,4*sc]);
     ctx.beginPath(); ctx.moveTo(sx-38*unit,sy+25*sc);
     ctx.bezierCurveTo(sx-14*unit,sy+(14+(h%5))*sc,sx+12*unit,sy+(30-(h2%6))*sc,sx+38*unit,sy+24*sc);
     ctx.stroke(); ctx.restore(); stats.trails=(stats.trails||0)+1;
   }
-  if(h%3===0||cell.ground==='stone'){
-    const n=cell.ground==='stone'?3:2;
+  if(natural&&(h%3===0||ground==='stone')){
+    const n=ground==='stone'?3:2;
     for(let i=0;i<n;i++){
       const px=sx+(((h2>>(i*5))%78)-39)*unit, py=sy+(16+((h>>(i*3))%11))*sc;
       ctx.save(); ctx.globalAlpha=alpha*.66; ctx.fillStyle=shade(pal.stone,-12);
@@ -7297,7 +7385,7 @@ function drawGroundDecor(sx,sy,sc,cell,mapX,mapY,seed,season,alpha){
       ctx.restore(); stats.stones=(stats.stones||0)+1;
     }
   }
-  if(!cell.flora&&season!=='winter'&&(h2%5===0||cell.t==='flowers')){
+  if(natural&&!cell.flora&&season!=='winter'&&(h2%5===0||cell.t==='flowers')){
     for(let i=0;i<2;i++){
       const px=sx+(((h>>(i*6))%70)-35)*unit, py=sy+(18+((h2>>(i*4))%9))*sc;
       ctx.save(); ctx.globalAlpha=alpha*.58; ctx.fillStyle=shade(pal.grass,-30);
@@ -9084,8 +9172,9 @@ function terrainTiming(key){
   return {last:row.last||0,avg:+avg.toFixed(2),max:list.length?Math.max(...list):0,frames:list.length};
 }
 function terrainRenderReport(){
+  const field=terrainRenderStats.field||{};
   return {
-    field:Object.assign({},terrainRenderStats.field||{}),
+    field:Object.assign({},field),
     frame:Object.assign({},terrainRenderStats.frame||{}),
     bigMap:Object.assign({},terrainRenderStats.bigMap||{}),
     battle:Object.assign({},terrainRenderStats.battle||{}),
@@ -9093,8 +9182,8 @@ function terrainRenderReport(){
       bigMap:terrainTiming('bigMap'),battle:terrainTiming('battle')},
     cache:{ground:groundFieldCache.size,mosaic:bigMapMosaicCache.size,battle:battleFieldCache.size},
     world:game&&game.world?game.world.maps.map(m=>({index:m.index,size:m.size,seed:m.seed,biome:m.biome})):[],
-    horizontalBands:false,
-    mosaic:true,
+    horizontalBands:field.horizontalBands===true,
+    mosaic:field.mosaic===true,
     passabilitySignature:game&&game.world?terrainSignature(game.world):null
   };
 }
@@ -9371,6 +9460,8 @@ window.__mm6Debug={
   terrainRenderReport:()=>terrainRenderReport(),
   advanceTime:(minutes)=>({period:advanceGameTime(minutes),stock:stockReport()}),
   combatReport:()=>combatReport(),
+  schoolCombatReport:()=>schoolCombatReport(),
+  schoolPower:(item,school,base)=>effectPower(item,school,base),
   battleInputReport:()=>({armed:armedAction?Object.assign({},armedAction):null,chips:[]}),
   mapStateWindowReport:()=>mapStateWindow,
   minimapCaptionReport:()=>minimapCaption,
@@ -9791,7 +9882,7 @@ initUnifiedLaunch({
   game:'mm6',
   title:'АВАНТЮРИСТ',
   logo:'🛡️',
-  version:D28_DATA.version,
+  version:VERSION,
   heroes:HERO_DOSSIERS,
   heroCount:clamp(Number(settings.partySize)||3,1,3),
   modes:DIFFICULTY.map((d,i)=>({

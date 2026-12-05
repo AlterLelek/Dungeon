@@ -295,7 +295,6 @@ th{color:var(--gold)}
 </div></div>
 <script>
 'use strict';
-const VERSION='8.32';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rand=(a,b)=>a+Math.random()*(b-a);
@@ -1772,6 +1771,7 @@ window.__labLaunch = {
 };
 </script>
 <script type="module">
+import { VERSION } from '../../version.js';
 import { D28_DATA } from '../dungeon28/shared-data.js';
 import { RECORDS, recordDeath, unlockRecord, recordsHTML, recordsList } from '../shared/records.js';
 import { SHOP_TABS, QUALITY, SERVICES, ENCHANT_LIQUIDS, FORGE_RULES, reforgeCost, reforgeGain } from '../shared/shop-data.js';
@@ -1784,7 +1784,7 @@ initUnifiedLaunch({
   game:'lab',
   title:'ЛАБИРИНТ СУДЬБЫ',
   logo:'🌀',
-  version:D28_DATA.version,
+  version:VERSION,
   heroes:HERO_DOSSIERS,
   modes:(window.__labLaunch && window.__labLaunch.modes) || [],
   rules:RULES.lab,

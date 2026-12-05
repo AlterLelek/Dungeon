@@ -29,6 +29,24 @@ runCdp('TERRAIN RENDER PART 6', async api => {
     first.frame.cells >= 2 && first.frame.patches >= 4 && first.frame.soft >= 4 &&
     first.horizontalBands === false && first.mosaic === true,
     JSON.stringify({frame:first.frame,bands:first.horizontalBands,mosaic:first.mosaic}));
+  // Проверяем сам кадр, а не только счётчики: у земли должны быть разные цвета
+  // по горизонтали и вертикали, одна заливка или полосы дадут мало оттенков.
+  const nearPixels = await api.ev(`(()=>{
+    const c=document.getElementById('cv'), g=c.getContext('2d');
+    const w=140,h=44,x=Math.round(c.width/2-w/2),y=252;
+    const d=g.getImageData(x,y,w,h).data, rows=[],cols=[];
+    const at=(xx,yy)=>{const i=(yy*w+xx)*4;return d[i]+','+d[i+1]+','+d[i+2];};
+    for(let yy=4;yy<h-4;yy+=4){const s=new Set();for(let xx=4;xx<w-4;xx+=4)s.add(at(xx,yy));rows.push(s.size);}
+    for(let xx=4;xx<w-4;xx+=4){const s=new Set();for(let yy=4;yy<h-4;yy+=4)s.add(at(xx,yy));cols.push(s.size);}
+    return {rows:rows.length,cols:cols.length,
+      variedRows:rows.filter(n=>n>2).length,variedCols:cols.filter(n=>n>2).length,
+      colors:new Set(Array.from(d).filter((_,i)=>i%4===0)).size};
+  })()`);
+  api.check('ближний кадр состоит из пикселей рельефа, а не из полос',
+    nearPixels.rows >= 6 && nearPixels.cols >= 9 &&
+    nearPixels.variedRows >= Math.floor(nearPixels.rows/2) &&
+    nearPixels.variedCols >= Math.floor(nearPixels.cols/2) && nearPixels.colors >= 24,
+    JSON.stringify(nearPixels));
   const src = await api.ev(`fetch('index.html').then(r=>r.text())`);
   api.check('горизонтальные ленты удалены из отрисовки карты мира',
     /function buildBigMapMosaic/.test(src) && !/let used=0/.test(src) &&

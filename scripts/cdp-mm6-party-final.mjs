@@ -7,16 +7,18 @@ import { runCdp } from './cdp-lib.mjs';
 
 // Все сквозные харнесы ПАРТИИ: новые проверки [ГОБОРЕНО] и их прежние аналоги.
 const PARTS = Object.freeze({
-  1: ['cdp-mm6-battle-hud-part1.mjs', 'cdp-mm6-battle-hud-v2.mjs', 'cdp-mm6-window-persistence.mjs'],
+  1: ['cdp-mm6-battle-hud-part1.mjs', 'cdp-mm6-battle-hud-v2.mjs', 'cdp-mm6-window-persistence.mjs',
+    'cdp-mm6-school-effects.mjs'],
   2: ['cdp-mm6-map-info-part2.mjs', 'cdp-mm6-map-info.mjs'],
   3: ['cdp-mm6-items-icons-part3.mjs', 'cdp-mm6-items-icons.mjs'],
   4: ['cdp-mm6-signs-layout-part4.mjs', 'cdp-mm6-signs-layout.mjs', 'cdp-mm6-buildings-render.mjs',
     'cdp-mm6-shop-scenes.mjs', 'cdp-mm6-shop-inplace.mjs'],
   5: ['cdp-mm6-npc-dialogue-part5.mjs', 'cdp-mm6-npc-dialogue.mjs',
-    'cdp-mm6-npc-frames-part6.mjs'],
+    'cdp-mm6-npc-frames-part6.mjs', 'cdp-mm6-portraits-p3.mjs'],
   6: ['cdp-mm6-terrain-render-part6.mjs', 'cdp-mm6-terrain-render.mjs'],
   7: ['cdp-mm6-touch-controls-part7.mjs', 'cdp-mm6-touch-controls.mjs'],
-  8: ['cdp-mm6-party-final.mjs']
+  8: ['cdp-mm6-party-final.mjs', 'cdp-mm6-inventory-grid5.mjs', 'cdp-mm6-containers-p2.mjs',
+    'cdp-mm6-audio-p8.mjs', 'cdp-mm6-death-p9.mjs']
 });
 const GLOBAL = Object.freeze(['cdp-mm6-no-overlap.mjs']);
 
@@ -180,12 +182,13 @@ runCdp('PARTY FINAL PART 8', async api => {
   const cells = terrainOpen.world.reduce((n, m) => n + m.size * m.size, 0);
   api.check('Часть 6 — мозаика по всем клеткам, пятна, тропы и неизменная проходимость',
     terrainBefore.field.cached === true && terrainBefore.horizontalBands === false &&
-    terrainBefore.performance.mapFrame.avg < 16 &&
+    terrainBefore.frame.cells >= 2 && terrainBefore.frame.patches >= 4 &&
+    terrainBefore.frame.soft >= 4 && terrainBefore.performance.mapFrame.avg < 16 &&
     terrainOpen.bigMap.maps === world.count && terrainOpen.bigMap.cells === cells &&
     terrainOpen.bigMap.patches > 0 && terrainOpen.bigMap.trails > 0 &&
     terrainOpen.bigMap.winding > 0 && terrainOpen.bigMap.soft > 0 &&
     terrainOpen.passabilitySignature === terrainBefore.passabilitySignature,
-    JSON.stringify({ cached: terrainBefore.field.cached,
+    JSON.stringify({ cached: terrainBefore.field.cached, frame: terrainBefore.frame,
       frameAvg: terrainBefore.performance.mapFrame.avg, maps: terrainOpen.bigMap.maps,
       cells: terrainOpen.bigMap.cells, expected: cells }));
   await api.ev('window.__mm6Debug.toggleBigMap(false)');

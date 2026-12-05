@@ -11,10 +11,25 @@ const versionModule = readFileSync('version.js', 'utf8');
 const moduleMatch = versionModule.match(/export\s+const\s+VERSION\s*=\s*['"]([^'"]+)['"]/);
 const gameConfig = readFileSync('games/dungeon28/config.js', 'utf8');
 const hubPage = readFileSync('index.html', 'utf8');
-const linkedFromGame = /import\s*\{\s*VERSION\s*\}\s*from\s*['"]\.\.\/\.\.\/version\.js['"]/.test(gameConfig);
+const gamePages = {
+  labyrinth: readFileSync('games/labyrinth/index.html', 'utf8'),
+  sf2_battles: readFileSync('games/sf2_battles/index.html', 'utf8'),
+  mm6: readFileSync('games/mm6/index.html', 'utf8')
+};
+const gameVersionImport = /import\s*\{\s*VERSION\s*\}\s*from\s*['"]\.\.\/\.\.\/version\.js['"]/;
+const linkedFromGame = gameVersionImport.test(gameConfig);
 const linkedFromHub = /import\s*\{\s*VERSION\s*\}\s*from\s*['"]\.\/version\.js['"]/.test(hubPage);
-if (!moduleMatch || moduleMatch[1] !== pkg.version || !linkedFromGame || !linkedFromHub) {
-  console.error('VERSION OUT OF SYNC');
+const linkedFromPages = Object.entries(gamePages)
+  .filter(([, src]) => !gameVersionImport.test(src) || !/version\s*:\s*VERSION/.test(src))
+  .map(([name]) => name);
+const hardcodedVersion = Object.entries(gamePages)
+  .filter(([, src]) => /const\s+VERSION\s*=\s*['"]?(?:8\.32|28)\b/.test(src))
+  .map(([name]) => name);
+if (!moduleMatch || moduleMatch[1] !== pkg.version || !linkedFromGame || !linkedFromHub ||
+    linkedFromPages.length || hardcodedVersion.length) {
+  console.error('VERSION OUT OF SYNC' +
+    (linkedFromPages.length ? ' (импорт: ' + linkedFromPages.join(', ') + ')' : '') +
+    (hardcodedVersion.length ? ' (жёсткая версия: ' + hardcodedVersion.join(', ') + ')' : ''));
   process.exit(1);
 }
 const versionMinor = Number(String(pkg.version).split('.')[1]);

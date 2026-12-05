@@ -1,0 +1,4 @@
+# Скриншоты проверок и ревью — только во временной папке, не в репозитории.
+docs/reviews/*.png
+docs/reviews/*.jpg
+docs/reviews/*.jpeg
