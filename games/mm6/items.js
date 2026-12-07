@@ -409,6 +409,65 @@ export const SCHOOL_MECHANICS = {
   light: { ordinary: 'лечение носителя при ударе, доп. урон нежити', expert: 'Луч света' }
 };
 
+/* ── Наборы ────────────────────────────────────────────────────────────
+   Классовый набор собирается из надетых вещей одного «set». Три ступени
+   дают малый, средний и полный бонус к атаке и защите героя. */
+export const SET_TOTAL = 3;
+export const SET_NAMES = { warrior: 'Воитель', mage: 'Маг', archer: 'Лучник', any: 'Любой' };
+export const SET_BONUS_STEPS = [
+  { count: 1, level: 'малый', atk: 1, def: 1 },
+  { count: 2, level: 'средний', atk: 2, def: 2 },
+  { count: 3, level: 'полный', atk: 3, def: 3 }
+];
+export function itemSetKey(item){
+  if (!item) return null;
+  const own = item.set && SET_NAMES[item.set] && item.set !== 'any' ? item.set : null;
+  if (own) return own;
+  const list = Array.isArray(item.sets) ? item.sets : [];
+  return list.find(key => SET_NAMES[key] && key !== 'any') || null;
+}
+export function itemInSet(item, setKey){
+  if (!setKey || !SET_NAMES[setKey] || setKey === 'any') return false;
+  if (item && item.set === setKey) return true;
+  return !!(item && Array.isArray(item.sets) && item.sets.includes(setKey));
+}
+function setStepFor(count){
+  const capped = Math.max(0, Math.min(SET_TOTAL, Math.trunc(Number(count) || 0)));
+  return SET_BONUS_STEPS.find(s => s.count === capped) || null;
+}
+export function setBonusText(step){
+  if (!step) return 'бонус ещё не активен';
+  return '+' + step.atk + ' к атаке, +' + step.def + ' к защите';
+}
+/* Надетые вещи одного набора → бонус. Принимает массив надетых предметов. */
+export function setBonus(equipped, setKey){
+  const key = SET_NAMES[setKey] && setKey !== 'any' ? setKey : null;
+  const worn = (Array.isArray(equipped) ? equipped : []).filter(it => itemInSet(it, key));
+  const count = Math.min(SET_TOTAL, worn.length);
+  const step = setStepFor(count);
+  const bonusText = step ? setBonusText(step) : 'бонус ещё не активен';
+  return {
+    set: key, name: key ? SET_NAMES[key] : 'без набора',
+    count, total: SET_TOTAL, level: step ? step.level : 'нет',
+    atk: step ? step.atk : 0, def: step ? step.def : 0,
+    bonusText,
+    text: (key ? SET_NAMES[key] : 'набор') + ' · ' + count + '/' + SET_TOTAL + ' · ' + bonusText,
+    next: count < SET_TOTAL ? SET_TOTAL - count : 0,
+    items: worn.map(it => it.name || it.id)
+  };
+}
+/* Прогресс конкретной вещи в наборе: сколько всего надето и какой бонус. */
+export function setProgress(item, equipped, setKey){
+  const key = itemSetKey(item) || (SET_NAMES[setKey] && setKey !== 'any' ? setKey : null);
+  if (!key) return null;
+  const info = setBonus(equipped, key);
+  return Object.assign({}, info, {
+    name: SET_NAMES[key],
+    text: SET_NAMES[key] + ' · ' + info.count + '/' + SET_TOTAL + ' · ' + info.bonusText +
+      (info.next ? ' · ещё ' + info.next + ' до полного' : ' · полный бонус')
+  });
+}
+
 /* Готовый предмет для инвентаря: поля приведены к формату Games/mm6 index.html. */
 export function itemInstance(id, extra){
   const def = itemById(id);
@@ -492,6 +551,13 @@ export function itemReport(){
   if (!secondSchoolTiers.length || secondSchoolTiers.some(t => t < 8))
     errors.push('Вторая школа возможна только на тирах 8–10');
   if (magicTiers1_2.length) errors.push('На тирах 1–2 нет магии: ' + magicTiers1_2.join(', '));
+  const setSample = setBonus([
+    { name: 'a', set: 'warrior' }, { name: 'b', set: 'warrior' }, { name: 'c', set: 'warrior' }
+  ], 'warrior');
+  if (setSample.count !== 3 || setSample.atk !== 3 || setSample.def !== 3)
+    errors.push('Полный набор из трёх вещей должен давать +3/+3');
+  if (SET_BONUS_STEPS.map(s => s.count).join(',') !== '1,2,3')
+    errors.push('Ступени набора должны быть 1/3, 2/3, 3/3');
   return {
     ok: !errors.length, errors, count: ITEM_DB.length, examples,
     secondSchoolTiers, magicTiers1_2,
@@ -502,6 +568,7 @@ export function itemReport(){
     mechanics: SCHOOL_MECHANICS, grid: INVENTORY_GRID,
     quality: QUALITY_BY_TIER, containers: CONTAINER_PURPOSES,
     containerClasses: CONTAINER_CLASSES,
+    sets: SET_BONUS_STEPS, setSample,
     powers: { novice, master, expert, second, armor }
   };
 }

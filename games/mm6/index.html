@@ -932,7 +932,8 @@ body:has(#party.in-battle) #controls .leftDock{top:auto;bottom:120px}
 <script type="module">
 import { VERSION } from '../../version.js';
 import { QUALITY, EXTRA_HEROES, MONSTER_COLORS, EXTRA_MONSTERS, SPELLS, SPELL_TIERS, HERBS, FOODS, MATERIALS, RECIPES, LIQUIDS, SCROLLS, ARMORS, ARMOR_SLOTS, EQUIPMENT_GROUPS, TIERED_EQUIPMENT, LOAD_RULES, weaponWeight, capacityFor, heroStrength, ARMOR_CATEGORIES, ARMOR_CATEGORY_NAMES, FIST_ATTACK, SHOP_TYPES, SHOP_STOCK, BUILDING_TYPES, BIOMES, SEASON_WEATHER, WEATHER_CYCLE_STEPS, SEASON_KEYS, GROUND_TYPES, TERRAIN_TYPES, ROAD_KINDS, SWAMP_COST, SEASON_GROUND_COLORS, DIFFICULTY, LAYOUTS, TREASURES, BOSS_BONUSES, GAME_RECORDS, DEFAULT_SETTINGS, SETTLEMENTS, settlementOf, SETTLEMENT_TYPE_NAME, DISTANCE_BANDS, distanceBand, STOCK_RULES, INVENTORY_GRID, MAGIC_GRADES, SCHOOLS, SCHOOL_MECHANICS, effectPower, elementLayerPaths, elementLayers, QUALITY_IDS, qualityLayerPath, qualityLayer,
-  itemById, ITEM_ID_SET, ITEM_DB, itemInstance, catalogItems, rollCatalogItem, itemReport, itemDisplayName, CONTAINER_CLASSES } from './data.js';
+  itemById, ITEM_ID_SET, ITEM_DB, itemInstance, catalogItems, rollCatalogItem, itemReport, itemDisplayName, CONTAINER_CLASSES,
+  SET_TOTAL, SET_BONUS_STEPS, itemSetKey, setBonus as setBonusRule, setProgress as setProgressRule } from './data.js';
 import { SAVE_VERSION, BASE_XP, ACTIVE_ENEMY_LIMIT, SKILL_CAP_PER_LEVEL, SKILL_COOLDOWN_TURNS, SKILL_POINTS_PER_RANK, xpLevelCost, xpTotalToLevel, xpKill, threatOf, battleBudget, trainerCost, skillCost, SKILL_DEFS, GUILD_RANKS, skillDef, guildAtLeast, guildRankNumber, carryingRank, heroCarryingIds, CARRY_ORDER, GUILD_POINT_THRESHOLDS, GUILD_DISCOUNT_STEP, guildPointsNeeded, guildRankCost, SPELL_TIER_RANK, spellTierRank, CONTAINER_TIERS, CONTAINER_TIER_IDS, containerTier, SHOP_QUESTS, questDef, skillForWeapon, MONSTER_PROFILES, resolveProfile, MONSTER_VARIANTS, FIRST_CIRCLE_SPELLS, ARCHER_VARIANT, ARCHER_MISS_RANGE, MOUSE_VARIANT_IDS, LOOT_TABLES, lootTableFor, rollLoot, GRENADES, GRENADE_FF_RATIO, churchCost, LAIR_TEMPLATES, ASSET_STRUCTURE_PROPOSAL, migrateSave, defaultHeroProgression, defaultLootCounters, defaultQuestState, defaultJournal, RULES_SUMMARY } from './rules.js';
 import { createWeather } from './weather.js';
 import { TREES_SPECIES, TREES_STATE, TREE_SEASONS, loadTreeRegistry, treeFileFor, preloadTreeSprites, treeRegistryReport } from './trees.js';
@@ -2536,6 +2537,13 @@ function equippedArmors(h){
   return game.bag.filter(i=>uids.includes(i.uid));
 }
 function armorTotal(h){ return equippedArmors(h).reduce((s,a)=>s+(a.armorDef||0),0); }
+/* Набор героя — его класс; бонус считается по надетым вещам того же набора. */
+function heroSetKey(h){ return (h&&((h.def&&h.def.set)||h.set))||'any'; }
+function equippedGear(h){
+  const w=equippedWeapon(h);
+  return [w,...equippedArmors(h)].filter(Boolean);
+}
+function heroSetBonus(h){ return setBonusRule(equippedGear(h),heroSetKey(h)); }
 // Кулаки не предмет: их атака зависит от класса и никогда не равна единице.
 function fistAttackValue(h){
   const key=h&&h.def?h.def.name:'';
@@ -2544,12 +2552,12 @@ function fistAttackValue(h){
 }
 function heroAtk(h){
   const w=equippedWeapon(h), base=w?w.dmg:fistAttackValue(h);
-  let a=base+h.bonus.atk+statusSum(h,'atk');
+  let a=base+h.bonus.atk+statusSum(h,'atk')+heroSetBonus(h).atk;
   if(w&&w.enchant&&w.enchant.stat==='atk') a+=w.enchant.value;
   return Math.max(2,a);
 }
 function heroDef(h){
-  let d=armorTotal(h)+h.bonus.def+statusSum(h,'def');
+  let d=armorTotal(h)+h.bonus.def+statusSum(h,'def')+heroSetBonus(h).def;
   const w=equippedWeapon(h);
   if(w&&w.enchant&&w.enchant.stat==='def') d+=w.enchant.value;
   return Math.max(0,d);
@@ -6556,12 +6564,14 @@ function itemSchoolEntries(it,h){
 }
 function itemSetProgressText(it,h){
   if(!it) return {text:'не входит в набор',present:false};
-  if(typeof setProgress==='function'){
-    const p=setProgress(it,h);
-    if(p) return {text:(p.name||'набор')+' · '+(p.count||0)+'/'+(p.total||3)+
-      (p.bonusText?' · '+p.bonusText:''),present:true};
+  const key=itemSetKey(it);
+  if(key){
+    const p=setProgressRule(it,h?equippedGear(h):[],key);
+    if(p) return {text:p.text,present:p.count>0,count:p.count,total:p.total,
+      level:p.level,bonus:p.bonusText,next:p.next};
   }
-  if(it.set&&it.set!=='any') return {text:(SET_LABELS[it.set]||it.set)+' · классовый набор',present:false};
+  if(it.set&&it.set!=='any') return {text:(SET_LABELS[it.set]||it.set)+' · 0/'+SET_TOTAL+
+    ' · бонус ещё не активен',present:false};
   return {text:'не входит в набор',present:false};
 }
 function itemDurabilityText(it){
@@ -9632,6 +9642,13 @@ window.__mm6Debug={
   grantQuestXp:(xp)=>{ const gained=grantPartyXp(xp,true); updateParty(); return {gained,state:window.__mm6Debug.progressionState()}; },
   setHeroExp:(i,xp)=>{ const h=party()[i]; if(!h) return false; h.exp=Math.max(0,Math.floor(Number(xp)||0)); updateParty(); return true; },
   setPartyGold:(n)=>{ if(!game) return false; game.gold=Math.max(0,Math.floor(Number(n)||0)); updateParty(); return true; },
+  setReport:()=>party().map(h=>{
+    const bonus=heroSetBonus(h);
+    return {hero:heroName(h),set:heroSetKey(h),count:bonus.count,total:bonus.total,
+      level:bonus.level,atk:bonus.atk,def:bonus.def,attack:heroAtk(h),defense:heroDef(h),
+      items:bonus.items,text:bonus.text};
+  }),
+  setRules:()=>({total:SET_TOTAL,steps:SET_BONUS_STEPS.map(s=>Object.assign({},s))}),
   trainLevel:(i)=>({ok:trainLevel(i),state:window.__mm6Debug.progressionState()}),
   skillReport:()=>skillReport(),
   awardSkill:(i,id,n)=>{ const h=party()[i]; const ok=awardSkill(h,id,n);

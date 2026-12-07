@@ -6,14 +6,16 @@ import { ITEM_ASSET_BASE, INVENTORY_GRID, QUALITY_BY_TIER, MAGIC_GRADES, SCHOOLS
   elementLayers, QUALITY_IDS, qualityLayerPath, qualityLayer,
   itemDisplayName, ITEM_DB, ITEM_IDS, ITEM_BY_ID, ITEM_ID_SET, itemById,
   weaponDefsForSet, armorDefs, tieredEquipmentDefs, STARTING_RAGS, CONTAINER_PURPOSES,
-  CONTAINER_CLASSES, SCHOOL_MECHANICS, itemInstance, catalogItems, rollCatalogItem, itemReport } from './items.js';
+  CONTAINER_CLASSES, SCHOOL_MECHANICS, itemInstance, catalogItems, rollCatalogItem, itemReport,
+  SET_TOTAL, SET_NAMES, SET_BONUS_STEPS, itemSetKey, itemInSet, setBonus, setProgress } from './items.js';
 
 export { ITEM_ASSET_BASE, INVENTORY_GRID, QUALITY_BY_TIER, MAGIC_GRADES, SCHOOLS, SCHOOL_IDS,
   schoolById, tierQuality, gradeForTier, schoolsValid, effectPower, elementLayerPaths,
   elementLayers, QUALITY_IDS, qualityLayerPath, qualityLayer,
   itemDisplayName, ITEM_DB, ITEM_IDS, ITEM_BY_ID, ITEM_ID_SET, itemById,
   weaponDefsForSet, armorDefs, tieredEquipmentDefs, STARTING_RAGS, CONTAINER_PURPOSES,
-  CONTAINER_CLASSES, SCHOOL_MECHANICS, itemInstance, catalogItems, rollCatalogItem, itemReport };
+  CONTAINER_CLASSES, SCHOOL_MECHANICS, itemInstance, catalogItems, rollCatalogItem, itemReport,
+  SET_TOTAL, SET_NAMES, SET_BONUS_STEPS, itemSetKey, itemInSet, setBonus, setProgress };
 
 // Числовой индекс качества сохраняет совместимость с перековкой; тиры заданы в items.js.
 export const QUALITY = [
