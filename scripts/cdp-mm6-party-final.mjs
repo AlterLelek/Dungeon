@@ -11,7 +11,7 @@ const PARTS = Object.freeze({
     'cdp-mm6-school-effects.mjs'],
   2: ['cdp-mm6-map-info-part2.mjs', 'cdp-mm6-map-info.mjs', 'cdp-mm6-item-card.mjs'],
   3: ['cdp-mm6-items-icons-part3.mjs', 'cdp-mm6-items-icons.mjs', 'cdp-mm6-shop-stock.mjs',
-    'cdp-mm6-sets.mjs'],
+    'cdp-mm6-sets.mjs', 'cdp-mm6-durability.mjs'],
   4: ['cdp-mm6-signs-layout-part4.mjs', 'cdp-mm6-signs-layout.mjs', 'cdp-mm6-buildings-render.mjs',
     'cdp-mm6-shop-scenes.mjs', 'cdp-mm6-shop-inplace.mjs'],
   5: ['cdp-mm6-npc-dialogue-part5.mjs', 'cdp-mm6-npc-dialogue.mjs',

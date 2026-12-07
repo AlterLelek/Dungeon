@@ -409,6 +409,69 @@ export const SCHOOL_MECHANICS = {
   light: { ordinary: 'лечение носителя при ударе, доп. урон нежити', expert: 'Луч света' }
 };
 
+/* ── Прочность ─────────────────────────────────────────────────────────
+   Запас прочности зависит от качества: ржавое ~10 боёв, острое ~20,
+   золотое ~35, волшебное ~50. Каждый бой снимает единицу; урон и защита
+   падают пропорционально остатку, при нуле вещь «в негодности». */
+export const DURABILITY_BY_QUALITY = [10, 20, 35, 50];
+export function durabilityQuality(item){
+  const q = Number(item && item.quality);
+  if (Number.isInteger(q) && q >= 0 && q <= 3) return q;
+  const tier = Number(item && item.tier);
+  if (tier >= 6) return 3;
+  if (tier >= 3) return 2;
+  if (tier === 2) return 1;
+  return 0;
+}
+export function durabilityMax(item){
+  return DURABILITY_BY_QUALITY[durabilityQuality(item)] || DURABILITY_BY_QUALITY[0];
+}
+export function isWearable(item){
+  return !!(item && (item.type === 'weapon' || item.type === 'armor'));
+}
+export function initDurability(item){
+  if (!isWearable(item)) return item;
+  if (!Number.isFinite(item.maxDurability)) item.maxDurability = durabilityMax(item);
+  if (!Number.isFinite(item.durability)) item.durability = item.maxDurability;
+  item.durability = Math.max(0, Math.min(item.maxDurability, Math.trunc(item.durability)));
+  return item;
+}
+export function durabilityState(item){
+  if (!isWearable(item)) return null;
+  const max = Number.isFinite(item.maxDurability) ? item.maxDurability : durabilityMax(item);
+  const current = Number.isFinite(item.durability) ? Math.max(0, Math.min(max, item.durability)) : max;
+  const pct = max > 0 ? Math.round(current / max * 100) : 0;
+  return {
+    current, max, pct, broken: current <= 0,
+    label: current <= 0 ? 'в негодности' : current + '/' + max + ' · ' + pct + '%'
+  };
+}
+/* 0…1: при нуле прочности вещь не даёт ни урона, ни защиты. */
+export function durabilityMultiplier(item){
+  const st = durabilityState(item);
+  return st && st.max > 0 ? st.current / st.max : 1;
+}
+export function wearDurability(item, amount = 1){
+  if (!isWearable(item)) return null;
+  initDurability(item);
+  item.durability = Math.max(0, Math.min(item.maxDurability, item.durability - Math.max(0, amount)));
+  return durabilityState(item);
+}
+/* Цена починки растёт с тиром: недостающая прочность × (1 + тир/2). */
+export function repairCost(item){
+  const st = durabilityState(item);
+  if (!st || st.current >= st.max) return 0;
+  const tier = Math.max(1, Math.min(10, Math.trunc(Number(item.tier) || 1)));
+  return Math.max(1, Math.ceil((st.max - st.current) * (1 + tier / 2)));
+}
+export function repairItem(item){
+  if (!isWearable(item)) return false;
+  initDurability(item);
+  const needed = item.durability < item.maxDurability;
+  item.durability = item.maxDurability;
+  return needed;
+}
+
 /* ── Наборы ────────────────────────────────────────────────────────────
    Классовый набор собирается из надетых вещей одного «set». Три ступени
    дают малый, средний и полный бонус к атаке и защите героя. */
@@ -485,6 +548,7 @@ export function itemInstance(id, extra){
   } else if (it.type === 'container') {
     it.magic = it.magic && typeof it.magic === 'object' ? Object.assign({}, it.magic) : {};
   }
+  if (isWearable(it)) initDurability(it);
   return Object.assign(it, extra || {});
 }
 
@@ -558,6 +622,16 @@ export function itemReport(){
     errors.push('Полный набор из трёх вещей должен давать +3/+3');
   if (SET_BONUS_STEPS.map(s => s.count).join(',') !== '1,2,3')
     errors.push('Ступени набора должны быть 1/3, 2/3, 3/3');
+  if (DURABILITY_BY_QUALITY.join(',') !== '10,20,35,50')
+    errors.push('Прочность по качеству должна быть 10/20/35/50');
+  const wornSample = initDurability({ type: 'weapon', name: 'x', quality: 3 });
+  if (wornSample.maxDurability !== 50 || wornSample.durability !== 50)
+    errors.push('Волшебная вещь должна иметь 50 прочности');
+  const brokenSample = initDurability({ type: 'weapon', name: 'y', quality: 0, durability: 0 });
+  if (durabilityState(brokenSample).label !== 'в негодности')
+    errors.push('Нулевая прочность должна быть «в негодности»');
+  if (repairCost({ type: 'weapon', name: 'z', tier: 1, quality: 0, durability: 0, maxDurability: 10 }) <= 0)
+    errors.push('Починка должна стоить золото');
   return {
     ok: !errors.length, errors, count: ITEM_DB.length, examples,
     secondSchoolTiers, magicTiers1_2,
@@ -569,6 +643,7 @@ export function itemReport(){
     quality: QUALITY_BY_TIER, containers: CONTAINER_PURPOSES,
     containerClasses: CONTAINER_CLASSES,
     sets: SET_BONUS_STEPS, setSample,
+    durability: { byQuality: DURABILITY_BY_QUALITY, wornSample, brokenSample },
     powers: { novice, master, expert, second, armor }
   };
 }

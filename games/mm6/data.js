@@ -7,7 +7,9 @@ import { ITEM_ASSET_BASE, INVENTORY_GRID, QUALITY_BY_TIER, MAGIC_GRADES, SCHOOLS
   itemDisplayName, ITEM_DB, ITEM_IDS, ITEM_BY_ID, ITEM_ID_SET, itemById,
   weaponDefsForSet, armorDefs, tieredEquipmentDefs, STARTING_RAGS, CONTAINER_PURPOSES,
   CONTAINER_CLASSES, SCHOOL_MECHANICS, itemInstance, catalogItems, rollCatalogItem, itemReport,
-  SET_TOTAL, SET_NAMES, SET_BONUS_STEPS, itemSetKey, itemInSet, setBonus, setProgress } from './items.js';
+  SET_TOTAL, SET_NAMES, SET_BONUS_STEPS, itemSetKey, itemInSet, setBonus, setProgress,
+  DURABILITY_BY_QUALITY, durabilityQuality, durabilityMax, isWearable, initDurability,
+  durabilityState, durabilityMultiplier, wearDurability, repairCost, repairItem } from './items.js';
 
 export { ITEM_ASSET_BASE, INVENTORY_GRID, QUALITY_BY_TIER, MAGIC_GRADES, SCHOOLS, SCHOOL_IDS,
   schoolById, tierQuality, gradeForTier, schoolsValid, effectPower, elementLayerPaths,
@@ -15,7 +17,9 @@ export { ITEM_ASSET_BASE, INVENTORY_GRID, QUALITY_BY_TIER, MAGIC_GRADES, SCHOOLS
   itemDisplayName, ITEM_DB, ITEM_IDS, ITEM_BY_ID, ITEM_ID_SET, itemById,
   weaponDefsForSet, armorDefs, tieredEquipmentDefs, STARTING_RAGS, CONTAINER_PURPOSES,
   CONTAINER_CLASSES, SCHOOL_MECHANICS, itemInstance, catalogItems, rollCatalogItem, itemReport,
-  SET_TOTAL, SET_NAMES, SET_BONUS_STEPS, itemSetKey, itemInSet, setBonus, setProgress };
+  SET_TOTAL, SET_NAMES, SET_BONUS_STEPS, itemSetKey, itemInSet, setBonus, setProgress,
+  DURABILITY_BY_QUALITY, durabilityQuality, durabilityMax, isWearable, initDurability,
+  durabilityState, durabilityMultiplier, wearDurability, repairCost, repairItem };
 
 // Числовой индекс качества сохраняет совместимость с перековкой; тиры заданы в items.js.
 export const QUALITY = [

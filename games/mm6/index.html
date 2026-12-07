@@ -380,6 +380,14 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .icardLine{display:flex;gap:6px;min-width:0}
 .icardLine small{flex:0 0 62px;color:#8d98b8;font-size:9px;text-transform:uppercase;letter-spacing:.4px}
 .icardLine span{min-width:0;color:#c8d2f0;font-size:10px;overflow-wrap:anywhere}
+.icardBar{flex:0 0 62px;align-self:center;height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;border:1px solid rgba(255,255,255,.1)}
+.icardBar b{display:block;height:100%;background:linear-gradient(90deg,#7dffb2,#fbbf24)}
+.icardBar.broken b{background:#f87171}
+.invCell.worn::after{content:'';position:absolute;inset:2px;border-radius:5px;pointer-events:none;
+  background:repeating-linear-gradient(115deg,transparent 0 7px,rgba(255,255,255,.14) 7px 8px,transparent 8px 17px);opacity:.7}
+.invCell.broken::after{content:'';position:absolute;inset:2px;border-radius:5px;pointer-events:none;
+  background:repeating-linear-gradient(58deg,transparent 0 5px,rgba(248,113,113,.45) 5px 6px,transparent 6px 12px),
+    repeating-linear-gradient(-38deg,transparent 0 9px,rgba(0,0,0,.5) 9px 10px,transparent 10px 19px);opacity:.8}
 .icardLoad{padding:3px 5px;border-radius:6px;border:1px solid rgba(251,191,36,.22);background:rgba(251,191,36,.06);
   color:#ffe9b0;font-size:9px;line-height:1.35}
 .icardLoad.warn{border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.08);color:#fecaca}
@@ -933,7 +941,9 @@ body:has(#party.in-battle) #controls .leftDock{top:auto;bottom:120px}
 import { VERSION } from '../../version.js';
 import { QUALITY, EXTRA_HEROES, MONSTER_COLORS, EXTRA_MONSTERS, SPELLS, SPELL_TIERS, HERBS, FOODS, MATERIALS, RECIPES, LIQUIDS, SCROLLS, ARMORS, ARMOR_SLOTS, EQUIPMENT_GROUPS, TIERED_EQUIPMENT, LOAD_RULES, weaponWeight, capacityFor, heroStrength, ARMOR_CATEGORIES, ARMOR_CATEGORY_NAMES, FIST_ATTACK, SHOP_TYPES, SHOP_STOCK, BUILDING_TYPES, BIOMES, SEASON_WEATHER, WEATHER_CYCLE_STEPS, SEASON_KEYS, GROUND_TYPES, TERRAIN_TYPES, ROAD_KINDS, SWAMP_COST, SEASON_GROUND_COLORS, DIFFICULTY, LAYOUTS, TREASURES, BOSS_BONUSES, GAME_RECORDS, DEFAULT_SETTINGS, SETTLEMENTS, settlementOf, SETTLEMENT_TYPE_NAME, DISTANCE_BANDS, distanceBand, STOCK_RULES, INVENTORY_GRID, MAGIC_GRADES, SCHOOLS, SCHOOL_MECHANICS, effectPower, elementLayerPaths, elementLayers, QUALITY_IDS, qualityLayerPath, qualityLayer,
   itemById, ITEM_ID_SET, ITEM_DB, itemInstance, catalogItems, rollCatalogItem, itemReport, itemDisplayName, CONTAINER_CLASSES,
-  SET_TOTAL, SET_BONUS_STEPS, itemSetKey, setBonus as setBonusRule, setProgress as setProgressRule } from './data.js';
+  SET_TOTAL, SET_BONUS_STEPS, itemSetKey, setBonus as setBonusRule, setProgress as setProgressRule,
+  durabilityState, durabilityMultiplier, initDurability, wearDurability, repairCost, repairItem,
+  DURABILITY_BY_QUALITY } from './data.js';
 import { SAVE_VERSION, BASE_XP, ACTIVE_ENEMY_LIMIT, SKILL_CAP_PER_LEVEL, SKILL_COOLDOWN_TURNS, SKILL_POINTS_PER_RANK, xpLevelCost, xpTotalToLevel, xpKill, threatOf, battleBudget, trainerCost, skillCost, SKILL_DEFS, GUILD_RANKS, skillDef, guildAtLeast, guildRankNumber, carryingRank, heroCarryingIds, CARRY_ORDER, GUILD_POINT_THRESHOLDS, GUILD_DISCOUNT_STEP, guildPointsNeeded, guildRankCost, SPELL_TIER_RANK, spellTierRank, CONTAINER_TIERS, CONTAINER_TIER_IDS, containerTier, SHOP_QUESTS, questDef, skillForWeapon, MONSTER_PROFILES, resolveProfile, MONSTER_VARIANTS, FIRST_CIRCLE_SPELLS, ARCHER_VARIANT, ARCHER_MISS_RANGE, MOUSE_VARIANT_IDS, LOOT_TABLES, lootTableFor, rollLoot, GRENADES, GRENADE_FF_RATIO, churchCost, LAIR_TEMPLATES, ASSET_STRUCTURE_PROPOSAL, migrateSave, defaultHeroProgression, defaultLootCounters, defaultQuestState, defaultJournal, RULES_SUMMARY } from './rules.js';
 import { createWeather } from './weather.js';
 import { TREES_SPECIES, TREES_STATE, TREE_SEASONS, loadTreeRegistry, treeFileFor, preloadTreeSprites, treeRegistryReport } from './trees.js';
@@ -2447,8 +2457,22 @@ let invTab='Общий', invSlot=null, invArmedSlot=null, invContainer=null, inv
 function makeItem(o){
   const item=Object.assign({uid:uid(),count:1,cost:1,sell:1,type:'misc',name:'Предмет',icon:'•'},o);
   if(!Number.isFinite(item.weight)) item.weight=itemWeight(item);
+  if(item.type==='weapon'||item.type==='armor') initDurability(item);
   return item;
 }
+/* Износ: один бой снимает по единице с надетого оружия и брони. */
+function wearBattleGear(){
+  party().forEach(h=>{
+    const w=equippedWeapon(h);
+    if(w&&!isStartingRags(w)) wearDurability(w,1);
+    equippedArmors(h).forEach(a=>{ if(!isStartingRags(a)) wearDurability(a,1); });
+  });
+}
+function effectiveWeaponDamage(w){
+  if(!w) return 0;
+  return Math.max(0,Math.floor((w.dmg||0)*durabilityMultiplier(w)));
+}
+function effectiveArmorDef(a){ return Math.max(0,Math.floor((a.armorDef||0)*durabilityMultiplier(a))); }
 function makeHeroState(def,slot){
   const w=def.weapons[0];
   /* Кулаки — только подпись пустого слота: предмета в сумке нет, цены и торговли нет. */
@@ -2536,7 +2560,7 @@ function equippedArmors(h){
   if(h.equip.armor&&!uids.includes(h.equip.armor)) uids.push(h.equip.armor);
   return game.bag.filter(i=>uids.includes(i.uid));
 }
-function armorTotal(h){ return equippedArmors(h).reduce((s,a)=>s+(a.armorDef||0),0); }
+function armorTotal(h){ return equippedArmors(h).reduce((s,a)=>s+effectiveArmorDef(a),0); }
 /* Набор героя — его класс; бонус считается по надетым вещам того же набора. */
 function heroSetKey(h){ return (h&&((h.def&&h.def.set)||h.set))||'any'; }
 function equippedGear(h){
@@ -2551,7 +2575,7 @@ function fistAttackValue(h){
   return Math.max(2,Number(FIST_ATTACK[key]||FIST_ATTACK[set]||2)||2);
 }
 function heroAtk(h){
-  const w=equippedWeapon(h), base=w?w.dmg:fistAttackValue(h);
+  const w=equippedWeapon(h), base=w?effectiveWeaponDamage(w):fistAttackValue(h);
   let a=base+h.bonus.atk+statusSum(h,'atk')+heroSetBonus(h).atk;
   if(w&&w.enchant&&w.enchant.stat==='atk') a+=w.enchant.value;
   return Math.max(2,a);
@@ -2656,6 +2680,9 @@ function loadWorldState(){
   const shell=freshGameShell(migrated.difficulty||selDiff);
   Object.assign(shell,migrated);
   game=shell;
+  if(Array.isArray(game.bag)) game.bag.forEach(it=>{
+    if(it&&(it.type==='weapon'||it.type==='armor')) initDurability(it);
+  });
   game.journalOpen=false;
   if(!Number.isFinite(game.gameMinutes)) game.gameMinutes=Number(game.clockMinutes)||8*60;
   game.party.forEach(h=>{ h.carrying=heroCarryingIds(h); });
@@ -4904,6 +4931,7 @@ function finishBattle(win){
   const b=game&&game.battle; if(!b||b.end) return;
   clearArmedAction();
   b.end=win?'win':'lose';
+  wearBattleGear();
   clearStatuses();
   pushLog(win?'ПОБЕДА!':'Поражение.',win?C_HERO:C_ENEMY,win?'hero':'enemy');
   sfx(win?'level_up':'death'); updateControls();
@@ -5272,6 +5300,26 @@ function reforgeSection(h,kind){
           else { it.reforges=upgrades; it.dmg+=inc; shopNotice('Перековка: '+it.name+' +'+inc+' урона'); }
         })) renderShop();
       },!ok)],'УСИЛЕНИЕ');
+  });
+}
+/* Починка у кузнеца: цена по тиру, после ремонта прочность возвращается к максимуму. */
+function repairSection(h){
+  shopSec('Починка · кузница');
+  const items=game?game.bag.filter(i=>['weapon','armor'].includes(i.type)&&!isStartingRags(i)&&
+    (durabilityState(i)||{}).current<(durabilityState(i)||{}).max):[];
+  if(!items.length){
+    shopRow('✅','Всё снаряжение цело','Прочность на максимуме · починка не нужна',[],'ПОЧИНКА');
+    return;
+  }
+  items.forEach(it=>{
+    const st=durabilityState(it), cost=repairCost(it), ok=game.gold>=cost;
+    const owner=it.owner!==undefined&&it.owner!==null?(' · герой '+(it.owner+1)):'';
+    shopRow(it.type==='armor'?'🧵':'🔨',it.name,
+      (st.broken?'в негодности':st.current+'/'+st.max)+' · '+st.pct+'% · цена по тиру '+cost+owner,
+      [shopButton('🪙 '+cost+' починить',()=>{
+        if(buy(cost,()=>{ repairItem(it); shopNotice('Починено: '+it.name+' · '+itemDurabilityText(it)); }))
+          renderShop();
+      },!ok)],'ПОЧИНКА',itemCardModel(it,h));
   });
 }
 const TAVERN_RUMORS=[
@@ -5653,7 +5701,7 @@ function renderShop(){
     list.forEach(a=>addShopArmor(def,a,h));
   });
   // Каждый раздел усиления живёт только в своём здании.
-  if(def.id==='forge') reforgeSection(h,'all');
+  if(def.id==='forge'){ repairSection(h); reforgeSection(h,'all'); }
   if(def.id==='armor') reforgeSection(h,'armor');
   if(def.id==='weapons') renderSkillTrainers('weapons');
 
@@ -6575,12 +6623,8 @@ function itemSetProgressText(it,h){
   return {text:'не входит в набор',present:false};
 }
 function itemDurabilityText(it){
-  if(typeof durabilityText==='function'){
-    const text=durabilityText(it);
-    if(text) return text;
-  }
-  if(it&&Number.isFinite(it.durability)&&Number.isFinite(it.maxDurability))
-    return it.durability+'/'+it.maxDurability;
+  const st=durabilityState(it);
+  if(st) return st.label;
   return 'не изнашивается';
 }
 function itemCardModel(it,h){
@@ -6604,6 +6648,7 @@ function itemCardModel(it,h){
     schools:itemSchoolEntries(it,h),
     set:itemSetProgressText(it,h),
     durability:itemDurabilityText(it),
+    wear:durabilityState(it),
     load:h?{text:'нагрузка '+li.weight+'/'+li.capacity,percent:li.percent,
       magicBlocked:li.magicBlocked,failChance:li.failChance}:null,
     notes:notes.filter(Boolean),block:block||'',
@@ -6626,7 +6671,9 @@ function itemCardHtml(model,mode){
     (full?'<div class="icardLines">'+
       '<div class="icardLine"><small>Школа</small><span data-card-school>'+schoolText+'</span></div>'+
       '<div class="icardLine"><small>Набор</small><span data-card-set>'+esc(model.set.text)+'</span></div>'+
-      '<div class="icardLine"><small>Прочность</small><span data-card-durability>'+esc(model.durability)+'</span></div>'+
+      '<div class="icardLine"><small>Прочность</small><span data-card-durability>'+esc(model.durability)+'</span>'+
+        (model.wear?'<span class="icardBar'+(model.wear.broken?' broken':'')+'" data-card-durability-bar>'+
+          '<b style="width:'+model.wear.pct+'%"></b></span>':'')+'</div>'+
       '</div>':'')+
     (full&&model.load?'<div class="icardLoad'+loadClass+'" data-card-load>'+esc(model.load.text)+
       ' · '+model.load.percent+'%'+(model.load.magicBlocked?' · магия недоступна':'')+'</div>':'')+
@@ -6851,6 +6898,7 @@ function itemCell(it,h){
   }
   return {name:it.name,uid:it.uid,desc:itemStatsText(it,h),sprite:itemSpritePath(it),spritePaths:itemSpritePaths(it),
     spriteLayers:itemLayerSpecs(it),family:itemFamilyOf(it),tier:Number(it.tier)||0,
+    wear:durabilityState(it),
     count:it.count||1,action,actionLabel,card:itemCardModel(it,h),
     context:(it.type==='herb'||it.type==='scroll')?it.uid:null,contextKind:it.type,
     blocked:!!block&&(it.type==='weapon'||it.type==='armor'),blockReason:block,
@@ -6891,7 +6939,12 @@ function makeInvCell(cell){
   b.type='button';
   b.className='invCell'+(cell.craftable?' craftable':'')+(cell.blocked?' blocked':'');
   if(cell.uid) b.dataset.uid=cell.uid;
-  b.title=cell.name+(cell.desc?' — '+cell.desc:'');
+  if(cell.wear){
+    b.dataset.wear=String(cell.wear.pct);
+    if(cell.wear.pct<100) b.classList.add('worn');
+    if(cell.wear.broken) b.classList.add('broken');
+  }
+  b.title=cell.name+(cell.desc?' — '+cell.desc:'')+(cell.wear?' · прочность '+cell.wear.label:'');
   const layers=cell.spriteLayers||(cell.spritePaths||(cell.sprite?[cell.sprite]:[])).map(src=>({src,role:'base'}));
   if(layers.length){
     const wrap=document.createElement('span');
@@ -9237,7 +9290,7 @@ function shopReport(){
   if(!stock) errors.push('Нет ассортимента для лавки '+def.id);
   if(SHOP_STOCK.mage) errors.push('Найден устаревший ключ ассортимента mage');
   const shopText=String(($('shopTitle')?$('shopTitle').textContent:'')+' '+($('shopList')?$('shopList').textContent:''));
-  if(/почин/i.test(shopText)) errors.push('В лавке осталось слово «Починка»');
+  if(opened&&def.id==='forge'&&!/Починка/.test(shopText)) errors.push('В кузнице нет раздела «Починка»');
   const titleText=String(($('shopTitle')?$('shopTitle').textContent:''));
   if(opened&&def.id==='magic'&&!/Магазин Магии/.test(titleText)) errors.push('Нет точного заголовка «Магазин Магии»');
   const catPanel=$('shopCategories'), headerTabs=$('shopTabs');
@@ -9314,10 +9367,6 @@ function craftReport(){
   const errors=[];
   if(dups.length) errors.push('Дубли слотов/характеристик брони: '+dups.map(d=>d.key).join(', '));
   if(ARMORS.length<17) errors.push('Мало уникальных предметов брони');
-  const bodyText=Array.from(document.querySelectorAll('body > *'))
-    .filter(el=>el&&el.tagName!=='SCRIPT'&&el.tagName!=='STYLE')
-    .map(el=>String(el.textContent||'')).join(' ');
-  if(/почин/i.test(bodyText)) errors.push('В интерфейсе осталось слово «Починка»');
   return {
     ok:!errors.length, errors, armorCount:ARMORS.length+TIERED_EQUIPMENT.length,
     tieredCount:TIERED_EQUIPMENT.length, armorSlots:ARMOR_SLOTS.map(s=>s.id),
@@ -9649,6 +9698,24 @@ window.__mm6Debug={
       items:bonus.items,text:bonus.text};
   }),
   setRules:()=>({total:SET_TOTAL,steps:SET_BONUS_STEPS.map(s=>Object.assign({},s))}),
+  durabilityReport:()=>({
+    rules:DURABILITY_BY_QUALITY.slice(),
+    heroes:party().map(h=>({hero:heroName(h),attack:heroAtk(h),defense:heroDef(h),
+      gear:[equippedWeapon(h),...equippedArmors(h)].filter(Boolean).map(it=>{
+        const st=durabilityState(it);
+        return {uid:it.uid,name:it.name,...st,effective:it.type==='weapon'?effectiveWeaponDamage(it):effectiveArmorDef(it)};
+      })})),
+    bag:game?game.bag.filter(it=>it.type==='weapon'||it.type==='armor').map(it=>{
+      const st=durabilityState(it);
+      return {uid:it.uid,name:it.name,tier:it.tier,quality:it.quality,...st,repair:repairCost(it)};
+    }):[]
+  }),
+  setDurability:(uid,n)=>{ const it=game&&game.bag.find(x=>x.uid===uid); if(!it) return false;
+    initDurability(it); it.durability=Math.max(0,Math.min(it.maxDurability,Math.trunc(Number(n)||0)));
+    updateParty(); return durabilityState(it); },
+  wearBattle:()=>{ wearBattleGear(); updateParty(); return true; },
+  repairByUid:(uid)=>{ const it=game&&game.bag.find(x=>x.uid===uid); if(!it) return false;
+    const cost=repairCost(it); if(repairItem(it)){ updateParty(); return {ok:true,cost,state:durabilityState(it)}; } return {ok:false,cost}; },
   trainLevel:(i)=>({ok:trainLevel(i),state:window.__mm6Debug.progressionState()}),
   skillReport:()=>skillReport(),
   awardSkill:(i,id,n)=>{ const h=party()[i]; const ok=awardSkill(h,id,n);
