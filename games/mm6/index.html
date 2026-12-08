@@ -5584,14 +5584,13 @@ function shopCategoryFromTitle(title){
   return null;
 }
 function shopCategoryAvailable(id,def,stock){
-  // Вкладка существует только там, где renderShop действительно рисует раздел.
-  // Сырой запас SHOP_STOCK не годится: он бывает запасом для продажи, а не прилавком.
+  // Правило владельца: только вкладки, которыми лавка торгует. «Продажа» — всегда.
   if(id==='sale') return true;
   if(id==='weapons') return ['weapons','forge','armory','market'].includes(def.id);
   if(id==='armor') return ['armory','armor','weapons','market'].includes(def.id);
   if(id==='magic') return def.id==='magic';
   if(id==='stones') return def.id==='jeweler'||def.id==='magic';
-  if(id==='herbs') return !!stock.food||def.id==='market';
+  if(id==='herbs') return def.id==='market';
   return false;
 }
 function renderShopHeaderTabs(def,stock){

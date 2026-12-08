@@ -129,21 +129,16 @@ runCdp('FINAL PART 10', async api => {
     church.costs.at0 === 10 && church.costs.at500 === 50,
     JSON.stringify({ drawn: corpse && corpse.drawn, deadRow, cost: church.before - church.after, hp: church.hp }));
 
-  // Часть 6.
-  const shop = await api.ev(`(()=>{const report=window.__mm6Debug.forceShop('weapons');
-    return {report,dom:[...document.querySelectorAll('#shopTabs [data-shop-tab]')]
-      .map(b=>b.dataset.shopTab)};})()`);
-  const saleSlot = await api.ev(`(()=>({
-    header:[...document.querySelectorAll('#shopTabs button')].some(b=>b.dataset.sale==='1'),
-    bottom:[...document.querySelectorAll('#shopList button')].some(b=>b.dataset.sale==='1')
-  }))()`);
-  const ids = ['weapons', 'armor', 'magic', 'stones', 'herbs', 'sale'];
-  api.check('Часть 6 — шесть вкладок в шапке и продажа как полная вкладка',
-    !!shop.report && shop.report.tabs.length === 6 &&
-    JSON.stringify(shop.report.tabs.map(t => t.id)) === JSON.stringify(ids) &&
-    JSON.stringify(shop.dom) === JSON.stringify(ids) &&
-    saleSlot.header === true && saleSlot.bottom === false,
-    JSON.stringify({ tabs: shop.dom, saleSlot }));
+  // Часть 6: правило владельца — только торгуемые вкладки, «Продажа» всегда.
+  const shopTypes = ['weapons','armory','forge','armor','magic','jeweler','market','tavern','inn','church','hall'];
+  const shopReports = await api.ev(`(()=>{const out=[]; for(const t of ${JSON.stringify(shopTypes)}) out.push({t,report:window.__mm6Debug.forceShop(t)}); return out;})()`);
+  const expected = {weapons:['weapons','armor','sale'],armory:['weapons','armor','sale'],forge:['weapons','sale'],armor:['armor','sale'],magic:['magic','stones','sale'],jeweler:['stones','sale'],market:['weapons','armor','herbs','sale'],tavern:['sale'],inn:['sale'],church:['sale'],hall:['sale']};
+  await api.ev(`window.__mm6Debug.forceShop('weapons')`);
+  const saleSlot = await api.ev(`(()=>({header:!!document.querySelector('#shopTabs [data-sale="1"]'), bottom:!!document.querySelector('#shopList [data-sale="1"]')}))()`);
+  const tabsOk = shopReports.every(r => r.report && JSON.stringify(r.report.tabs.map(x=>x.id)) === JSON.stringify(expected[r.t]) && r.report.tabs.some(x=>x.id==='sale') && r.report.tabs.every(x=>!x.disabled));
+  api.check('Часть 6 — только торгуемые вкладки, «Продажа» всегда в шапке',
+    tabsOk && saleSlot.header === true && saleSlot.bottom === false,
+    JSON.stringify({ saleSlot, bad: shopReports.filter(r=>!r.report||JSON.stringify(r.report.tabs.map(x=>x.id))!==JSON.stringify(expected[r.t])).map(r=>({t:r.t,tabs:r.report&&r.report.tabs.map(x=>x.id)})) }));
 
   // Часть 7.
   await api.ev(`(()=>{window.__mm6Debug.toggleShop(false);
