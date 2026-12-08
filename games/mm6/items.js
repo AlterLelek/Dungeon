@@ -103,11 +103,34 @@ export const CONTAINER_CLASSES = [
 /* Сундук и мешок живут только в инвентаре и сами занимают клетки; оба носимы
    одновременно. Пояс и мошна надеваются на тело. Объём — число клеток ёмкости. */
 export const CONTAINER_PURPOSES = {
-  chest: { id: 'chest', name: 'Сундук', purpose: 'броня', accept: 'armor', worn: false, volume: 12, weight: 10, sprite: 'chest.svg' },
-  bag: { id: 'bag', name: 'Мешок', purpose: 'оружие', accept: 'weapon', worn: false, volume: 16, weight: 5, sprite: 'bag.svg' },
-  purse: { id: 'purse', name: 'Мошна', purpose: 'травы', accept: 'herb', worn: true, volume: 4, weight: 0.3, sprite: 'pouch.svg' },
-  belt: { id: 'belt', name: 'Пояс', purpose: 'свитки', accept: 'scroll', worn: true, volume: 6, weight: 0.4, sprite: 'belt.svg' }
+  chest: { id: 'chest', name: 'Сундук', purpose: 'снаряжение', accept: 'equipment', worn: false, volume: 12, weight: 0, sprite: 'chest.svg' },
+  bag: { id: 'bag', name: 'Мешок', purpose: 'припасы', accept: 'supplies', worn: false, volume: 16, weight: 0, sprite: 'bag.svg' },
+  purse: { id: 'purse', name: 'Мошна', purpose: 'монеты и драгоценности', accept: 'jewelry', worn: true, volume: 4, weight: 0.3, sprite: 'pouch.svg' },
+  belt: { id: 'belt', name: 'Пояс', purpose: 'зелья, травы и еда', accept: 'potion/herb/food', worn: true, volume: 6, weight: 0.4, sprite: 'belt.svg' }
 };
+
+/* Продажа по тирам: ржавое 25%, острое 50%, золотое 65%, волшебное 80%.
+   Проценты берутся от цены покупки, чтобы лавка не платила больше, чем берёт. */
+export const SELL_RATES = [0.25, 0.5, 0.65, 0.8];
+export function sellRate(item){
+  if (!item) return 0;
+  const raw = item.quality;
+  if (typeof raw === 'string') {
+    const named = { rusty: 0, sharp: 1, gold: 2, magic: 3 }[raw];
+    if (named !== undefined) return SELL_RATES[named];
+  }
+  const q = Number(raw);
+  if (Number.isInteger(q) && q >= 0 && q <= 3) return SELL_RATES[q];
+  const tier = clampTier(item.tier);
+  return SELL_RATES[tierQuality(tier).id] || SELL_RATES[0];
+}
+export function sellPriceFor(item){
+  if (!item) return 0;
+  if (item.type !== 'weapon' && item.type !== 'armor')
+    return Math.max(1, Math.round(Number(item.sell) || 0));
+  const base = Number(item.cost) || 0;
+  return Math.max(1, Math.round(base * sellRate(item)));
+}
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const round = (v, digits = 1) => Number(Number(v).toFixed(digits));
@@ -540,11 +563,11 @@ export function itemInstance(id, extra){
   delete it.baseName;
   if (it.type === 'weapon') {
     it.dmg = it.damage; it.baseDmg = it.damage;
-    it.cost = 1 + it.tier; it.sell = Math.max(1, Math.floor(it.cost * 0.6));
+    it.cost = 1 + it.tier; it.sell = sellPriceFor(it);
     it.reforges = 0; it.enchant = null;
   } else if (it.type === 'armor') {
     it.def = it.defense; it.cost = 2 + it.tier * 2;
-    it.sell = Math.max(1, Math.floor(it.cost * 0.6)); it.dir = 'def';
+    it.sell = sellPriceFor(it); it.dir = 'def';
   } else if (it.type === 'container') {
     it.magic = it.magic && typeof it.magic === 'object' ? Object.assign({}, it.magic) : {};
   }
@@ -632,6 +655,14 @@ export function itemReport(){
     errors.push('Нулевая прочность должна быть «в негодности»');
   if (repairCost({ type: 'weapon', name: 'z', tier: 1, quality: 0, durability: 0, maxDurability: 10 }) <= 0)
     errors.push('Починка должна стоить золото');
+  if (SELL_RATES.join(',') !== '0.25,0.5,0.65,0.8')
+    errors.push('Продажа по тирам должна быть 25/50/65/80%');
+  const sellSample = sellPriceFor({ type: 'weapon', cost: 100, quality: 0 });
+  if (sellSample !== 25) errors.push('Ржавое оружие должно продаваться за 25% цены');
+  if (CONTAINER_PURPOSES.purse.purpose !== 'монеты и драгоценности')
+    errors.push('Мошна должна хранить монеты и драгоценности');
+  if (CONTAINER_PURPOSES.belt.purpose !== 'зелья, травы и еда')
+    errors.push('Пояс должен хранить зелья, травы и еду');
   return {
     ok: !errors.length, errors, count: ITEM_DB.length, examples,
     secondSchoolTiers, magicTiers1_2,
@@ -641,6 +672,7 @@ export function itemReport(){
     elements: SCHOOL_IDS.slice(), layers, qualityPaths, grades: MAGIC_GRADES,
     mechanics: SCHOOL_MECHANICS, grid: INVENTORY_GRID,
     quality: QUALITY_BY_TIER, containers: CONTAINER_PURPOSES,
+    sellRates: SELL_RATES, sellSample,
     containerClasses: CONTAINER_CLASSES,
     sets: SET_BONUS_STEPS, setSample,
     durability: { byQuality: DURABILITY_BY_QUALITY, wornSample, brokenSample },

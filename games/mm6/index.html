@@ -341,9 +341,13 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .invGrid{display:grid;grid-template-columns:repeat(5,minmax(0,70px));grid-template-rows:repeat(5,70px);gap:3px;justify-content:start;align-content:start;
   overflow:hidden;padding:6px;border:1px solid rgba(255,255,255,.1);border-radius:10px;
   background:rgba(0,0,0,.2);min-height:0}
-.invGrid.grouped{grid-template-rows:none;grid-auto-rows:70px;overflow:visible}
-.invGroupHead{grid-column:1/-1;padding:2px 3px 0;color:#9fb0d8;font-size:9px;letter-spacing:2px;
-  text-transform:uppercase;line-height:1.2;border-bottom:1px solid rgba(255,255,255,.09)}
+/* Заголовки семейств стоят над сеткой: 25 клеток и отсутствие прокрутки
+   сохраняются на всех вкладках. */
+.invGrid.grouped{grid-template-rows:repeat(5,70px);grid-auto-rows:70px;overflow:hidden}
+.invGroupHeads{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 4px}
+.invGroupHead{padding:2px 6px;border:1px solid rgba(255,255,255,.12);border-radius:6px;
+  background:rgba(255,255,255,.035);color:#9fb0d8;font-size:9px;letter-spacing:1.5px;
+  text-transform:uppercase;line-height:1.2;white-space:nowrap}
 .invCell{position:relative;width:100%;height:100%;padding:2px;margin:0;border:1px solid rgba(255,255,255,.13);border-radius:6px;
   background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(0,0,0,.38));display:flex;align-items:center;justify-content:center;overflow:hidden;
   cursor:pointer;color:#c8d2f0}
@@ -418,15 +422,16 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .alchemyTable th{color:#9fb0d8;font-weight:700}
 .alchemyTable button{padding:2px 6px;border:1px solid rgba(251,191,36,.35);border-radius:5px;background:rgba(251,191,36,.1);color:#ffe9b0;cursor:pointer;font-size:9px}
 .alchemyTable button:disabled{opacity:.4;cursor:not-allowed}
-/* Сводка отряда: по одной строке-статусу на каждого героя, те же ячейки, что и в манекене. */
-.partySummary{margin-top:12px;padding-top:8px;border-top:1px solid rgba(251,191,36,.28)}
-.ps-row{display:grid;grid-template-columns:minmax(96px,1.3fr) repeat(4,minmax(76px,1fr));gap:6px;align-items:center;
-  margin-top:5px;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);
-  font-size:9px;color:#9fb0d8;text-align:left;line-height:1.25}
+/* Сводка отряда сужена и закреплена под сеткой инвентаря: по строке на героя. */
+.partySummary{position:sticky;bottom:0;z-index:4;margin-top:8px;padding:6px 0 4px;
+  border-top:1px solid rgba(251,191,36,.28);background:linear-gradient(180deg,rgba(22,26,51,0),#161a33 22%)}
+.ps-row{display:grid;grid-template-columns:minmax(80px,1.15fr) repeat(4,minmax(54px,1fr));gap:3px;align-items:center;
+  margin-top:3px;padding:4px 6px;border-radius:7px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);
+  font-size:8px;color:#9fb0d8;text-align:left;line-height:1.2}
 .ps-row.head{margin-top:0;background:rgba(251,191,36,.08);border-color:rgba(251,191,36,.24);color:#ffe09a;text-transform:uppercase;letter-spacing:1px}
-.ps-row .ps-name{font-size:11px;font-weight:800;color:var(--ps-color,#ffe9b0);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ps-row b{display:block;color:#ffe9b0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ps-row small{display:block;color:#8b94b2;font-size:8px}
+.ps-row .ps-name{font-size:10px;font-weight:800;color:var(--ps-color,#ffe9b0);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ps-row b{display:block;color:#ffe9b0;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ps-row small{display:block;color:#8b94b2;font-size:7px}
 .tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
 .tab{min-height:36px;padding:6px 9px;border:1px solid rgba(255,255,255,.16);border-radius:8px;background:rgba(255,255,255,.04);color:#c8cfe4;cursor:pointer;font-size:10px}
 .tab.sel{border-color:#fbbf24;color:#ffe9b0;background:rgba(251,191,36,.14)}
@@ -801,7 +806,7 @@ body:has(#party.in-battle) #controls .leftDock{top:auto;bottom:120px}
     <div class="setRow"><span class="setLabel">Скорость монстров</span><input type="number" id="setMonsterSpeed" min="0.5" max="2" step="0.1" value="1"></div>
     <div class="setRow"><span class="setLabel">Сила монстров</span><input type="number" id="setMonsterPower" min="0.5" max="2" step="0.1" value="1"></div>
     <div class="legendItem">📜 Журнал сообщений: последние 100 событий, открывается клавишей L.</div>
-    <div class="setCheck"><span>🌦 Погода меняется только со сменой сезона — счётчик шагов отключён.</span></div>
+    <div class="setCheck"><span>🌦 Погода меняется со сменой сезона · номер хода показан в верхней панели HUD.</span></div>
     <div class="setRow"><span class="setLabel">🐾 Макс. животных</span><input type="number" id="setMaxAnimals" min="0" max="8" step="1" value="2"></div>
     <div class="setRow"><span class="setLabel">🐾 Появление животных (ходов)</span><input type="number" id="setAnimalSpawnEvery" min="1" max="200" step="1" value="10"></div>
     <div class="setCheck"><input type="checkbox" id="setFloatDamage" checked><span>Числа урона над целями</span></div>
@@ -828,8 +833,7 @@ body:has(#party.in-battle) #controls .leftDock{top:auto;bottom:120px}
 
 <div id="inventory" class="overlay hidden"><div class="box">
   <div class="head"><h2>🎒 Инвентарь</h2><button class="link" id="invClose">Закрыть [I]</button></div>
-  <div class="invBody"><div class="mannequin" id="mannequin"></div><div class="invRight"><div class="tabs" id="invTabs"></div><div id="invList"></div></div></div>
-  <div id="partySummary" class="partySummary" aria-label="Сводка отряда"></div>
+  <div class="invBody"><div class="mannequin" id="mannequin"></div><div class="invRight"><div class="tabs" id="invTabs"></div><div id="invList"></div><div id="partySummary" class="partySummary" aria-label="Сводка отряда"></div></div></div>
   <div id="invContext" class="invContext hidden" aria-label="Действия с предметом"></div>
 </div></div>
 
@@ -943,7 +947,7 @@ import { QUALITY, EXTRA_HEROES, MONSTER_COLORS, EXTRA_MONSTERS, SPELLS, SPELL_TI
   itemById, ITEM_ID_SET, ITEM_DB, itemInstance, catalogItems, rollCatalogItem, itemReport, itemDisplayName, CONTAINER_CLASSES,
   SET_TOTAL, SET_BONUS_STEPS, itemSetKey, setBonus as setBonusRule, setProgress as setProgressRule,
   durabilityState, durabilityMultiplier, initDurability, wearDurability, repairCost, repairItem,
-  DURABILITY_BY_QUALITY } from './data.js';
+  DURABILITY_BY_QUALITY, SELL_RATES, sellRate, sellPriceFor } from './data.js';
 import { SAVE_VERSION, BASE_XP, ACTIVE_ENEMY_LIMIT, SKILL_CAP_PER_LEVEL, SKILL_COOLDOWN_TURNS, SKILL_POINTS_PER_RANK, xpLevelCost, xpTotalToLevel, xpKill, threatOf, battleBudget, trainerCost, skillCost, SKILL_DEFS, GUILD_RANKS, skillDef, guildAtLeast, guildRankNumber, carryingRank, heroCarryingIds, CARRY_ORDER, GUILD_POINT_THRESHOLDS, GUILD_DISCOUNT_STEP, guildPointsNeeded, guildRankCost, SPELL_TIER_RANK, spellTierRank, CONTAINER_TIERS, CONTAINER_TIER_IDS, containerTier, SHOP_QUESTS, questDef, skillForWeapon, MONSTER_PROFILES, resolveProfile, MONSTER_VARIANTS, FIRST_CIRCLE_SPELLS, ARCHER_VARIANT, ARCHER_MISS_RANGE, MOUSE_VARIANT_IDS, LOOT_TABLES, lootTableFor, rollLoot, GRENADES, GRENADE_FF_RATIO, churchCost, LAIR_TEMPLATES, ASSET_STRUCTURE_PROPOSAL, migrateSave, defaultHeroProgression, defaultLootCounters, defaultQuestState, defaultJournal, RULES_SUMMARY } from './rules.js';
 import { createWeather } from './weather.js';
 import { TREES_SPECIES, TREES_STATE, TREE_SEASONS, loadTreeRegistry, treeFileFor, preloadTreeSprites, treeRegistryReport } from './trees.js';
@@ -1484,7 +1488,9 @@ const MONSTER_EMOJI={wolf:'🐺',goblin:'👺',orc:'👹',troll:'🧌',golem:'�
 const FISTS='Кулаки', RAGS='Тряпичная одежда';
 function isFists(w){ return !!w && (w.name===FISTS || w.id==='fists'); }
 function isStartingRags(it){ return !!it && (it.starting===true || it.name===RAGS); }
-function canSellItem(it){ return !!it && !it.unsellable && !isStartingRags(it) && (it.sell||0)>0; }
+/* Цена продажи: 25/50/65/80% от цены покупки по тирам. */
+function sellValue(it){ return it?sellPriceFor(it):0; }
+function canSellItem(it){ return !!it && !it.unsellable && !isStartingRags(it) && sellValue(it)>0; }
 function canUnequipItem(it){ return !!it && !it.unequippable && !isStartingRags(it); }
 function weaponKind(name){
   const n=name.toLowerCase();
@@ -5580,7 +5586,7 @@ function shopCategoryFromTitle(title){
 function shopCategoryAvailable(id,def,stock){
   // Вкладка существует только там, где renderShop действительно рисует раздел.
   // Сырой запас SHOP_STOCK не годится: он бывает запасом для продажи, а не прилавком.
-  if(id==='sale') return !['tavern','inn','church','hall'].includes(def.id);
+  if(id==='sale') return true;
   if(id==='weapons') return ['weapons','forge','armory','market'].includes(def.id);
   if(id==='armor') return ['armory','armor','weapons','market'].includes(def.id);
   if(id==='magic') return def.id==='magic';
@@ -5641,7 +5647,7 @@ function renderShopSale(def){
   const sellables=game.bag.filter(i=>!equipped.has(i.uid)&&canSellItem(i));
   if(!sellables.length) shopRow('•','Пока пусто','Находите предметы на карте',[shopButton('—',null,true)],'ПРОДАЖА');
   sellables.forEach(it=>{
-    const total=Math.max(1,Math.round(it.sell||1))*(it.count||1);
+    const total=Math.max(1,Math.round(sellValue(it)))*(it.count||1);
     const name=itemDisplayName(it)+(it.count>1?' ×'+it.count:'');
     shopRow(itemIconHtml(it),name,'Цена продажи: 🪙 '+total,
       [shopButton('Продать '+total,()=>{ sellBagItem(it.uid,true); renderShop(); },false,'sell')],'ПРОДАЖА',
@@ -5912,7 +5918,7 @@ function sellBagItem(uid,silent){
   const i=game.bag.find(x=>x.uid===uid); if(!i) return false;
   if(!canSellItem(i)){ if(!silent) toast('Этот предмет нельзя продать.'); return false; }
   if(party().some(h=>Object.values(h.equip).includes(uid))){ toast('Сначала снимите предмет.'); return false; }
-  const gain=Math.round(i.sell)*(i.count||1);
+  const gain=Math.round(sellValue(i))*(i.count||1);
   game.gold+=gain;
   game.bag.splice(game.bag.indexOf(i),1);
   if(!silent){ toast('Продано: '+i.name+' (+🪙 '+gain+')'); sfx('coins'); }
@@ -6198,16 +6204,19 @@ function visibleShopIconSrcs(){
 /* Контейнеры хранят категории предметов и имеют ограничение по числу слотов.
    Вес самих контейнеров добавляется к общей нагрузке героя; содержимое остаётся
    в game.bag, поэтому экипировка, лавка и ремесло работают с тем же списком. */
+/* Роли ёмкостей совпадают с CONTAINER_PURPOSES в items.js:
+   мошна — монеты и драгоценности, пояс — зелья/травы/еда, сумка и сундук —
+   только вместимость без веса. */
 const CONTAINER_DEFS=[
   {id:'pockets',name:'Карманы',capacity:8,step:2,cost:4,weight:0,
     accept:['potion','liquid','herb','food','scroll','material','crystal','grenade']},
   {id:'belt',name:'Пояс',capacity:6,step:2,cost:5,weight:0,
     accept:['potion','liquid','herb','food','grenade']},
-  {id:'purse',name:'Мошна',capacity:1,step:1,cost:3,weight:0,accept:[]},
+  {id:'purse',name:'Мошна',capacity:1,step:1,cost:3,weight:0,accept:['crystal']},
   {id:'bag',name:'Сумка',capacity:16,step:4,cost:8,weight:0,
-    accept:['weapon','armor','potion','liquid','herb','food','scroll','material','crystal','grenade','container','misc','chest']},
+    accept:['weapon','armor','potion','liquid','herb','food','scroll','material','crystal','grenade','container','misc']},
   {id:'chest',name:'Сундук',capacity:12,step:3,cost:10,weight:0,
-    accept:['weapon','armor','scroll','material','crystal','grenade','container','chest']}
+    accept:['weapon','armor','scroll','material','crystal','grenade','container','misc']}
 ];
 const INV_TABS=['Общий','Оружие','Броня','Магия','Травы','Еда','Гранаты','Свитки','Ремесло'];
 function ensureContainers(snap){
@@ -6294,9 +6303,12 @@ function pickContainerFor(it){
   }
   return null;
 }
+// Нагрузка считается по надетым вещам и снаряжённым ёмкостям.
+// Сумка и сундук живут в инвентаре и веса не добавляют.
+const WORN_CONTAINER_IDS=['belt','purse'];
 function containerWeight(){
   if(!game||!game.containers) return 0;
-  return round1(CONTAINER_DEFS.reduce((sum,def)=>sum+(Number((game.containers[def.id]||{}).weight)||0),0));
+  return round1(WORN_CONTAINER_IDS.reduce((sum,id)=>sum+(Number((game.containers[id]||{}).weight)||0),0));
 }
 function containerTabLabel(def){
   const st=containerState(def.id), cls=containerMastery(st);
@@ -6593,9 +6605,9 @@ function itemMainStats(it){
   }
   if(it.type==='container'){
     return [{label:'Слотов',value:String(it.capacity||0)},{label:'Вес',value:String(itemWeight(it))},
-      {label:'Тир',value:((containerTier(it.tier||'rusty')||{}).name||'—')},{label:'Цена',value:'🪙 '+(it.sell||0)}];
+      {label:'Тир',value:((containerTier(it.tier||'rusty')||{}).name||'—')},{label:'Цена',value:'🪙 '+sellValue(it)}];
   }
-  const stats=[{label:'Цена',value:'🪙 '+(it.sell||it.cost||0)}];
+  const stats=[{label:'Цена',value:'🪙 '+(sellValue(it)||it.cost||0)}];
   if(itemWeight(it)>0) stats.push({label:'Вес',value:String(itemWeight(it))});
   if(it.count>1) stats.push({label:'Количество',value:'×'+it.count});
   return stats;
@@ -7162,13 +7174,7 @@ function renderInventory(){
   $('invTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ invTab=b.dataset.tab; invArmedSlot=null; renderInventory(); });
   const list=$('invList'); list.innerHTML='';
 
-  // Вес и нагрузка main остаются видимыми рядом с сеткой предметов PR #9.
-  const li=loadInfo(h);
-  const loadEl=document.createElement('div');
-  loadEl.className='loadbar '+li.level;
-  loadEl.title=loadTitle(h,null);
-  loadEl.innerHTML='<span class="loadFill" style="width:'+Math.min(100,li.percent)+'%"></span><span class="loadText">🎒 '+loadText(li)+'</span>';
-  list.appendChild(loadEl);
+  // Нагрузка уже показана в манекене — над сеткой её не дублируем.
 
   // Все слоты манекена дублируются компактными плашками: сюда входят и старые
   // слоты PR #9 (body/legs/feet/shield/weapon/hands/helmet/amulet), и новые main
@@ -7326,39 +7332,34 @@ function renderInventory(){
       }
     }
   }
-  // Вкладки оружия и брони показывают иерархию семейств: заголовок, затем
-  // предметы этой семьи от простого к сложному. Сетка растёт по высоте.
+  // Вкладки оружия и брони показывают иерархию семейств: заголовки выносятся
+  // над сеткой, а сама сетка остаётся ровно 5×5 и не прокручивается.
   const groupedTab=invTab==='Оружие'||invTab==='Броня';
+  let gridCells=cells;
   if(groupedTab){
     const ordered=familyCells(cells);
-    grid.classList.add('grouped');
-    if(!ordered.length){
-      const empty=document.createElement('div'); empty.className='invCell empty emptyNote';
-      empty.textContent='Пусто'; grid.appendChild(empty);
-    }else{
-      ordered.forEach(c=>{
-        if(c.groupHeader){
-          const head=document.createElement('div'); head.className='invGroupHead';
-          head.textContent=c.groupHeader; grid.appendChild(head);
-        }else grid.appendChild(makeInvCell(c));
-      });
+    const heads=ordered.filter(c=>c.groupHeader).map(c=>c.groupHeader);
+    gridCells=ordered.filter(c=>!c.groupHeader);
+    if(heads.length){
+      const bar=document.createElement('div'); bar.className='invGroupHeads';
+      bar.innerHTML=heads.map(h=>'<span class="invGroupHead">'+esc(h)+'</span>').join('');
+      list.appendChild(bar);
     }
-  }else{
-    const visible=cells.slice(0,INVENTORY_GRID.cells);
-    visible.forEach(c=>grid.appendChild(makeInvCell(c)));
-    for(let i=visible.length;i<INVENTORY_GRID.cells;i++){
-      const empty=document.createElement('div'); empty.className='invCell empty'; empty.title='Пустая клетка';
-      if(!cells.length&&i===0){
-        empty.classList.add('emptyNote');
-        empty.textContent='Пусто';
-      }
-      grid.appendChild(empty);
+  }
+  const visible=gridCells.slice(0,INVENTORY_GRID.cells);
+  visible.forEach(c=>grid.appendChild(makeInvCell(c)));
+  for(let i=visible.length;i<INVENTORY_GRID.cells;i++){
+    const empty=document.createElement('div'); empty.className='invCell empty'; empty.title='Пустая клетка';
+    if(!gridCells.length&&i===0){
+      empty.classList.add('emptyNote');
+      empty.textContent='Пусто';
     }
-    if(cells.length>INVENTORY_GRID.cells){
-      const over=document.createElement('div'); over.className='invNote';
-      over.textContent='Сетка '+INVENTORY_GRID.cols+'×'+INVENTORY_GRID.rows+' заполнена: ещё '+(cells.length-INVENTORY_GRID.cells)+' предметов не показаны.';
-      list.appendChild(over);
-    }
+    grid.appendChild(empty);
+  }
+  if(gridCells.length>INVENTORY_GRID.cells){
+    const over=document.createElement('div'); over.className='invNote';
+    over.textContent='Сетка '+INVENTORY_GRID.cols+'×'+INVENTORY_GRID.rows+' заполнена: ещё '+(gridCells.length-INVENTORY_GRID.cells)+' предметов не показаны.';
+    list.appendChild(over);
   }
   list.appendChild(grid);
   const detail=document.createElement('div');
@@ -8947,7 +8948,7 @@ function regenOutsideBattle(now){
 function weatherCycleSteps(){
   return clamp(Number(settings&&settings.weatherCycleSteps!=null?settings.weatherCycleSteps:WEATHER_CYCLE_STEPS)||WEATHER_CYCLE_STEPS,10,500);
 }
-// Сезон задаёт погоду, а cycles из main задаёт частоту её смены; счётчик шагов игры отключён (docs/DESIGN.md).
+// Сезон задаёт погоду, а cycles из main — частоту её смены; ходы учитываются и видны в HUD.
 function updateWeatherByTurn(){
   if(!game) return;
   const season=currentSeason();
@@ -9298,7 +9299,7 @@ function shopReport(){
   const bottomSale=$('shopList')?$('shopList').querySelector('[data-sale="1"]'):null;
   if(opened&&def.id!=='hall'&&(!catPanel||catPanel.querySelectorAll('.sc-row').length<2))
     errors.push('Нет разбивки ассортимента справа');
-  if(opened&&!['tavern','inn','church','hall'].includes(def.id)&&(!saleTab||!/Продажа/.test(saleTab.textContent)))
+  if(opened&&(!saleTab||!/Продажа/.test(saleTab.textContent)))
     errors.push('Нет вкладки «Продажа» в шапке лавки');
   if(bottomSale) errors.push('Вкладка «Продажа» осталась внизу списка товаров');
   const buttons=$('shopList')?Array.from($('shopList').querySelectorAll('button.act')):[];
