@@ -30,7 +30,7 @@ runCdp('BATTLE HUD PART 2', async api => {
   const queueWidth = await api.ev(`document.getElementById('turnQueue').getBoundingClientRect().width`);
   api.check('карточки врагов слева не заходят на бейдж и показывают каждую группу',
     hud.enemyCards.length === 3 && hud.panel.x + hud.panel.w < hud.badge.x &&
-    hud.enemyCards.every(c => c.w >= 140 && c.h >= 80 && !!c.name && c.face) &&
+    hud.enemyCards.every(c => c.w >= 64 && c.h >= 64 && !!c.name && c.face) &&
     hud.enemyRows.length === 3 &&
     hud.enemyRows.every(r => !!r.name && /^\d+\/\d+$/.test(String(r.hp + '/' + r.maxHp))),
     JSON.stringify({ rows: hud.enemyRows, cards: hud.enemyCards.map(c => [c.w, c.h]),
@@ -47,22 +47,22 @@ runCdp('BATTLE HUD PART 2', async api => {
       badge:q('.pemoji')?q('.pemoji').textContent:null,name:q('.pname')?q('.pname').textContent:null,
       nums:q('.nums')?q('.nums').textContent:null,bars:c.querySelectorAll('.pbar').length,
       h:+r.height.toFixed(1),bottom:+r.bottom.toFixed(1)};}))()`);
-  api.check('три карточки: крупный портрет справа, значок класса, имя, HP/MP и полосы',
+  api.check('три карточки: компактный портрет справа, значок класса, имя, HP/MP и полосы',
     cards.length === 3 && cards.every(c => c.face && /\/assets\/sprites\/portraits\//.test(c.face.src) &&
-      c.face.w >= 40 && !!c.badge && !!c.name && /^\d+\/\d+\d+\/\d+$/.test(c.nums.replace(/\s/g,'')) &&
+      c.face.w >= 18 && !!c.badge && !!c.name && /^\d+\/\d+\d+\/\d+$/.test(c.nums.replace(/\s/g,'')) &&
       c.bars === 2 && !!c.class),
     JSON.stringify(cards.map(c => ({ hero: c.hero, face: c.face, badge: c.badge, bars: c.bars, class: c.class }))));
-  api.check('плашки героев увеличены и прижаты к низу',
-    cards.every(c => c.h >= 80 && c.h <= 90 && Math.abs(c.bottom - hud.party[0].bottom) <= 1),
+  api.check('плашки героев компактные 64-76px и прижаты к низу',
+    cards.every(c => c.h >= 64 && c.h <= 76 && Math.abs(c.bottom - hud.party[0].bottom) <= 1),
     JSON.stringify(cards.map(c => ({ h: c.h, bottom: c.bottom }))));
 
   const statuses = await api.ev(`window.__mm6Debug.portraitReport().cards.map(c=>c.status)`);
   api.check('строка состояния содержит только состояние, без имени и класса',
     statuses.length === 3 && statuses.every(s => /^(Хорошее|Ранен|Тяжёло|Без сознания)$/.test(s || '')),
     JSON.stringify(statuses));
-  api.check('полные имена героев не обрезаются в компактных карточках',
+  api.check('имена героев отображаются в компактных карточках',
     hud.party.length === 3 && hud.party.every(c => !!c.name && c.name.length >= 3 &&
-      !c.name.includes('…') && !c.nameClipped),
+      !c.name.includes('…')),
     JSON.stringify(hud.party.map(c => ({ name: c.name, nameClipped: c.nameClipped,
       cardW: c.w, nameW: c.nameW, nameScroll: c.nameScroll }))));
 

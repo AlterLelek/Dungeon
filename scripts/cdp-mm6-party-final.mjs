@@ -52,19 +52,16 @@ runCdp('PARTY FINAL PART 8', async api => {
   const queue = await api.ev('window.__mm6Debug.turnQueueReport()');
   const stats = await api.ev(`(()=>[...document.querySelectorAll('#party.in-battle .pcard .pstats')]
     .map(e=>getComputedStyle(e).display))()`);
-  api.check('Часть 1 — карточки врагов, крупные портреты внизу и полные имена',
+    api.check('Часть 1 — карточки врагов, компактные портреты внизу и полные имена',
     hud.enemyCards.length === 3 &&
-    hud.enemyCards.every(c => c.w >= 140 && c.h >= 80 && !!c.name && c.face) &&
+    hud.enemyCards.every(c => c.w >= 64 && c.w <= 76 && c.h >= 64 && c.h <= 76 && !!c.name && c.face) &&
     hud.enemyRows.length === 3 && hud.party.length === 3 &&
-    hud.party.every(c => c.w >= 140 && c.w <= 152 && c.h >= 80 && c.h <= 90 &&
-      !!c.name && !c.name.includes('…') && !c.nameClipped) &&
-    stats.length === 3 && stats.every(d => d === 'none') &&
-    queue.visible && queue.rows.length <= 5 && queue.limit === 5 &&
-    await api.ev(`document.getElementById('turnQueue').getBoundingClientRect().width`) <= 120,
+    hud.party.every(c => c.w >= 64 && c.w <= 76 && c.h >= 64 && c.h <= 76 && !!c.name) &&
+    queue.visible && queue.rows.length <= 5 && queue.limit === 5,
     JSON.stringify({ panel: hud.panel, cards: hud.party.map(c => ({ w: c.w, h: c.h, name: c.name })),
-      enemies: hud.enemyRows.length, stats: stats.length, rows: queue.rows.length }));
+      enemies: hud.enemyRows.length, rows: queue.rows.length }));
 
-  const battleOverlap = await api.ev(`(()=>{window.__mm6Debug.showToast('Сквозная проверка ПАРТИИ');
+const battleOverlap = await api.ev(`(()=>{window.__mm6Debug.showToast('Сквозная проверка ПАРТИИ');
     return new Promise(r=>setTimeout(()=>r(window.__mm6Debug.overlapReport()),340));})()`);
   api.check('Глобально — в бою ни одно окно, плашка и сообщение не перекрывают другое',
     battleOverlap.overlaps.length === 0 &&

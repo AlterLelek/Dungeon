@@ -112,7 +112,7 @@ try {
   const hud = await ev(`window.__mm6Debug.battleHudReport()`);
   check('враги — отдельные карточки слева с полными именами и HP',
     hud.enemyCards.length === 3 &&
-    hud.enemyCards.every(c => c.w >= 140 && c.h >= 80 && !!c.name && c.face) &&
+    hud.enemyCards.every(c => c.w >= 64 && c.h >= 64 && !!c.name && c.face) &&
     hud.enemyRows.length === 3 && hud.enemyRows.every(r => !!r.name &&
       /^\d+\/\d+$/.test(String(r.hp + '/' + r.maxHp))),
     JSON.stringify({ cards: hud.enemyCards.map(c => [c.w, c.h]), rows: hud.enemyRows }));
@@ -124,18 +124,18 @@ try {
     return {emoji:q('.pemoji').fontSize,nums:q('.nums').fontSize,miniDisplay:q('.mini').display,
       bar:q('.pbar').height,mpBar:q('.pbar.mp').height,stats:q('.pstats').display,
       level:q('.plevel').display,face:q('.pface').width,cardClass:e.dataset.class};})()`);
-  check('плашки героев увеличены, полосы и портреты крупнее',
-    cardStyle && parseFloat(cardStyle.nums) >= 9 && parseFloat(cardStyle.nums) <= 11 &&
-    parseFloat(cardStyle.bar) >= 5 && parseFloat(cardStyle.bar) <= 6 &&
-    parseFloat(cardStyle.mpBar) >= 5 && parseFloat(cardStyle.mpBar) <= 6 &&
-    parseFloat(cardStyle.face) >= 40, JSON.stringify(cardStyle));
+  check('плашки героев компактные 64-76px, полосы и портреты видны',
+    cardStyle && parseFloat(cardStyle.nums) >= 7 && parseFloat(cardStyle.nums) <= 18 &&
+    parseFloat(cardStyle.bar) >= 4 && parseFloat(cardStyle.bar) <= 6 &&
+    parseFloat(cardStyle.mpBar) >= 4 && parseFloat(cardStyle.mpBar) <= 6 &&
+    parseFloat(cardStyle.face) >= 17, JSON.stringify(cardStyle));
   check('в бою портрет справа, старая длинная строка и статы скрыты, статы боя видны',
     cardStyle && cardStyle.miniDisplay !== 'none' && cardStyle.stats === 'none' &&
-    cardStyle.level === 'none' && parseFloat(cardStyle.face) >= 40 && !!cardStyle.cardClass,
+    cardStyle.level === 'none' && parseFloat(cardStyle.face) >= 18 && !!cardStyle.cardClass,
     JSON.stringify(cardStyle));
   const stageBottom = await ev(`document.getElementById('stage').getBoundingClientRect().bottom`);
-  check('три портрета героев остаются внизу',
-    hud.party.length === 3 && hud.party.every(c => c.h >= 80 && c.h <= 90) &&
+  check('три компактных портрета героев остаются внизу',
+    hud.party.length === 3 && hud.party.every(c => c.h >= 64 && c.h <= 76) &&
     hud.party.every(c => Math.abs(c.bottom - stageBottom) <= 10),
     JSON.stringify({ heights: hud.party.map(c => c.h), bottom: hud.party[0]?.bottom, stageBottom }));
   const queue = await ev(`window.__mm6Debug.turnQueueReport()`);
