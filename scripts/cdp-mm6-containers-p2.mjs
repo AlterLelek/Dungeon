@@ -119,13 +119,13 @@ try {
   // Каталог ёмкостей продолжает тиры PR #24, но задаёт назначение и полный вес.
   const catalog = await ev('window.__mm6Debug.itemsReport()');
   check('каталог ёмкостей: назначение, полный вес и объём', catalog.ok &&
-    catalog.containers.chest.purpose === 'броня' && catalog.containers.chest.weight === 10 &&
+    catalog.containers.chest.purpose === 'снаряжение' && catalog.containers.chest.weight === 0 &&
     catalog.containers.chest.volume === 12 && catalog.containers.chest.worn === false &&
-    catalog.containers.bag.purpose === 'оружие' && catalog.containers.bag.weight === 5 &&
+    catalog.containers.bag.purpose === 'припасы' && catalog.containers.bag.weight === 0 &&
     catalog.containers.bag.volume === 16 && catalog.containers.bag.worn === false &&
-    catalog.containers.purse.purpose === 'травы' && catalog.containers.purse.weight === 0.3 &&
+    catalog.containers.purse.purpose === 'монеты и драгоценности' && catalog.containers.purse.weight === 0.3 &&
     catalog.containers.purse.volume === 4 && catalog.containers.purse.worn === true &&
-    catalog.containers.belt.purpose === 'свитки' && catalog.containers.belt.weight === 0.4 &&
+    catalog.containers.belt.purpose === 'зелья, травы и еда' && catalog.containers.belt.weight === 0.4 &&
     catalog.containers.belt.volume === 6 && catalog.containers.belt.worn === true,
     JSON.stringify(catalog.containers));
   check('классы 1/2/3 дают +2/+4/+6 и требуют носку', catalog.containerClasses.length === 3 &&
@@ -137,7 +137,7 @@ try {
   const bagCatalog = await ev(`(()=>{const g=window.__mm6State(),it=g.bag.find(x=>x.uid==='${bagUid}');
     return it?{id:it.id,weight:it.weight,capacity:it.capacity,kind:it.containerKind,tier:it.tier,mastery:it.mastery}:null;})()`);
   check('предмет ёмкости из каталога несёт вес, слоты и ранг', !!bagUid && bagCatalog &&
-    bagCatalog.id === 'bag_fine' && bagCatalog.weight === 5.4 && bagCatalog.capacity === 20 &&
+    bagCatalog.id === 'bag_fine' && bagCatalog.weight === 0.4 && bagCatalog.capacity === 20 &&
     bagCatalog.kind === 'bag' && bagCatalog.tier === 'reinforced' && bagCatalog.mastery === 'leading',
     JSON.stringify(bagCatalog));
   const wornTogether = await ev(`(()=>{const d=window.__mm6Debug,chest=d.addCatalogItem('chest_plain');
@@ -178,13 +178,13 @@ try {
   check('авто-подбор раскладывает по категориям',
     placed.herb === 'belt' && placed.scroll === 'pockets' && placed.weapon === 'bag', JSON.stringify(placed));
 
-  // Вес контейнера увеличивает общий вес.
-  await ev(`(()=>{window.__mm6State().containers.bag.weight=3;return true;})()`);
+  // Вес снаряжённого контейнера (пояс/мошна) увеличивает общий вес.
+  await ev(`(()=>{window.__mm6State().containers.belt.weight=3;return true;})()`);
   const weighted = await report();
-  check('вес контейнера прибавляется к нагрузке',
+  check('вес надетого контейнера прибавляется к нагрузке',
     weighted.weight === 3 && weighted.totalWeight === weighted.gearWeight + 3,
     JSON.stringify({ weight: weighted.weight, gear: weighted.gearWeight, total: weighted.totalWeight }));
-  await ev(`(()=>{window.__mm6State().containers.bag.weight=0;return true;})()`);
+  await ev(`(()=>{window.__mm6State().containers.belt.weight=0;return true;})()`);
 
   // Ручное перекладывание через API и через кнопку на ячейке.
   check('ручное перекладывание в другой контейнер',
