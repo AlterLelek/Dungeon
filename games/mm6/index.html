@@ -301,7 +301,12 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .mq-desc{margin-top:7px;padding:7px 8px;border-radius:8px;border:1px solid rgba(251,191,36,.22);background:rgba(251,191,36,.06);font-size:10px;line-height:1.4;color:#c8cfe4;text-align:left;min-height:53px;max-height:53px;overflow-y:auto;overflow-wrap:anywhere}
 .mq-desc b{color:#ffe9b0;display:block;font-size:11px;margin-bottom:1px}
 .mq-desc small{display:block;color:#9aa4c2;font-size:9px;margin-top:3px}
+.unequipBtn{margin-top:5px;min-height:30px;padding:5px 12px;border-radius:7px;border:1px solid rgba(251,191,36,.5);
+  background:rgba(251,191,36,.12);color:#ffe9b0;font-size:10px;font-weight:800;cursor:pointer}
+.unequipBtn:hover{border-color:#fbbf24;background:rgba(251,191,36,.22)}
 .mannequin .bad{color:#fca5a5;font-size:10px;margin-top:6px;line-height:1.35}
+.unequipBtn{display:inline-block;margin-top:6px;padding:4px 10px;border:1px solid rgba(248,113,113,.5);border-radius:6px;background:rgba(248,113,113,.15);color:#fca5a5;font-size:10px;font-weight:700;cursor:pointer;transition:all .12s}
+.unequipBtn:hover{background:rgba(248,113,113,.3);border-color:#fca5a5;color:#fecaca}
 .loadbar{position:relative;margin:6px 0;padding:6px 8px;border:1px solid rgba(255,255,255,.16);border-radius:8px;background:rgba(0,0,0,.35);font-size:10px;color:#d7dcf0;overflow:hidden}
 .loadbar .loadFill{position:absolute;left:0;top:0;bottom:0;opacity:.28}
 .loadbar.normal .loadFill{background:#4ade80}.loadbar.encumbered .loadFill{background:#fbbf24}.loadbar.overload .loadFill{background:#ef4444}
@@ -380,6 +385,7 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .icardStat{padding:3px 4px;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);min-width:0}
 .icardStat small{display:block;color:#8d98b8;font-size:8px;letter-spacing:.4px;text-transform:uppercase;white-space:nowrap}
 .icardStat b{display:block;color:#ffe9b0;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icardStat[data-stat="Эффект"]{grid-column:span 2}
 .icardLines{display:flex;flex-direction:column;gap:2px}
 .icardLine{display:flex;gap:6px;min-width:0}
 .icardLine small{flex:0 0 62px;color:#8d98b8;font-size:9px;text-transform:uppercase;letter-spacing:.4px}
@@ -490,6 +496,10 @@ body.no-npc-gestures #shopSeller g{animation:none!important;transition:none!impo
 .sc-row b{color:#ffe9b0;font-size:10px;text-align:right}
 .sc-total{margin-top:6px;padding-top:5px;border-top:1px solid rgba(251,191,36,.35);color:#ffe09a;font-weight:800}
 .ellip{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Монета — SVG: эмодзи 🪙 есть не во всех шрифтах и рисовалось пустым местом. */
+.coin{width:1em;height:1em;object-fit:contain;vertical-align:-.14em;display:inline-block}
+.coinVal{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;vertical-align:middle}
+.coinVal b{font:inherit;color:inherit}
 .rowItem .info b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rowItem .info small{overflow-wrap:anywhere}
 .setAcc{border:1px solid rgba(255,255,255,.1);border-radius:9px;margin:7px 0;background:rgba(255,255,255,.025)}
@@ -595,8 +605,11 @@ body.no-npc-gestures .npcDialogue svg g,body.no-npc-gestures #worldNpcSprite g{a
 body.enemy-plate .npcDialogue:not(.in-shop){display:none}
 body.map-open #party .pface,body.map-open #worldNpcSprite{display:none}
 @media (max-width:520px) and (orientation:portrait){
-  .npcDialogue:not(.in-shop){left:8px!important;right:8px!important;width:auto!important}
   #worldNpcSprite{width:92px;height:102px}
+}
+@media (max-width:620px){
+  /* На узких окнах диалог раньше уходил левым краем за экран: right:230px + width:372px. */
+  .npcDialogue:not(.in-shop){left:8px!important;right:8px!important;width:auto!important;max-width:none}
 }
 @media (max-width:620px){.invBody,#shopBody{flex-direction:column;align-items:stretch}.mannequin{width:100%;flex:none}.mq-stage{max-width:min(220px,72vw)}.invGrid{grid-template-columns:repeat(5,minmax(0,1fr))}#shopCategories{position:static;flex:none}.box{padding:13px}}
 /* ===== РАЗМЕР ЭКРАНА: ПК / ГОРИЗОНТАЛЬ / ВЕРТИКАЛЬ ТЕЛЕФОНА ===== */
@@ -733,7 +746,7 @@ body:has(#party.in-battle) #controls .leftDock{top:auto;bottom:120px}
 
 <div id="shop" class="overlay hidden"><div class="box">
   <div id="shopSticky">
-    <div class="head"><h2 id="shopTitle">🛒 Лавка</h2><div id="shopRes"><span>🪙 <b id="shopGold">0</b></span><span>💎 <b id="shopCrystals">0</b></span><button class="link" id="shopClose">Закрыть [B]</button></div></div>
+    <div class="head"><h2 id="shopTitle">🛒 Лавка</h2><div id="shopRes"><span><img class="coin" src="../../assets/sprites/ui/coin.svg" alt="монеты"> <b id="shopGold">0</b></span><span>💎 <b id="shopCrystals">0</b></span><button class="link" id="shopClose">Закрыть [B]</button></div></div>
     <div class="tabs" id="shopTabs"></div>
   </div>
   <div class="shopScene">
@@ -1982,9 +1995,6 @@ function bindSettings(){
 
 /* --- Загрузка спрайтов и иконок из Dungeon28 (без покадровой анимации) --- */
 const SPRITE_BASE='../../assets/sprites/';
-const KENNEY_BASE='../../assets/kenney/';
-const KENNEY_TILES=KENNEY_BASE+'tiles/';
-const KENNEY_ITEMS=KENNEY_BASE+'items/';
 const imgCache={};
 const assetErrors=[], pendingAssetErrors=[];
 function assetErrorText(path,reason){
@@ -2059,12 +2069,11 @@ function drawSprite(path,x,y,w,h,tint){
 await loadTreeRegistry();
 preloadTreeSprites(spriteImg);
 const ITEM_SPRITES={
-  coin:KENNEY_ITEMS+'coin.png', star:SPRITE_BASE+'ui/star.png', shield:KENNEY_ITEMS+'shield.png',
-  lightning:SPRITE_BASE+'ui/lightning.png', sword:KENNEY_ITEMS+'sword.png',
-  axe:KENNEY_ITEMS+'axe.png', staff:KENNEY_ITEMS+'staff.png', bow:KENNEY_ITEMS+'bow.png',
-  armor:KENNEY_ITEMS+'armor_0.png', helmet:KENNEY_ITEMS+'helmet.png',
-  potion:KENNEY_ITEMS+'potion_blue.png', scroll:KENNEY_ITEMS+'scroll.png',
-  chest:KENNEY_ITEMS+'chest.png', herb:KENNEY_ITEMS+'herb.png'
+  coin:SPRITE_BASE+'ui/coin.svg', shield:'../../assets/items/armor/shield.svg',
+  sword:'../../assets/items/weapons/sword.svg', axe:'../../assets/items/weapons/axe.svg',
+  staff:'../../assets/items/weapons/staff.svg', bow:'../../assets/items/weapons/bow.svg',
+  armor:'../../assets/items/armor/breastplate.svg', helmet:'../../assets/items/head/helmet.svg',
+  chest:'../../assets/items/containers/chest.svg'
 };
 function itemIconId(it){
   if(!it) return 'coin';
@@ -2147,6 +2156,11 @@ function iconHtml(icon){
   const kind=iconKind(icon);
   if(kind&&ITEM_SPRITES[kind]) return '<img class="ic" src="'+ITEM_SPRITES[kind]+'" alt="">';
   return '<span class="ic">'+icon+'</span>';
+}
+/* Цена рисуется одной SVG-монетой: число и иконка не расходятся при переносе строк. */
+const COIN_SRC='../../assets/sprites/ui/coin.svg';
+function coinHtml(n,cls){
+  return '<span class="coinVal'+(cls?' '+cls:'')+'"><img class="coin" src="'+COIN_SRC+'" alt="монеты"><b>'+esc(String(n==null?0:n))+'</b></span>';
 }
 /* Слои предмета собираются из данных items.js: пятно школы → весь предмет → качество.
    Качество маскируется силуэтом базы, поэтому оно видно на предмете, а не вместо него. */
@@ -3749,7 +3763,32 @@ function looseInventoryCount(){
   const equipped=equippedUidSet();
   return game.bag.filter(i=>!equipped.has(i.uid)&&!i.container).length;
 }
+const COIN_STACK_MAX=10;
 function addItem(o){
+  /* Монеты — предмет со стопкой до 10 в одной клетке: остаток уходит в следующую. */
+  if(o&&o.type==='coin'&&o.count!==undefined){
+    let left=Math.max(1,Math.floor(Number(o.count)||1)), first=null;
+    while(left>0){
+      const found=game.bag.find(i=>i.id===o.id&&i.type==='coin'&&(i.count||1)<COIN_STACK_MAX);
+      if(found){
+        const add=Math.min(COIN_STACK_MAX-(found.count||1),left);
+        found.count=(found.count||1)+add; left-=add; first=first||found;
+        continue;
+      }
+      const part=Math.min(COIN_STACK_MAX,left);
+      const it=makeItem(Object.assign({},o,{count:part}));
+      const target=pickContainerFor(it);
+      if(!target&&looseInventoryCount()>=INVENTORY_GRID.cells){
+        lastAddBlocked=true;
+        toast('Инвентарь полон: сетка '+INVENTORY_GRID.cols+'×'+INVENTORY_GRID.rows+' занята.');
+        return first;
+      }
+      it.container=target||null;
+      if(!target) toast('Контейнер переполнен: предмет остался в инвентаре.');
+      game.bag.push(it); first=first||it; left-=part;
+    }
+    return first;
+  }
   const found=game.bag.find(i=>i.id&&i.id===o.id&&i.type===o.type);
   if(found&&o.count!==undefined){ found.count+=o.count||1; return found; }
   const it=makeItem(o);
@@ -3776,7 +3815,7 @@ function catalogTreasure(type,tier){
 function collectTreasure(c){
   const t=c.item, d=game.world.difficulty;
   const gm=DIFFICULTY.find(x=>x.id===d)||DIFFICULTY[1];
-  if(t.kind==='gold'){ const n=Math.round(rnd(t.min,t.max)*gm.gold); game.gold+=n; game.msg='Находка: 🪙 '+n+'.'; }
+  if(t.kind==='gold'){ const n=Math.round(rnd(t.min,t.max)*gm.gold); game.gold+=n; game.msg='Находка: '+n+' монет.'; }
   else if(t.kind==='herb'){ const h=pick(HERBS); addItem({id:h.id,type:'herb',name:h.name,icon:h.icon,desc:h.desc,cost:2,sell:1,effect:h.effect,value:h.value}); game.msg='Находка: '+h.icon+' '+h.name+'.'; }
   else if(t.kind==='crystal'){ addItem({id:'crystal',type:'crystal',name:'Кристалл',icon:'💎',cost:7,sell:6}); game.msg='Находка: 💎 кристалл.'; }
   else if(t.kind==='scroll'){ const s=pick(SCROLLS); addItem({id:s.id,type:'scroll',name:s.name,icon:s.icon,spell:s.spell,cost:s.cost,sell:Math.floor(s.cost*.5)}); game.msg='Находка: 📜 '+s.name+'.'; }
@@ -3809,13 +3848,13 @@ function openSmallChest(c){
     (c.lairChest.items||[]).forEach(id=>{ if(id!=='gold') entries.push({kind:'item',id,floor:false}); });
     if(Array.isArray(c.lairChest.gold)) entries.push({kind:'gold',amount:rnd(c.lairChest.gold[0],c.lairChest.gold[1])});
     const loot=materializeLoot(entries);
-    game.msg='Сундук логовища: 🪙 '+loot.gold+', вещей '+loot.items+'.';
+    game.msg='Сундук логовища: '+loot.gold+' монет, вещей '+loot.items+'.';
     toast(game.msg); pushHistory(game.msg,'neutral'); sfx('coins'); updateParty();
     return;
   }
   const gold=rnd(3,8); game.gold+=gold;
   if(Math.random()<.5){ const h=pick(HERBS); addItem({id:h.id,type:'herb',name:h.name,icon:h.icon,desc:h.desc,effect:h.effect,value:h.value,cost:2,sell:1}); }
-  game.msg='Сундук: 🪙 '+gold+'.'; toast(game.msg); sfx('chest');
+  game.msg='Сундук: '+gold+' монет.'; toast(game.msg); sfx('chest');
 }
 function openBossChest(){
   const m=currentMap(); if(!m||!m.boss.dead){ toast('Сначала победите босса.'); return false; }
@@ -3829,7 +3868,7 @@ function openBossChest(){
   addItem({id:'crystal',type:'crystal',name:'Кристалл',icon:'💎',cost:7,sell:6,count:2});
   const s=pick(SCROLLS); addItem({id:s.id,type:'scroll',name:s.name,icon:s.icon,spell:s.spell,cost:s.cost,sell:Math.floor(s.cost*.5)});
   const liq=pick(LIQUIDS); addItem({id:liq.id,type:'liquid',name:liq.name,icon:liq.icon,color:liq.color,stat:liq.stat,value:liq.value,cost:9,sell:5});
-  game.msg='Золотой сундук: 🪙 '+amount+', 💎×2, 📜, 🧴.';
+  game.msg='Золотой сундук: '+amount+' монет, 💎×2, 📜, 🧴.';
   toast('Золотой сундук открыт!'); sfx('chest'); sfx('coins'); shakeScreen();
   return true;
 }
@@ -4737,7 +4776,7 @@ function trainSkill(idx,id){
     h.skills=h.skills||{}; h.skills[id]=rank+1;
     h.skillXp[id]=skillPoints(h,id)-need;
     if(def.building==='magic'){ h.promotion=h.promotion||{}; h.promotion.spells=h.promotion.guild; }
-    restParty(); toast(def.name+': ранг '+h.skills[id]+' выучен за 🪙 '+cost+' и отдых.');
+    restParty(); toast(def.name+': ранг '+h.skills[id]+' выучен за '+cost+' монет и отдых.');
   });
 }
 function setGuildRank(h,rank){
@@ -4760,7 +4799,7 @@ function promoteGuild(idx){
   const next=GUILD_RANKS[cur+1], cost=guildRankCost(next,h.guildPoints||0);
   if(game.gold<cost){ toast('Не хватает золота гильдии: нужно '+cost+'.'); return false; }
   return buy(cost,()=>{ setGuildRank(h,next); restParty();
-    toast('Гильдия магии: ранг «'+next+'» открыт за 🪙 '+cost+' и отдых.'); });
+    toast('Гильдия магии: ранг «'+next+'» открыт за '+cost+' монет и отдых.'); });
 }
 function stockPeriod(){
   const minutes=game&&Number.isFinite(Number(game.gameMinutes))?Number(game.gameMinutes):8*60;
@@ -4797,14 +4836,14 @@ function resurrectAtChurch(){
   const dead=party().filter(h=>h.hp<=0);
   if(!dead.length){ toast('Воскрешать некого.'); return false; }
   const cost=churchTithe();
-  if(game.gold<cost){ toast('Не хватает десятины: нужно 🪙 '+cost+'.'); return false; }
+  if(game.gold<cost){ toast('Не хватает десятины: нужно '+cost+' монет.'); return false; }
   buy(cost,()=>{
     dead.forEach(h=>{
       h.hp=Math.max(1,Math.ceil(h.maxHp/2));
       h.mp=Math.max(0,Math.ceil(h.maxMp/2));
       h.statuses=[]; h.poison=0; h.poisonTurns=0;
     });
-    toast('Церковь воскресила: '+dead.map(heroName).join(', ')+' за 🪙 '+cost+'.');
+    toast('Церковь воскресила: '+dead.map(heroName).join(', ')+' за '+cost+' монет.');
   });
   updateParty();
   return true;
@@ -4816,7 +4855,7 @@ function trainLevel(idx){
   if(game.gold<cost){ toast('Не хватает золота тренеру: нужно '+cost+'.'); return false; }
   buy(cost,()=>{ h.level=next; restParty(); sfx('level_up');
     speakEvent(heroName(h)+', уровень '+next);
-    toast(heroName(h)+': уровень '+next+' пройден за 🪙 '+cost+' и отдых.'); });
+    toast(heroName(h)+': уровень '+next+' пройден за '+cost+' монет и отдых.'); });
   updateParty(); renderShop();
   return true;
 }
@@ -4968,8 +5007,8 @@ function finishBattle(win){
     pushLog('Босс повержен! Выберите награду.',C_NEUTRAL,'neutral');
     setTimeout(()=>showBossReward(m,b.boss),900);
   }else{
-    game.msg='Победа! Получено 🪙 '+totalGold+'.';
-    setTimeout(()=>{ if(game&&game.battle===b){ game.battle=null; updateParty(); updateControls(); toast('Победа! 🪙 '+totalGold); } },1100);
+    game.msg='Победа! Получено '+totalGold+' монет.';
+    setTimeout(()=>{ if(game&&game.battle===b){ game.battle=null; updateParty(); updateControls(); toast('Победа! '+totalGold+' монет'); } },1100);
   }
   updateParty();
 }
@@ -5130,12 +5169,18 @@ function shopFamilyRows(list,addRow){
   });
 }
 function shopButton(text,fn,disabled,cls,reason){
-  const b=document.createElement('button'); b.className='act'+(cls?' '+cls:''); b.textContent=text;
+  const raw=String(text==null?'':text);
+  const b=document.createElement('button'); b.className='act'+(cls?' '+cls:'');
+  const price=raw.match(/^🪙\s*(\d+)(.*)$/);
+  if(price){
+    b.dataset.price=price[1];
+    b.innerHTML=coinHtml(price[1])+esc(price[2]||'');
+  } else b.textContent=raw;
   if(disabled){
     b.disabled=true;
-    const why=reason||(/^🪙/.test(text)?'Не хватает золота':/Изучено/.test(text)?'Заклинание уже изучено':'Действие сейчас недоступно');
+    const why=reason||(price?'Не хватает золота':/Изучено/.test(raw)?'Заклинание уже изучено':'Действие сейчас недоступно');
     b.title=why;
-    if(!/⚠/.test(b.textContent)) b.textContent+=' ⚠';
+    if(!/⚠/.test(b.textContent)) b.appendChild(document.createTextNode(' ⚠'));
   } else b.onclick=fn;
   return b;
 }
@@ -5168,7 +5213,7 @@ function shopRow(icon,name,sub,buttons,mode,card){
   const stock=shopStockFor(name,mode,card);
   if(stock){
     sub+=' · '+(stock.left>0?'в наличии '+stock.left:'нет в наличии');
-    if(stock.left<=0) buttons.forEach(b=>{ if(b&&!b.disabled){ b.disabled=true; b.title='Товар распродан'; b.textContent+=' ⚠'; } });
+    if(stock.left<=0) buttons.forEach(b=>{ if(b&&!b.disabled){ b.disabled=true; b.title='Товар распродан'; b.appendChild(document.createTextNode(' ⚠')); } });
   }
   r.innerHTML=iconHtml(icon)+'<div class="info"><b class="ellip">'+esc(name)+'</b><small>'+sub+'</small></div>'+
     (mode?'<span class="ellip" style="font-size:8px;color:#9fb0d8;max-width:78px;text-align:right">'+mode+'</span>':'');
@@ -5432,7 +5477,7 @@ function completeQuest(qid){
     grantContainerTier(id,tierId);
   }
   game.journal.active=(game.journal.active||[]).filter(x=>x.id!==qid);
-  journalAdd('done',q,'Сдано в ратуше: 🪙 '+(r.gold||0)+', очков гильдии '+(r.points||0)+
+  journalAdd('done',q,'Сдано в ратуше: '+(r.gold||0)+' монет, очков гильдии '+(r.points||0)+
     (r.containerTier?', ёмкость «'+containerTier(r.containerTier).name+'»':'')+'.');
   toast('Задание сдано: '+q.title+'!'); sfx('coins'); updateParty(); renderShop(); return true;
 }
@@ -5461,7 +5506,7 @@ function renderQuestOffers(){
     const done=!!game.quests.done[q.id], accepted=!!game.quests.accepted[q.id];
     const p=game.quests.progress[q.id]||defaultQuestProgress();
     const r=q.reward||{};
-    const reward='🪙 '+(r.gold||0)+' · XP '+(r.xp||0)+' · очки гильдии '+(r.points||0)+
+    const reward=(r.gold||0)+' монет · XP '+(r.xp||0)+' · очки гильдии '+(r.points||0)+
       (r.rank?' · +'+r.rank+' ранг':'')+(r.containerTier?' · ёмкость «'+containerTier(r.containerTier).name+'»':'');
     let btn;
     if(done) btn=shopButton('✓ Выполнено',null,true);
@@ -5648,7 +5693,7 @@ function renderShopSale(def){
   sellables.forEach(it=>{
     const total=Math.max(1,Math.round(sellValue(it)))*(it.count||1);
     const name=itemDisplayName(it)+(it.count>1?' ×'+it.count:'');
-    shopRow(itemIconHtml(it),name,'Цена продажи: 🪙 '+total,
+    shopRow(itemIconHtml(it),name,'Цена продажи: '+coinHtml(total),
       [shopButton('Продать '+total,()=>{ sellBagItem(it.uid,true); renderShop(); },false,'sell')],'ПРОДАЖА',
       itemCardModel(it,party()[game.invHero||0]));
   });
@@ -5751,7 +5796,7 @@ function renderShop(){
       const need=next?guildPointsNeeded(next):0;
       shopRow('🏛',heroName(hero),'Ранг: '+cur+' · очков '+points+(need?'/'+need:'')+
         ' · носка: '+carryingRank(hero)+' ('+heroCarryingIds(hero).join(', ')+')'+
-        (next?' · следующий: '+next+(cost?' за 🪙 '+cost:' бесплатно'):' · высший ранг'),[
+        (next?' · следующий: '+next+(cost?' за '+cost+' монет':' бесплатно'):' · высший ранг'),[
         shopButton(next?(cost?'🪙 '+cost+' повысить ранг':'Повысить бесплатно'):'Высший ранг',()=>promoteGuild(i),
           !next||game.gold<cost,!next?'Высший ранг уже достигнут':'Не хватает золота')
       ],'ГИЛЬДИЯ');
@@ -5775,7 +5820,7 @@ function renderShop(){
       const q=(QUALITY[it.quality]||QUALITY[0]).id, cost=forgeCost(it)+2;
       const haveLiq=LIQUIDS.some(l=>game.bag.some(i=>i.type==='liquid'&&i.id===l.id));
       const options='<select data-liq>'+LIQUIDS.map(l=>'<option value="'+l.id+'">'+l.name+'</option>').join('')+'</select>';
-      row.innerHTML='<span class="ic">💍</span><div class="info"><b class="ellip">'+esc(it.name)+'</b><small>'+options+' · 🪙 '+cost+' · 💎 1</small></div>';
+      row.innerHTML='<span class="ic">💍</span><div class="info"><b class="ellip">'+esc(it.name)+'</b><small>'+options+' · '+coinHtml(cost)+' · 💎 1</small></div>';
       const ok=q>=1&&(it.reforges||0)<5&&game.gold>=cost&&crystals>0&&haveLiq;
       row.appendChild(shopButton('Зачаровать',()=>{
         const liqId=row.querySelector('select').value;
@@ -5787,7 +5832,7 @@ function renderShop(){
 
   if(stock.food){
     shopSec('Еда и напитки · кладётся в сумку, эффект применяется при использовании');
-    FOODS.forEach(f=>shopRow(f.icon,f.name,f.desc+' · 🪙 '+f.cost,[shopButton('🪙 '+f.cost+' купить',()=>buy(f.cost,()=>{
+    FOODS.forEach(f=>shopRow(f.icon,f.name,f.desc+' · '+coinHtml(f.cost),[shopButton('🪙 '+f.cost+' купить',()=>buy(f.cost,()=>{
       addItem({id:f.id,type:'food',name:f.name,icon:f.icon,hp:f.hp,mp:f.mp,desc:f.desc,cost:f.cost,sell:f.sell});
       shopNotice('Куплено: '+f.name);
     }),game.gold<f.cost)],'ЕДА'));
@@ -5826,7 +5871,7 @@ function renderShop(){
     const herbList=(stock.herbs||HERBS.map(x=>x.id)).map(id=>herb(id)).filter(Boolean);
     const herbPrice=stock.herbPrice||2;
     shopSec('Травы · базовый ассортимент');
-    herbList.forEach(x=>shopRow(x.icon,x.name,x.desc+' · роль: '+(x.role||'alchemy')+' · 🪙 '+herbPrice,
+    herbList.forEach(x=>shopRow(x.icon,x.name,x.desc+' · роль: '+(x.role||'alchemy')+' · '+coinHtml(herbPrice),
       [shopButton('🪙 '+herbPrice,()=>buy(herbPrice,()=>{
         addItem({id:x.id,type:'herb',name:x.name,icon:x.icon,desc:x.desc,effect:x.effect,value:x.value,cost:herbPrice,sell:1});
       }),game.gold<herbPrice)],'ПОКУПКА'));
@@ -5866,7 +5911,7 @@ function renderShop(){
     shopSec('Церковь · воскрешение');
     const cost=churchTithe(), dead=party().filter(x=>x.hp<=0).length;
     party().forEach(x=>{
-      shopRow('🕯',heroName(x),x.hp<=0?'Без сознания · десятина 🪙 '+cost:'В строю',[
+      shopRow('🕯',heroName(x),x.hp<=0?'Без сознания · десятина '+coinHtml(cost):'В строю',[
         shopButton(x.hp<=0?'🪙 '+cost+' воскресить':'В строю',()=>resurrectAtChurch(),
           x.hp>0||game.gold<cost,x.hp>0?'Уже в строю':'Не хватает десятины')
       ],'ЦЕРКОВЬ');
@@ -5920,7 +5965,7 @@ function sellBagItem(uid,silent){
   const gain=Math.round(sellValue(i))*(i.count||1);
   game.gold+=gain;
   game.bag.splice(game.bag.indexOf(i),1);
-  if(!silent){ toast('Продано: '+i.name+' (+🪙 '+gain+')'); sfx('coins'); }
+  if(!silent){ toast('Продано: '+i.name+' (+'+gain+' монет)'); sfx('coins'); }
   updateParty(); return true;
 }
 function hasNeedItem(id){
@@ -6441,16 +6486,15 @@ function weaponSprite(it){
   const n=(it.name||'').toLowerCase();
   if(isRingItem(it)||n.includes('амулет')||/стрел|колчан|болт/.test(n)) return null;
   const kind=it.wkind||weaponKind(it.name||'');
-  const q=clamp(Number(it.quality)||0,0,3);
   const v=spriteVariant(it,10);
   if(kind==='bow') return ITEM_SPRITE_BASE+'bow_'+v+'.svg';
   if(kind==='dagger') return ITEM_SPRITE_BASE+'dagger_'+v+'.svg';
   if(kind==='mace') return ITEM_SPRITE_BASE+'mace_'+v+'.svg';
   if(kind==='staff') return ITEM_SPRITE_BASE+'staff_'+v+'.svg';
-  if(kind==='axe') return ITEM_SPRITE_BASE+'axe_'+q+'.png';
-  if(kind==='hammer') return ITEM_SPRITE_BASE+(q>=2?'weapon_big_hammer.png':'weapon_hammer.png');
-  if(kind==='spear') return ITEM_SPRITE_BASE+'weapon_spear.png';
-  return ITEM_SPRITE_BASE+'sword_'+q+'.png';
+  if(kind==='axe') return '../../assets/items/weapons/axe.svg';
+  if(kind==='hammer') return '../../assets/items/weapons/mace.svg';
+  if(kind==='spear') return '../../assets/items/weapons/spear.svg';
+  return '../../assets/items/weapons/sword.svg';
 }
 function armorSprite(it){
   if(!it) return null;
@@ -6469,8 +6513,8 @@ function itemSpritePath(it){
   if(it.type==='weapon') return weaponSprite(it);
   if(it.type==='armor') return armorSprite(it);
   if(it.type==='herb') return ITEM_SPRITE_BASE+'herb_'+spriteVariant(it,20)+'.svg';
-  if(it.type==='crystal') return UI_SPRITE_BASE+'star.png';
-  if(it.type==='coin'||it.type==='gold') return UI_SPRITE_BASE+'coin.png';
+  if(it.type==='crystal') return null;
+  if(it.type==='coin'||it.type==='gold') return UI_SPRITE_BASE+'coin.svg';
   const n=((it.name||'')+' '+(it.id||'')).toLowerCase();
   if(/колчан|quiver/.test(n)) return ITEM_SPRITE_BASE+'quiver_'+spriteVariant(it,10)+'.svg';
   if(/стрел|arrow|болт/.test(n)) return ITEM_SPRITE_BASE+'arrow_'+spriteVariant(it,10)+'.svg';
@@ -6514,22 +6558,25 @@ function itemStatsText(it,h){
     if(block) s+=' · '+block;
     return s;
   }
-  if(it.type==='herb') return (it.desc||'Трава')+' · цена 🪙 '+it.sell;
-  if(it.type==='potion'||it.type==='liquid'){
-    const extra=it.heal?'+'+it.heal+' HP':it.mp?'+'+it.mp+' MP':(it.desc||'');
-    return (extra||'Зелье')+' · цена 🪙 '+it.sell;
+  if(it.type==='herb') return (it.desc||'Трава')+' · цена: '+it.sell+' монет';
+   if(it.type==='potion'||it.type==='liquid'){
+    const extra=itemEffectText(it)||it.desc||'Зелье';
+    return extra+' · цена: '+it.sell+' монет';
   }
   if(it.type==='scroll'){
     const sp=spell(it.spell)||{};
     return 'Свиток: '+(sp.name||'?')+' · '+(sp.desc||'')+' · '+((SPELL_TIERS.find(t=>t.id===sp.tier)||{}).name||'');
   }
-  if(it.type==='food') return (it.desc||'Еда')+((it.hp||it.mp)?' · +'+(it.hp||0)+' HP / +'+(it.mp||0)+' MP':'')+' · цена 🪙 '+it.sell;
+  if(it.type==='food'){
+    const eff=itemEffectText(it);
+    return (it.desc||'Еда')+(eff?' · '+eff:'')+' · цена: '+it.sell+' монет';
+  }
   if(it.type==='grenade'){
     const g=GRENADES[it.element]||{};
     return 'Урон '+g.damage+' · '+(g.effect||'')+(g.undeadMultiplier?' · ×'+g.undeadMultiplier+' нежити/дьяволам':'')+
-      ' · цена 🪙 '+it.sell;
+      ' · цена: '+it.sell+' монет';
   }
-  if(it.type==='material') return (it.desc||'Материал для ремесла')+' · цена 🪙 '+it.sell;
+  if(it.type==='material') return (it.desc||'Материал для ремесла')+' · цена: '+it.sell+' монет';
   if(it.type==='crystal') return 'Кристалл для зачарования.';
   if(it.type==='chest') return 'Сундук с добычей. Нажмите, чтобы открыть.';
   return it.desc||it.name||'';
@@ -6592,6 +6639,35 @@ function itemKindText(it){
   return ({herb:'Трава',potion:'Зелье',liquid:'Жидкость',scroll:'Свиток',food:'Еда',
     grenade:'Граната',material:'Материал',crystal:'Кристалл',chest:'Сундук'})[it.type]||'Предмет';
 }
+function itemEffectText(it){
+  if(!it) return '';
+  const parts=[];
+  const add=v=>{ if(v&&!parts.includes(v)) parts.push(v); };
+  if(it.healAll) add('+'+it.healAll+' HP отряду');
+  if(it.heal) add('+'+it.heal+' HP');
+  if(it.mp) add('+'+it.mp+' MP');
+  if(it.cure) add('снимает яд');
+  if(it.def) add('+'+(it.def>0?it.def:'')+' защиты');
+  if(it.atk) add('+'+it.atk+' атаки');
+  if(it.crystal) add('+1 кристалл');
+  if(it.frost) add('мороз по врагам');
+  if(it.stat&&it.value){
+    const stat={hp:'+'+it.value+' HP',mp:'+'+it.value+' MP',atk:'+'+it.value+' атаки',
+      def:'+'+it.value+' защиты',poison:'яд '+it.value,light:'свет '+it.value}[it.stat];
+    add(stat||it.stat+' '+it.value);
+  }
+  if(!parts.length&&it.effect){
+    const map={hp:'+'+it.value+' HP',mana:'+'+it.value+' MP',def:'+'+it.value+' защиты',
+      atk:'+'+it.value+' атаки',poison:'яд '+it.value,curse:'снимает проклятие',
+      crystal:'+'+it.value+' кристалл',slow:'замедление '+it.value};
+    add(map[it.effect]||'');
+  }
+  if(!parts.length&&(it.hp||it.mp)){
+    if(it.hp) add('+'+it.hp+' HP');
+    if(it.mp) add('+'+it.mp+' MP');
+  }
+  return parts.filter(Boolean).join(' · ');
+}
 function itemMainStats(it){
   if(!it) return [];
   if(it.type==='weapon'&&!isRingItem(it)&&!isAmuletItem(it)){
@@ -6604,11 +6680,20 @@ function itemMainStats(it){
   }
   if(it.type==='container'){
     return [{label:'Слотов',value:String(it.capacity||0)},{label:'Вес',value:String(itemWeight(it))},
-      {label:'Тир',value:((containerTier(it.tier||'rusty')||{}).name||'—')},{label:'Цена',value:'🪙 '+sellValue(it)}];
+      {label:'Тир',value:((containerTier(it.tier||'rusty')||{}).name||'—')},
+      {label:'Цена',value:String(sellValue(it)),html:coinHtml(sellValue(it))}];
   }
-  const stats=[{label:'Цена',value:'🪙 '+(sellValue(it)||it.cost||0)}];
+  const stats=[];
+  const effect=itemEffectText(it);
+  if(effect) stats.push({label:'Эффект',value:effect});
+  if(it.type==='scroll'){
+    const sp=spell(it.spell)||{};
+    if(sp.name) stats.push({label:'Заклинание',value:sp.name+(sp.desc?' · '+sp.desc:'')});
+  }
   if(itemWeight(it)>0) stats.push({label:'Вес',value:String(itemWeight(it))});
   if(it.count>1) stats.push({label:'Количество',value:'×'+it.count});
+  const price=sellValue(it)||it.cost||0;
+  stats.push({label:'Цена',value:String(price),html:coinHtml(price)});
   return stats;
 }
 function itemSchoolEntries(it,h){
@@ -6670,7 +6755,7 @@ function itemCardHtml(model,mode){
   if(!model) return '';
   const full=mode==='full';
   const stats=model.stats.map(s=>'<span class="icardStat" data-stat="'+esc(s.label)+'">'+
-    '<small>'+esc(s.label)+'</small><b>'+esc(s.value)+'</b></span>').join('');
+    '<small>'+esc(s.label)+'</small><b>'+(s.html||esc(s.value))+'</b></span>').join('');
   const schoolText=model.schools.length?model.schools.map(s=>
     '<span style="color:'+s.color+'" data-school="'+esc(s.id)+'">'+esc(s.name)+' · '+esc(s.text)+'</span>').join(' / '):
     'нет';
@@ -7122,7 +7207,9 @@ function mannequinDesc(h){
   if(!slot) return '<b>Манекен</b><span>Нажмите на слот, чтобы увидеть описание и надеть или снять предмет.</span>';
   const it=heroSlotItem(h,slot.id);
   if(!it) return '<b>'+esc(slot.label)+' · пусто</b><span>Сюда подходит: '+esc(slot.hint)+'. Нажмите на предмет в сетке справа, чтобы надеть.</span><small>Выбран пустой слот.</small>';
-  return '<b>'+esc(it.name)+'</b><span>'+esc(itemStatsText(it,h))+'</span><small>Повторное нажатие по слоту снимет предмет в инвентарь.</small>';
+  return '<b>'+esc(it.name)+'</b><span>'+esc(itemStatsText(it,h))+'</span>'+
+    '<button type="button" class="unequipBtn" data-unequip="'+esc(slot.id)+'">Снять</button>'+
+    '<small>Снятая вещь вернётся в сетку. Чтобы передать её другому герою: снимите здесь, выберите героя сверху и нажмите «Надеть» на предмете.</small>';
 }
 function handleSlotTap(h,slotId){
   const it=heroSlotItem(h,slotId);
@@ -7289,7 +7376,7 @@ function renderInventory(){
     const aBlock=!a?'Нет брони':game.shopType!=='armor'?'Нужна бронница':isStartingRags(a)?'Стартовая одежда не усиливается':(a.upgrades||0)>=5?'Достигнут лимит улучшений':'';
     cells.push({
       name:'Перековка оружия',
-      desc:(w?w.name+' · урон '+w.dmg+' · 🪙 '+wCost:'Нет оружия')+weightForecast(h,w)+(wBlock?' · '+wBlock:''),
+      desc:(w?w.name+' · урон '+w.dmg+' · цена: '+wCost+' монет':'Нет оружия')+weightForecast(h,w)+(wBlock?' · '+wBlock:''),
       sprite:w?itemSpritePath(w):null, blocked:!!wBlock,
       action:()=>{
         if(wBlock){ toast(wBlock); return; }
@@ -7298,7 +7385,7 @@ function renderInventory(){
     });
     cells.push({
       name:'Усиление брони',
-      desc:(a?a.name+' · защита '+a.armorDef+' · 🪙 '+aCost:'Нет брони')+(a?weightForecast(h,a):'')+(aBlock?' · '+aBlock:''),
+      desc:(a?a.name+' · защита '+a.armorDef+' · цена: '+aCost+' монет':'Нет брони')+(a?weightForecast(h,a):'')+(aBlock?' · '+aBlock:''),
       sprite:a?itemSpritePath(a):null, blocked:!!aBlock,
       action:()=>{
         if(aBlock){ toast(aBlock); return; }
@@ -7317,7 +7404,7 @@ function renderInventory(){
         cells.push({
           name:'Улучшить '+def.name+' · '+cls.name+' → '+next.name,
           desc:'Слотов: '+containerItems(def.id).length+'/'+st.capacity+' → '+nextContainerCapacity(def,st)+
-            ' · 🪙 '+cost+(over?' · предел мастерства':poor?' · не хватает золота':''),
+            ' · цена: '+cost+' монет'+(over?' · предел мастерства':poor?' · не хватает золота':''),
           blocked:over||poor,
           action:()=>upgradeContainer(def.id)
         });
@@ -7387,6 +7474,13 @@ function renderMannequin(){
     (restrictionText(h)?'<div class="bad">⚠ '+esc(restrictionText(h))+'</div>':'');
   $('mannequin').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{ game.invHero=Number(b.dataset.h); invSlot=null; invArmedSlot=null; renderInventory(); });
   $('mannequin').querySelectorAll('[data-slot]').forEach(b=>b.onclick=()=>handleSlotTap(h,b.dataset.slot));
+  $('mannequin').querySelectorAll('[data-unequip]').forEach(b=>b.onclick=e=>{
+    e.stopPropagation();
+    const removed=unequipMannequinSlot(h,b.dataset.unequip);
+    invArmedSlot=null; invSlot=b.dataset.unequip;
+    if(removed) toast('Снято: '+removed.name);
+    renderInventory(); updateParty();
+  });
 }
 
 function useItem(uid){
@@ -8081,7 +8175,7 @@ function drawHeroFigure(x,y,s,h,now){
   if(armor>0){
     const frac=clamp(.25+(armor-1)/29*.5,.25,.75);
     const sw=overlaySize(30*s), sh=overlaySize(76*s*frac);
-    drawSprite(SPRITE_BASE+'ui/shield.png',x+18*s,y-14*s-sh,sw,sh);
+    drawSprite('../../assets/items/armor/shield.svg',x+18*s,y-14*s-sh,sw,sh);
     ctx.save(); ctx.strokeStyle='rgba(251,191,36,.6)'; ctx.lineWidth=1.2*s; ctx.strokeRect(x+18*s,y-14*s-sh,sw,sh); ctx.restore();
   }
   if(!drawSprite(h.def.sprite,x-28*s,y-76*s,56*s,74*s)){
@@ -8510,7 +8604,7 @@ function drawMap(now){
   const seasonName=(SEASON_WEATHER[season]&&SEASON_WEATHER[season].name)||season;
   const wLabel=weather.label();
   const weatherLine=!wLabel?seasonName:(wLabel.includes(seasonName)?wLabel:wLabel+' · '+seasonName);
-  const rows=[place,'Ход '+game.world.turn,'🪙 '+game.gold,'Цель: '+objective,weatherLine];
+  const rows=[place,'Ход '+game.world.turn,'Золото: '+game.gold,'Цель: '+objective,weatherLine];
   const rowYs=[19,30,41,52,63];
   const rowXs=rows.map(()=>18); // [ГОБОРЕНО] одна вертикальная колонка, без побочных подписей слева внизу.
   panel(10,10,214,56);
@@ -9302,9 +9396,11 @@ function shopReport(){
     errors.push('Нет вкладки «Продажа» в шапке лавки');
   if(bottomSale) errors.push('Вкладка «Продажа» осталась внизу списка товаров');
   const buttons=$('shopList')?Array.from($('shopList').querySelectorAll('button.act')):[];
-  const priceButtons=buttons.filter(b=>/🪙\s*\d+/.test(b.textContent||''));
+  const priceButtons=buttons.filter(b=>b.dataset.price||/🪙\s*\d+/.test(b.textContent||''));
   const over=priceButtons.filter(b=>!b.disabled).map(b=>{
-    const m=String(b.textContent||'').match(/🪙\s*(\d+)/); return m?{text:b.textContent.trim(),price:Number(m[1])}:null;
+    const m=String(b.textContent||'').match(/🪙\s*(\d+)/);
+    const price=Number(b.dataset.price||(m&&m[1]));
+    return Number.isFinite(price)?{text:b.textContent.trim()||('цена '+price),price}:null;
   }).filter(x=>x&&game&&game.gold<x.price).map(x=>x.text+' > '+game.gold);
   if(over.length) errors.push('Доступна покупка дороже наличного золота: '+over.join(', '));
   const sellables=opened?game.bag.filter(i=>!party().some(h=>Object.values(h.equip).includes(i.uid))&&canSellItem(i)):[];
