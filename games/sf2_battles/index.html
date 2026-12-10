@@ -370,11 +370,11 @@ let settingsOpen = false;
 
 /* Ниже — база Подземелья 28: те же пять героев, параметры и спрайты. */
 const HEROES = [
-{name:"Воин", emoji:"⚔️", set:"warrior", maxHp:100, maxMp:3, melMod:0, lightRange:64, sprite:"../../assets/sprites/heroes/knight_0.png"},
-{name:"Маг", emoji:"🔮", set:"mage", maxHp:80, maxMp:5, melMod:-1, lightRange:96, sprite:"../../assets/sprites/heroes/wizard_0.png"},
-{name:"Паладин", emoji:"✝️", set:"warrior", maxHp:95, maxMp:4, melMod:0, lightRange:80, sprite:"../../assets/sprites/heroes/paladin_0.png"},
-{name:"Ангел", emoji:"👼", set:"mage", maxHp:85, maxMp:6, melMod:0, lightRange:96, sprite:"../../assets/sprites/heroes/battle_angel_0.png"},
-{name:"Лучник", emoji:"🏹", set:"archer", maxHp:90, maxMp:3, melMod:0, lightRange:80, sprite:"../../assets/sprites/heroes/elf_archer_0.png"}
+{name:"Воин", emoji:"⚔️", set:"warrior", maxHp:100, maxMp:3, melMod:0, lightRange:64, sprite:"../../assets/sprites/generated/knight_0.svg"},
+{name:"Маг", emoji:"🔮", set:"mage", maxHp:80, maxMp:5, melMod:-1, lightRange:96, sprite:"../../assets/sprites/generated/wizard_0.svg"},
+{name:"Паладин", emoji:"✝️", set:"warrior", maxHp:95, maxMp:4, melMod:0, lightRange:80, sprite:"../../assets/sprites/generated/paladin_0.svg"},
+{name:"Ангел", emoji:"👼", set:"mage", maxHp:85, maxMp:6, melMod:0, lightRange:96, sprite:"../../assets/sprites/generated/battle_angel_0.svg"},
+{name:"Лучник", emoji:"🏹", set:"archer", maxHp:90, maxMp:3, melMod:0, lightRange:80, sprite:"../../assets/sprites/generated/elf_archer_0.svg"}
 ];
 let heroIdx = 0;
 
@@ -1585,7 +1585,7 @@ return boardImgs[src];
 function spriteFor(emoji) {
 const h = HEROES.find(x => x.emoji === emoji);
 if (h && h.sprite) return h.sprite;
-if (ENEMY_SPRITE[emoji]) return SPRITE_BASE + "monsters/" + ENEMY_SPRITE[emoji] + ".png";
+if (ENEMY_SPRITE[emoji]) return SPRITE_BASE + "generated/" + ENEMY_SPRITE[emoji] + ".svg";
 return null;
 }
 function drawCell(x, y, emoji, size) {
@@ -2015,7 +2015,7 @@ window.__sfLastCutsceneSide = side === 'right' ? 'right' : 'left';
 var h = (typeof HEROES !== 'undefined' && HEROES[heroIdx]) || {name:'Герой', sprite:'', maxHp:100};
 var mType = '🐢';
 var eName = (typeof ENEMY_NAMES !== 'undefined' && ENEMY_NAMES[mType]) || 'Черепаха';
-var eSprite = '../../assets/sprites/monsters/turtle_0.png';
+var eSprite = '../../assets/sprites/generated/turtle_0.svg';
 start({
 heroes: [{name:h.name, sprite:h.sprite, hp:h.maxHp, max:h.maxHp, mp:0, mpMax:10}],
 enemies: [{name:eName, sprite:eSprite, hp:200, max:200}],
@@ -2065,7 +2065,7 @@ ENEMY_TYPES.splice(0, ENEMY_TYPES.length, ...d.monsters.map(function (m) { retur
 d.monsters.forEach(function (m) {
 ENEMY_NAMES[m.emoji] = m.name;
 ENEMY_BASE[m.emoji] = { hp: m.hp, atk: m.atk, def: m.def };
-ENEMY_SPRITE[m.emoji] = m.sprite.split('/').pop().replace(/\.png$/, '');
+ENEMY_SPRITE[m.emoji] = m.sprite.split('/').pop().replace(/\.(png|svg)$/, '');
 });
 weapons = getWeaponsBySet(HEROES[heroIdx].set);
 renderStart();
@@ -2155,7 +2155,7 @@ startBattleCutscene({
 heroes: [
 {name: h.name, sprite: h.sprite, hp: playerHp, max: heroMaxHp(), mp: energy, mpMax: Math.max(10, energy)}
 ],
-enemies: [{name: eName, sprite: '../../assets/sprites/monsters/' + (ENEMY_SPRITE[m.type] || 'skeleton_0') + '.png', hp: m.hp, max: m.maxHp}],
+enemies: [{name: eName, sprite: '../../assets/sprites/generated/' + (ENEMY_SPRITE[m.type] || 'skeleton_0') + '.svg', hp: m.hp, max: m.maxHp}],
 damage1: dmg, counterDamage: counter, defenderX: 150,
 side: attackerSide, theme: (typeof heroTheme === 'function' ? heroTheme().id : 'fortress'),
 poison: poison, killed: killed, endAt: endAt, messages: messages
@@ -2367,11 +2367,11 @@ if (/^staff/.test(file)) return {name:w.name || '', sprite:src};
 if (/^axe/.test(file)) return {name:w.name || '', sprite:src};
 if (/^sword/.test(file)) return {name:w.name || '', sprite:src};
 var name = (w.name || '').toLowerCase(); // first-frame fallback по типу оружия
-if (/арбалет|crossbow/.test(name)) return {name:w.name || '', sprite:SF_OVERLAY_ITEMS + 'bow1_0.png'};
-if (/лук|bow/.test(name)) return {name:w.name || '', sprite:SF_OVERLAY_ITEMS + 'bow0_0.png'};
-if (/палоч|посох|staff|wand/.test(name)) return {name:w.name || '', sprite:SF_OVERLAY_ITEMS + 'staff_0.png'};
-if (/топор|молот|axe|hammer|mace/.test(name)) return {name:w.name || '', sprite:SF_OVERLAY_ITEMS + 'axe_0.png'};
-return {name:w.name || '', sprite:SF_OVERLAY_ITEMS + 'sword_0.png'};
+if (/арбалет|crossbow/.test(name)) return {name:w.name || '', sprite:'../../assets/items/weapons/bow.svg'};
+if (/лук|bow/.test(name)) return {name:w.name || '', sprite:'../../assets/items/weapons/bow.svg'};
+if (/палоч|посох|staff|wand/.test(name)) return {name:w.name || '', sprite:'../../assets/items/weapons/staff.svg'};
+if (/топор|молот|axe|hammer|mace/.test(name)) return {name:w.name || '', sprite:'../../assets/items/weapons/axe.svg'};
+return {name:w.name || '', sprite:'../../assets/items/weapons/sword.svg'};
 }
 function sfDrawProceduralWeapon(c, x, y, size, sprite) {
 c.save();
@@ -2397,7 +2397,7 @@ else sfDrawProceduralWeapon(c, wx, wy, size, wp.sprite);
 var armor = sfOverlayArmor(), fill = sfOverlayShieldFill(armor);
 if (fill > 0) {
 var w = 14, h = 18, sx = px + 27, sy = py + 9; // справа от героя
-var shield = boardImg(SF_OVERLAY_UI + 'shield.png');
+var shield = boardImg('../../assets/items/armor/shield.svg');
 c.save();
 c.beginPath(); c.rect(sx, sy + h * (1 - fill), w, h * fill + 0.5); c.clip();
 if (shield && shield.complete && shield.naturalWidth) {

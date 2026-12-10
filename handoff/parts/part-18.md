@@ -1,19 +1,99 @@
-<!-- ASSET_HANDOFF часть 18 из 26 -->
-# ASSET_HANDOFF — часть 18 из 26
+<!-- ASSET_HANDOFF часть 18 из 21 -->
+# ASSET_HANDOFF — часть 18 из 21
 
 Продолжение предыдущей части.
 ### 🎒 Мастер › Предметы (172)
 
 | Название файла | Обозначение | Иерархия | Привязка | PNG/SVG-пара | Картинка |
 |---|---|---|---|---|---|
-| weapon_knife.svg | 🎒 Мастер › Предметы · `weapon` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/weapon_knife.png` | ![weapon_knife.svg](../shared/assets/master/items/weapon_knife.svg) |
-| weapon_knight_sword.svg | 🎒 Мастер › Предметы · `weapon` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/weapon_knight_sword.png` | ![weapon_knight_sword.svg](../shared/assets/master/items/weapon_knight_sword.svg) |
-| weapon_lavish_sword.svg | 🎒 Мастер › Предметы · `weapon` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/weapon_lavish_sword.png` | ![weapon_lavish_sword.svg](../shared/assets/master/items/weapon_lavish_sword.svg) |
-| weapon_mace.svg | 🎒 Мастер › Предметы · `weapon` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/weapon_mace.png` | ![weapon_mace.svg](../shared/assets/master/items/weapon_mace.svg) |
-| weapon_machete.svg | 🎒 Мастер › Предметы · `weapon` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/weapon_machete.png` | ![weapon_machete.svg](../shared/assets/master/items/weapon_machete.svg) |
-| weapon_red_gem_sword.svg | 🎒 Мастер › Предметы · `weapon` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/weapon_red_gem_sword.png` | ![weapon_red_gem_sword.svg](../shared/assets/master/items/weapon_red_gem_sword.svg) |
-| weapon_red_magic_staff.svg | 🎒 Мастер › Предметы · `weapon` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/weapon_red_magic_staff.png` | ![weapon_red_magic_staff.svg](../shared/assets/master/items/weapon_red_magic_staff.svg) |
-| weapon_regular_sword.svg | 🎒 Мастер › Предметы · `weapon` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/weapon_regular_sword.png` | ![weapon_regular_sword.svg](../shared/assets/master/items/weapon_regular_sword.svg) |
-| weapon_rusty_sword.svg | 🎒 Мастер › Предметы · `weapon` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/weapon_rusty_sword.png` | ![weapon_rusty_sword.svg](../shared/assets/master/items/weapon_rusty_sword.svg) |
-| weapon_saw_sword.svg | 🎒 Мастер › Предметы · `weapon` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/weapon_saw_sword.png` | ![weapon_saw_sword.svg](../shared/assets/master/items/weapon_saw_sword.svg) |
-| weapon_spear.svg | 🎒 Мастер › Предметы · `weapon` | Мастер › Предметы › items | −, упоминания: games/mm6/index.html<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/weapon_spear.png` | ![weapon_spear.svg](../shared/assets/master/items/weapon_spear.svg) |
+| arrow_1.svg | 🎒 Мастер › Предметы · `arrow` | Мастер › Предметы › items | − | — | ![arrow_1.svg](../shared/assets/master/items/arrow_1.svg) |
+| arrow_10.svg | 🎒 Мастер › Предметы · `arrow` | Мастер › Предметы › items | − | — | ![arrow_10.svg](../shared/assets/master/items/arrow_10.svg) |
+| arrow_2.svg | 🎒 Мастер › Предметы · `arrow` | Мастер › Предметы › items | − | — | ![arrow_2.svg](../shared/assets/master/items/arrow_2.svg) |
+| arrow_3.svg | 🎒 Мастер › Предметы · `arrow` | Мастер › Предметы › items | − | — | ![arrow_3.svg](../shared/assets/master/items/arrow_3.svg) |
+| arrow_4.svg | 🎒 Мастер › Предметы · `arrow` | Мастер › Предметы › items | − | — | ![arrow_4.svg](../shared/assets/master/items/arrow_4.svg) |
+| arrow_5.svg | 🎒 Мастер › Предметы · `arrow` | Мастер › Предметы › items | − | — | ![arrow_5.svg](../shared/assets/master/items/arrow_5.svg) |
+| arrow_6.svg | 🎒 Мастер › Предметы · `arrow` | Мастер › Предметы › items | − | — | ![arrow_6.svg](../shared/assets/master/items/arrow_6.svg) |
+| arrow_7.svg | 🎒 Мастер › Предметы · `arrow` | Мастер › Предметы › items | − | — | ![arrow_7.svg](../shared/assets/master/items/arrow_7.svg) |
+| arrow_8.svg | 🎒 Мастер › Предметы · `arrow` | Мастер › Предметы › items | − | — | ![arrow_8.svg](../shared/assets/master/items/arrow_8.svg) |
+| arrow_9.svg | 🎒 Мастер › Предметы · `arrow` | Мастер › Предметы › items | − | — | ![arrow_9.svg](../shared/assets/master/items/arrow_9.svg) |
+| axe_0.svg | 🎒 Мастер › Предметы · `axe` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/axe_0.svg` | ![axe_0.svg](../shared/assets/master/items/axe_0.svg) |
+| axe_1.svg | 🎒 Мастер › Предметы · `axe` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/axe_1.svg` | ![axe_1.svg](../shared/assets/master/items/axe_1.svg) |
+| axe_2.svg | 🎒 Мастер › Предметы · `axe` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/axe_2.svg` | ![axe_2.svg](../shared/assets/master/items/axe_2.svg) |
+| axe_3.svg | 🎒 Мастер › Предметы · `axe` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/axe_3.svg` | ![axe_3.svg](../shared/assets/master/items/axe_3.svg) |
+| boots_1.svg | 🎒 Мастер › Предметы · `boots` | Мастер › Предметы › items | − | — | ![boots_1.svg](../shared/assets/master/items/boots_1.svg) |
+| boots_10.svg | 🎒 Мастер › Предметы · `boots` | Мастер › Предметы › items | − | — | ![boots_10.svg](../shared/assets/master/items/boots_10.svg) |
+| boots_2.svg | 🎒 Мастер › Предметы · `boots` | Мастер › Предметы › items | − | — | ![boots_2.svg](../shared/assets/master/items/boots_2.svg) |
+| boots_3.svg | 🎒 Мастер › Предметы · `boots` | Мастер › Предметы › items | − | — | ![boots_3.svg](../shared/assets/master/items/boots_3.svg) |
+| boots_4.svg | 🎒 Мастер › Предметы · `boots` | Мастер › Предметы › items | − | — | ![boots_4.svg](../shared/assets/master/items/boots_4.svg) |
+| boots_5.svg | 🎒 Мастер › Предметы · `boots` | Мастер › Предметы › items | − | — | ![boots_5.svg](../shared/assets/master/items/boots_5.svg) |
+| boots_6.svg | 🎒 Мастер › Предметы · `boots` | Мастер › Предметы › items | − | — | ![boots_6.svg](../shared/assets/master/items/boots_6.svg) |
+| boots_7.svg | 🎒 Мастер › Предметы · `boots` | Мастер › Предметы › items | − | — | ![boots_7.svg](../shared/assets/master/items/boots_7.svg) |
+| boots_8.svg | 🎒 Мастер › Предметы · `boots` | Мастер › Предметы › items | − | — | ![boots_8.svg](../shared/assets/master/items/boots_8.svg) |
+| boots_9.svg | 🎒 Мастер › Предметы · `boots` | Мастер › Предметы › items | − | — | ![boots_9.svg](../shared/assets/master/items/boots_9.svg) |
+| bow0_0.svg | 🎒 Мастер › Предметы · `bow0` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/bow0_0.svg` | ![bow0_0.svg](../shared/assets/master/items/bow0_0.svg) |
+| bow0_1.svg | 🎒 Мастер › Предметы · `bow0` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/bow0_1.svg` | ![bow0_1.svg](../shared/assets/master/items/bow0_1.svg) |
+| bow0_2.svg | 🎒 Мастер › Предметы · `bow0` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/bow0_2.svg` | ![bow0_2.svg](../shared/assets/master/items/bow0_2.svg) |
+| bow0_3.svg | 🎒 Мастер › Предметы · `bow0` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/bow0_3.svg` | ![bow0_3.svg](../shared/assets/master/items/bow0_3.svg) |
+| bow1_0.svg | 🎒 Мастер › Предметы · `bow1` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/bow1_0.svg` | ![bow1_0.svg](../shared/assets/master/items/bow1_0.svg) |
+| bow1_1.svg | 🎒 Мастер › Предметы · `bow1` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/bow1_1.svg` | ![bow1_1.svg](../shared/assets/master/items/bow1_1.svg) |
+| bow1_2.svg | 🎒 Мастер › Предметы · `bow1` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/bow1_2.svg` | ![bow1_2.svg](../shared/assets/master/items/bow1_2.svg) |
+| bow1_3.svg | 🎒 Мастер › Предметы · `bow1` | Мастер › Предметы › items | −<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/bow1_3.svg` | ![bow1_3.svg](../shared/assets/master/items/bow1_3.svg) |
+| bow_1.svg | 🎒 Мастер › Предметы · `bow` | Мастер › Предметы › items | − | — | ![bow_1.svg](../shared/assets/master/items/bow_1.svg) |
+| bow_10.svg | 🎒 Мастер › Предметы · `bow` | Мастер › Предметы › items | − | — | ![bow_10.svg](../shared/assets/master/items/bow_10.svg) |
+| bow_2.svg | 🎒 Мастер › Предметы · `bow` | Мастер › Предметы › items | − | — | ![bow_2.svg](../shared/assets/master/items/bow_2.svg) |
+| bow_3.svg | 🎒 Мастер › Предметы · `bow` | Мастер › Предметы › items | − | — | ![bow_3.svg](../shared/assets/master/items/bow_3.svg) |
+| bow_4.svg | 🎒 Мастер › Предметы · `bow` | Мастер › Предметы › items | − | — | ![bow_4.svg](../shared/assets/master/items/bow_4.svg) |
+| bow_5.svg | 🎒 Мастер › Предметы · `bow` | Мастер › Предметы › items | − | — | ![bow_5.svg](../shared/assets/master/items/bow_5.svg) |
+| bow_6.svg | 🎒 Мастер › Предметы · `bow` | Мастер › Предметы › items | − | — | ![bow_6.svg](../shared/assets/master/items/bow_6.svg) |
+| bow_7.svg | 🎒 Мастер › Предметы · `bow` | Мастер › Предметы › items | − | — | ![bow_7.svg](../shared/assets/master/items/bow_7.svg) |
+| bow_8.svg | 🎒 Мастер › Предметы · `bow` | Мастер › Предметы › items | − | — | ![bow_8.svg](../shared/assets/master/items/bow_8.svg) |
+| bow_9.svg | 🎒 Мастер › Предметы · `bow` | Мастер › Предметы › items | − | — | ![bow_9.svg](../shared/assets/master/items/bow_9.svg) |
+| coin.svg | 🎒 Мастер › Предметы · `coin` | Мастер › Предметы › items | −, упоминания: games/dungeon28/audio.js, games/dungeon28/config.js, games/dungeon28/game.js, games/dungeon28/index.html<br>requires_manual_vectorization · Автовекторизация даёт плохое качество: PNG сохранён, SVG — обёртка над PNG | `shared/assets/master/items/coin.svg` | ![coin.svg](../shared/assets/master/items/coin.svg) |
+| dagger_1.svg | 🎒 Мастер › Предметы · `dagger` | Мастер › Предметы › items | − | — | ![dagger_1.svg](../shared/assets/master/items/dagger_1.svg) |
+| dagger_10.svg | 🎒 Мастер › Предметы · `dagger` | Мастер › Предметы › items | − | — | ![dagger_10.svg](../shared/assets/master/items/dagger_10.svg) |
+| dagger_2.svg | 🎒 Мастер › Предметы · `dagger` | Мастер › Предметы › items | − | — | ![dagger_2.svg](../shared/assets/master/items/dagger_2.svg) |
+| dagger_3.svg | 🎒 Мастер › Предметы · `dagger` | Мастер › Предметы › items | − | — | ![dagger_3.svg](../shared/assets/master/items/dagger_3.svg) |
+| dagger_4.svg | 🎒 Мастер › Предметы · `dagger` | Мастер › Предметы › items | − | — | ![dagger_4.svg](../shared/assets/master/items/dagger_4.svg) |
+| dagger_5.svg | 🎒 Мастер › Предметы · `dagger` | Мастер › Предметы › items | − | — | ![dagger_5.svg](../shared/assets/master/items/dagger_5.svg) |
+| dagger_6.svg | 🎒 Мастер › Предметы · `dagger` | Мастер › Предметы › items | − | — | ![dagger_6.svg](../shared/assets/master/items/dagger_6.svg) |
+| dagger_7.svg | 🎒 Мастер › Предметы · `dagger` | Мастер › Предметы › items | − | — | ![dagger_7.svg](../shared/assets/master/items/dagger_7.svg) |
+| dagger_8.svg | 🎒 Мастер › Предметы · `dagger` | Мастер › Предметы › items | − | — | ![dagger_8.svg](../shared/assets/master/items/dagger_8.svg) |
+| dagger_9.svg | 🎒 Мастер › Предметы · `dagger` | Мастер › Предметы › items | − | — | ![dagger_9.svg](../shared/assets/master/items/dagger_9.svg) |
+| gloves_1.svg | 🎒 Мастер › Предметы · `gloves` | Мастер › Предметы › items | − | — | ![gloves_1.svg](../shared/assets/master/items/gloves_1.svg) |
+| gloves_10.svg | 🎒 Мастер › Предметы · `gloves` | Мастер › Предметы › items | − | — | ![gloves_10.svg](../shared/assets/master/items/gloves_10.svg) |
+| gloves_2.svg | 🎒 Мастер › Предметы · `gloves` | Мастер › Предметы › items | − | — | ![gloves_2.svg](../shared/assets/master/items/gloves_2.svg) |
+| gloves_3.svg | 🎒 Мастер › Предметы · `gloves` | Мастер › Предметы › items | − | — | ![gloves_3.svg](../shared/assets/master/items/gloves_3.svg) |
+| gloves_4.svg | 🎒 Мастер › Предметы · `gloves` | Мастер › Предметы › items | − | — | ![gloves_4.svg](../shared/assets/master/items/gloves_4.svg) |
+| gloves_5.svg | 🎒 Мастер › Предметы · `gloves` | Мастер › Предметы › items | − | — | ![gloves_5.svg](../shared/assets/master/items/gloves_5.svg) |
+| gloves_6.svg | 🎒 Мастер › Предметы · `gloves` | Мастер › Предметы › items | − | — | ![gloves_6.svg](../shared/assets/master/items/gloves_6.svg) |
+| gloves_7.svg | 🎒 Мастер › Предметы · `gloves` | Мастер › Предметы › items | − | — | ![gloves_7.svg](../shared/assets/master/items/gloves_7.svg) |
+| gloves_8.svg | 🎒 Мастер › Предметы · `gloves` | Мастер › Предметы › items | − | — | ![gloves_8.svg](../shared/assets/master/items/gloves_8.svg) |
+| gloves_9.svg | 🎒 Мастер › Предметы · `gloves` | Мастер › Предметы › items | − | — | ![gloves_9.svg](../shared/assets/master/items/gloves_9.svg) |
+| greaves_1.svg | 🎒 Мастер › Предметы · `greaves` | Мастер › Предметы › items | − | — | ![greaves_1.svg](../shared/assets/master/items/greaves_1.svg) |
+| greaves_10.svg | 🎒 Мастер › Предметы · `greaves` | Мастер › Предметы › items | − | — | ![greaves_10.svg](../shared/assets/master/items/greaves_10.svg) |
+| greaves_2.svg | 🎒 Мастер › Предметы · `greaves` | Мастер › Предметы › items | − | — | ![greaves_2.svg](../shared/assets/master/items/greaves_2.svg) |
+| greaves_3.svg | 🎒 Мастер › Предметы · `greaves` | Мастер › Предметы › items | − | — | ![greaves_3.svg](../shared/assets/master/items/greaves_3.svg) |
+| greaves_4.svg | 🎒 Мастер › Предметы · `greaves` | Мастер › Предметы › items | − | — | ![greaves_4.svg](../shared/assets/master/items/greaves_4.svg) |
+| greaves_5.svg | 🎒 Мастер › Предметы · `greaves` | Мастер › Предметы › items | − | — | ![greaves_5.svg](../shared/assets/master/items/greaves_5.svg) |
+| greaves_6.svg | 🎒 Мастер › Предметы · `greaves` | Мастер › Предметы › items | − | — | ![greaves_6.svg](../shared/assets/master/items/greaves_6.svg) |
+| greaves_7.svg | 🎒 Мастер › Предметы · `greaves` | Мастер › Предметы › items | − | — | ![greaves_7.svg](../shared/assets/master/items/greaves_7.svg) |
+| greaves_8.svg | 🎒 Мастер › Предметы · `greaves` | Мастер › Предметы › items | − | — | ![greaves_8.svg](../shared/assets/master/items/greaves_8.svg) |
+| greaves_9.svg | 🎒 Мастер › Предметы · `greaves` | Мастер › Предметы › items | − | — | ![greaves_9.svg](../shared/assets/master/items/greaves_9.svg) |
+| herb_1.svg | 🎒 Мастер › Предметы · `herb` | Мастер › Предметы › items | − | — | ![herb_1.svg](../shared/assets/master/items/herb_1.svg) |
+| herb_10.svg | 🎒 Мастер › Предметы · `herb` | Мастер › Предметы › items | − | — | ![herb_10.svg](../shared/assets/master/items/herb_10.svg) |
+| herb_11.svg | 🎒 Мастер › Предметы · `herb` | Мастер › Предметы › items | − | — | ![herb_11.svg](../shared/assets/master/items/herb_11.svg) |
+| herb_12.svg | 🎒 Мастер › Предметы · `herb` | Мастер › Предметы › items | − | — | ![herb_12.svg](../shared/assets/master/items/herb_12.svg) |
+| herb_13.svg | 🎒 Мастер › Предметы · `herb` | Мастер › Предметы › items | − | — | ![herb_13.svg](../shared/assets/master/items/herb_13.svg) |
+| herb_14.svg | 🎒 Мастер › Предметы · `herb` | Мастер › Предметы › items | − | — | ![herb_14.svg](../shared/assets/master/items/herb_14.svg) |
+| herb_15.svg | 🎒 Мастер › Предметы · `herb` | Мастер › Предметы › items | − | — | ![herb_15.svg](../shared/assets/master/items/herb_15.svg) |
+| herb_16.svg | 🎒 Мастер › Предметы · `herb` | Мастер › Предметы › items | − | — | ![herb_16.svg](../shared/assets/master/items/herb_16.svg) |
+| herb_17.svg | 🎒 Мастер › Предметы · `herb` | Мастер › Предметы › items | − | — | ![herb_17.svg](../shared/assets/master/items/herb_17.svg) |
+| herb_18.svg | 🎒 Мастер › Предметы · `herb` | Мастер › Предметы › items | − | — | ![herb_18.svg](../shared/assets/master/items/herb_18.svg) |
+| herb_19.svg | 🎒 Мастер › Предметы · `herb` | Мастер › Предметы › items | − | — | ![herb_19.svg](../shared/assets/master/items/herb_19.svg) |
+| herb_2.svg | 🎒 Мастер › Предметы · `herb` | Мастер › Предметы › items | − | — | ![herb_2.svg](../shared/assets/master/items/herb_2.svg) |
+| herb_20.svg | 🎒 Мастер › Предметы · `herb` | Мастер › Предметы › items | − | — | ![herb_20.svg](../shared/assets/master/items/herb_20.svg) |
+| herb_3.svg | 🎒 Мастер › Предметы · `herb` | Мастер › Предметы › items | − | — | ![herb_3.svg](../shared/assets/master/items/herb_3.svg) |
+| herb_4.svg | 🎒 Мастер › Предметы · `herb` | Мастер › Предметы › items | − | — | ![herb_4.svg](../shared/assets/master/items/herb_4.svg) |
+| herb_5.svg | 🎒 Мастер › Предметы · `herb` | Мастер › Предметы › items | − | — | ![herb_5.svg](../shared/assets/master/items/herb_5.svg) |
+| herb_6.svg | 🎒 Мастер › Предметы · `herb` | Мастер › Предметы › items | − | — | ![herb_6.svg](../shared/assets/master/items/herb_6.svg) |
+| herb_7.svg | 🎒 Мастер › Предметы · `herb` | Мастер › Предметы › items | − | — | ![herb_7.svg](../shared/assets/master/items/herb_7.svg) |

@@ -23,7 +23,7 @@ let gameLoopStarted = false;
 // ===== Статичные наложения на героя поверх карты (оружие слева, щит справа) =====
 // Спрайты берём только из первого кадра D28; анимации кадров здесь нет.
 const HERO_OVERLAY_ITEMS = '../../assets/sprites/items/';
-const KENNEY_ITEMS = '../../assets/kenney/items/';
+const KENNEY_ITEMS = '../../assets/items/';
 const heroOverlayImages = {};
 function heroOverlayImage(src) {
     if (!src) return null;
@@ -39,16 +39,16 @@ function heroOverlayWeaponSprite(w) {
     const sprite = w && w.sprite ? String(w.sprite) : '';
     if (/\/kenney\/items\//.test(sprite)) return sprite;
     const file = sprite.split('/').pop().toLowerCase();
-    if (/^bow/.test(file)) return KENNEY_ITEMS + 'bow.png';
-    if (/^staff/.test(file)) return KENNEY_ITEMS + 'staff.png';
-    if (/^axe/.test(file)) return KENNEY_ITEMS + 'axe.png';
-    if (/^sword/.test(file)) return KENNEY_ITEMS + 'sword.png';
+    if (/^bow/.test(file)) return KENNEY_ITEMS + 'weapons/bow.svg';
+    if (/^staff/.test(file)) return KENNEY_ITEMS + 'weapons/staff.svg';
+    if (/^axe/.test(file)) return KENNEY_ITEMS + 'weapons/axe.svg';
+    if (/^sword/.test(file)) return KENNEY_ITEMS + 'weapons/sword.svg';
     const name = ((w && w.name) || '').toLowerCase();
-    if (/арбалет|crossbow|лук|bow/.test(name)) return KENNEY_ITEMS + 'bow.png';
-    if (/палоч|посох|staff|wand|книг/.test(name)) return KENNEY_ITEMS + 'staff.png';
-    if (/топор|молот|axe|hammer|mace/.test(name)) return KENNEY_ITEMS + 'axe.png';
-    if (/кинжал|dagger/.test(name)) return KENNEY_ITEMS + 'dagger.png';
-    return KENNEY_ITEMS + 'sword.png';
+    if (/арбалет|crossbow|лук|bow/.test(name)) return KENNEY_ITEMS + 'weapons/bow.svg';
+    if (/палоч|посох|staff|wand|книг/.test(name)) return KENNEY_ITEMS + 'weapons/staff.svg';
+    if (/топор|молот|axe|hammer|mace/.test(name)) return KENNEY_ITEMS + 'weapons/axe.svg';
+    if (/кинжал|dagger/.test(name)) return KENNEY_ITEMS + 'weapons/dagger.svg';
+    return KENNEY_ITEMS + 'weapons/sword.svg';
 }
 
 function heroOverlayArmor() { return (state.permanentShield || 0) + (state.tempDef || 0); }
@@ -108,7 +108,7 @@ function drawHeroShieldOverlay(c, cellX, cellY) {
     if (fill <= 0) return;
     const w = 14, h = 18;
     const x = cellX + 27, y = cellY + 9; // правая сторона, вне лица героя
-    const img = heroOverlayImage(KENNEY_ITEMS + 'shield.png');
+    const img = heroOverlayImage('../../assets/items/armor/shield.svg');
     c.save();
     // высота видимой части растёт снизу вверх вместе с броней
     c.beginPath(); c.rect(x, y + h * (1 - fill), w, h * fill + 0.5); c.clip();
@@ -518,7 +518,7 @@ function updateHUD() {
 
   const coinEl = document.getElementById('coin-hud');
   if (coinEl && !coinEl.innerHTML.includes('img')) {
-      coinEl.innerHTML = `<img src="../../assets/sprites/ui/coin.png" style="width:14px;height:14px;object-fit:contain;" onerror="this.style.display='none'; this.parentElement.innerText='🪙';">`;
+      coinEl.innerHTML = `<img src="../../assets/sprites/ui/coin.svg" style="width:14px;height:14px;object-fit:contain;" onerror="this.style.display='none'; this.parentElement.innerText='🪙';">`;
   }
   
   const w = state.weapons[state.weaponLevel];

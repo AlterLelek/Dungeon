@@ -32,7 +32,7 @@
           "bbox": { "x": 200, "y": 760, "width": 624, "height": 240 }
         },
         {
-          "asset": "heroes/knight_0.png",
+          "asset": "generated/knight_0.svg",
           "role": "hero"
         }
       ],
@@ -85,7 +85,7 @@
     {
       "idPrefix": "hero_",
       "sourceDir": "heroes",
-      "extensions": [".png"],
+      "extensions": [".svg"],
       "outputPattern": "{stem}.svg",
       "layers": [
         {
@@ -107,7 +107,7 @@
     {
       "idPrefix": "monster_",
       "sourceDir": "monsters",
-      "extensions": [".png"],
+      "extensions": [".svg"],
       "outputPattern": "{stem}.svg",
       "layers": [
         {

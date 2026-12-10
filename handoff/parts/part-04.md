@@ -1,90 +1,75 @@
-<!-- ASSET_HANDOFF часть 4 из 26 -->
-# ASSET_HANDOFF — часть 4 из 26
+<!-- ASSET_HANDOFF часть 4 из 21 -->
+# ASSET_HANDOFF — часть 4 из 21
 
 Продолжение предыдущей части.
-### 🌿 Травы (20)
+### 🛡 Броня (67)
 
 | Название файла | Обозначение | Иерархия | Привязка | PNG/SVG-пара | Картинка |
 |---|---|---|---|---|---|
-| herb_1.svg | 🌿 Травы · `herb` | Травы › items | − | — | ![herb_1.svg](../assets/sprites/items/herb_1.svg) |
-| herb_10.svg | 🌿 Травы · `herb` | Травы › items | − | — | ![herb_10.svg](../assets/sprites/items/herb_10.svg) |
-| herb_11.svg | 🌿 Травы · `herb` | Травы › items | − | — | ![herb_11.svg](../assets/sprites/items/herb_11.svg) |
-| herb_12.svg | 🌿 Травы · `herb` | Травы › items | − | — | ![herb_12.svg](../assets/sprites/items/herb_12.svg) |
-| herb_13.svg | 🌿 Травы · `herb` | Травы › items | − | — | ![herb_13.svg](../assets/sprites/items/herb_13.svg) |
-| herb_14.svg | 🌿 Травы · `herb` | Травы › items | − | — | ![herb_14.svg](../assets/sprites/items/herb_14.svg) |
-| herb_15.svg | 🌿 Травы · `herb` | Травы › items | − | — | ![herb_15.svg](../assets/sprites/items/herb_15.svg) |
-| herb_16.svg | 🌿 Травы · `herb` | Травы › items | − | — | ![herb_16.svg](../assets/sprites/items/herb_16.svg) |
-| herb_17.svg | 🌿 Травы · `herb` | Травы › items | − | — | ![herb_17.svg](../assets/sprites/items/herb_17.svg) |
-| herb_18.svg | 🌿 Травы · `herb` | Травы › items | − | — | ![herb_18.svg](../assets/sprites/items/herb_18.svg) |
-| herb_19.svg | 🌿 Травы · `herb` | Травы › items | − | — | ![herb_19.svg](../assets/sprites/items/herb_19.svg) |
-| herb_2.svg | 🌿 Травы · `herb` | Травы › items | − | — | ![herb_2.svg](../assets/sprites/items/herb_2.svg) |
-| herb_20.svg | 🌿 Травы · `herb` | Травы › items | − | — | ![herb_20.svg](../assets/sprites/items/herb_20.svg) |
-| herb_3.svg | 🌿 Травы · `herb` | Травы › items | − | — | ![herb_3.svg](../assets/sprites/items/herb_3.svg) |
-| herb_4.svg | 🌿 Травы · `herb` | Травы › items | − | — | ![herb_4.svg](../assets/sprites/items/herb_4.svg) |
-| herb_5.svg | 🌿 Травы · `herb` | Травы › items | − | — | ![herb_5.svg](../assets/sprites/items/herb_5.svg) |
-| herb_6.svg | 🌿 Травы · `herb` | Травы › items | − | — | ![herb_6.svg](../assets/sprites/items/herb_6.svg) |
-| herb_7.svg | 🌿 Травы · `herb` | Травы › items | − | — | ![herb_7.svg](../assets/sprites/items/herb_7.svg) |
-| herb_8.svg | 🌿 Травы · `herb` | Травы › items | − | — | ![herb_8.svg](../assets/sprites/items/herb_8.svg) |
-| herb_9.svg | 🌿 Травы · `herb` | Травы › items | − | — | ![herb_9.svg](../assets/sprites/items/herb_9.svg) |
-
-### 🌸 Флора (30)
-
-| Название файла | Обозначение | Иерархия | Привязка | PNG/SVG-пара | Картинка |
-|---|---|---|---|---|---|
-| grass_dark_1.svg | 🌸 Флора · `grass` | Флора › flora › grass_dark | − | — | ![grass_dark_1.svg](../assets/flora/grass_dark_1.svg) |
-| grass_dark_2.svg | 🌸 Флора · `grass` | Флора › flora › grass_dark | − | — | ![grass_dark_2.svg](../assets/flora/grass_dark_2.svg) |
-| grass_dark_3.svg | 🌸 Флора · `grass` | Флора › flora › grass_dark | − | — | ![grass_dark_3.svg](../assets/flora/grass_dark_3.svg) |
-| grass_dark_4.svg | 🌸 Флора · `grass` | Флора › flora › grass_dark | − | — | ![grass_dark_4.svg](../assets/flora/grass_dark_4.svg) |
-| grass_dark_5.svg | 🌸 Флора · `grass` | Флора › flora › grass_dark | − | — | ![grass_dark_5.svg](../assets/flora/grass_dark_5.svg) |
-| grass_light_1.svg | 🌸 Флора · `grass` | Флора › flora › grass_light | − | — | ![grass_light_1.svg](../assets/flora/grass_light_1.svg) |
-| grass_light_2.svg | 🌸 Флора · `grass` | Флора › flora › grass_light | − | — | ![grass_light_2.svg](../assets/flora/grass_light_2.svg) |
-| grass_light_3.svg | 🌸 Флора · `grass` | Флора › flora › grass_light | − | — | ![grass_light_3.svg](../assets/flora/grass_light_3.svg) |
-| grass_light_4.svg | 🌸 Флора · `grass` | Флора › flora › grass_light | − | — | ![grass_light_4.svg](../assets/flora/grass_light_4.svg) |
-| grass_light_5.svg | 🌸 Флора · `grass` | Флора › flora › grass_light | − | — | ![grass_light_5.svg](../assets/flora/grass_light_5.svg) |
-| grass_mid_1.svg | 🌸 Флора · `grass` | Флора › flora › grass_mid | − | — | ![grass_mid_1.svg](../assets/flora/grass_mid_1.svg) |
-| grass_mid_2.svg | 🌸 Флора · `grass` | Флора › flora › grass_mid | − | — | ![grass_mid_2.svg](../assets/flora/grass_mid_2.svg) |
-| grass_mid_3.svg | 🌸 Флора · `grass` | Флора › flora › grass_mid | − | — | ![grass_mid_3.svg](../assets/flora/grass_mid_3.svg) |
-| grass_mid_4.svg | 🌸 Флора · `grass` | Флора › flora › grass_mid | − | — | ![grass_mid_4.svg](../assets/flora/grass_mid_4.svg) |
-| grass_mid_5.svg | 🌸 Флора · `grass` | Флора › flora › grass_mid | − | — | ![grass_mid_5.svg](../assets/flora/grass_mid_5.svg) |
-| grass_olive_1.svg | 🌸 Флора · `grass` | Флора › flora › grass_olive | − | — | ![grass_olive_1.svg](../assets/flora/grass_olive_1.svg) |
-| grass_olive_2.svg | 🌸 Флора · `grass` | Флора › flora › grass_olive | − | — | ![grass_olive_2.svg](../assets/flora/grass_olive_2.svg) |
-| grass_olive_3.svg | 🌸 Флора · `grass` | Флора › flora › grass_olive | − | — | ![grass_olive_3.svg](../assets/flora/grass_olive_3.svg) |
-| grass_olive_4.svg | 🌸 Флора · `grass` | Флора › flora › grass_olive | − | — | ![grass_olive_4.svg](../assets/flora/grass_olive_4.svg) |
-| grass_olive_5.svg | 🌸 Флора · `grass` | Флора › flora › grass_olive | − | — | ![grass_olive_5.svg](../assets/flora/grass_olive_5.svg) |
-| moss_bright_1.svg | 🌸 Флора · `moss` | Флора › flora › moss_bright | − | — | ![moss_bright_1.svg](../assets/flora/moss_bright_1.svg) |
-| moss_bright_2.svg | 🌸 Флора · `moss` | Флора › flora › moss_bright | − | — | ![moss_bright_2.svg](../assets/flora/moss_bright_2.svg) |
-| moss_bright_3.svg | 🌸 Флора · `moss` | Флора › flora › moss_bright | − | — | ![moss_bright_3.svg](../assets/flora/moss_bright_3.svg) |
-| moss_shadow_1.svg | 🌸 Флора · `moss` | Флора › flora › moss_shadow | − | — | ![moss_shadow_1.svg](../assets/flora/moss_shadow_1.svg) |
-| moss_shadow_2.svg | 🌸 Флора · `moss` | Флора › flora › moss_shadow | − | — | ![moss_shadow_2.svg](../assets/flora/moss_shadow_2.svg) |
-| moss_shadow_3.svg | 🌸 Флора · `moss` | Флора › flora › moss_shadow | − | — | ![moss_shadow_3.svg](../assets/flora/moss_shadow_3.svg) |
-| pebble_gray_1.svg | 🌸 Флора · `pebble` | Флора › flora › pebble_gray | − | — | ![pebble_gray_1.svg](../assets/flora/pebble_gray_1.svg) |
-| pebble_gray_2.svg | 🌸 Флора · `pebble` | Флора › flora › pebble_gray | − | — | ![pebble_gray_2.svg](../assets/flora/pebble_gray_2.svg) |
-| pebble_warm_1.svg | 🌸 Флора · `pebble` | Флора › flora › pebble_warm | − | — | ![pebble_warm_1.svg](../assets/flora/pebble_warm_1.svg) |
-| pebble_warm_2.svg | 🌸 Флора · `pebble` | Флора › flora › pebble_warm | − | — | ![pebble_warm_2.svg](../assets/flora/pebble_warm_2.svg) |
-
-### 🐾 Животные (7)
-
-| Название файла | Обозначение | Иерархия | Привязка | PNG/SVG-пара | Картинка |
-|---|---|---|---|---|---|
-| deer.svg | 🐾 Животные · `deer` | Животные › wildlife | + Авантюрист<br>games/mm6/index.html | — | ![deer.svg](../assets/wildlife/deer.svg) |
-| eagle.svg | 🐾 Животные · `eagle` | Животные › wildlife | + Авантюрист<br>games/mm6/index.html | — | ![eagle.svg](../assets/wildlife/eagle.svg) |
-| fox.svg | 🐾 Животные · `fox` | Животные › wildlife | + Авантюрист<br>games/mm6/index.html | — | ![fox.svg](../assets/wildlife/fox.svg) |
-| hedgehog.svg | 🐾 Животные · `hedgehog` | Животные › wildlife | + Авантюрист<br>games/mm6/index.html | — | ![hedgehog.svg](../assets/wildlife/hedgehog.svg) |
-| rabbit.svg | 🐾 Животные · `rabbit` | Животные › wildlife | + Авантюрист<br>games/mm6/index.html | — | ![rabbit.svg](../assets/wildlife/rabbit.svg) |
-| sparrow.svg | 🐾 Животные · `sparrow` | Животные › wildlife | + Авантюрист<br>games/mm6/index.html | — | ![sparrow.svg](../assets/wildlife/sparrow.svg) |
-| squirrel.svg | 🐾 Животные · `squirrel` | Животные › wildlife | + Авантюрист<br>games/mm6/index.html | — | ![squirrel.svg](../assets/wildlife/squirrel.svg) |
-
-### ⛰ Горы (10)
-
-| Название файла | Обозначение | Иерархия | Привязка | PNG/SVG-пара | Картинка |
-|---|---|---|---|---|---|
-| mountain_1.svg | ⛰ Горы · `mountain` | Горы › mountains › silhouette | − | — | ![mountain_1.svg](../assets/mountains/mountain_1.svg) |
-| mountain_10.svg | ⛰ Горы · `mountain` | Горы › mountains › silhouette | − | — | ![mountain_10.svg](../assets/mountains/mountain_10.svg) |
-| mountain_2.svg | ⛰ Горы · `mountain` | Горы › mountains › silhouette | − | — | ![mountain_2.svg](../assets/mountains/mountain_2.svg) |
-| mountain_3.svg | ⛰ Горы · `mountain` | Горы › mountains › silhouette | − | — | ![mountain_3.svg](../assets/mountains/mountain_3.svg) |
-| mountain_4.svg | ⛰ Горы · `mountain` | Горы › mountains › silhouette | − | — | ![mountain_4.svg](../assets/mountains/mountain_4.svg) |
-| mountain_5.svg | ⛰ Горы · `mountain` | Горы › mountains › silhouette | − | — | ![mountain_5.svg](../assets/mountains/mountain_5.svg) |
-| mountain_6.svg | ⛰ Горы · `mountain` | Горы › mountains › silhouette | − | — | ![mountain_6.svg](../assets/mountains/mountain_6.svg) |
-| mountain_7.svg | ⛰ Горы · `mountain` | Горы › mountains › silhouette | − | — | ![mountain_7.svg](../assets/mountains/mountain_7.svg) |
-| mountain_8.svg | ⛰ Горы · `mountain` | Горы › mountains › silhouette | − | — | ![mountain_8.svg](../assets/mountains/mountain_8.svg) |
-| mountain_9.svg | ⛰ Горы · `mountain` | Горы › mountains › silhouette | − | — | ![mountain_9.svg](../assets/mountains/mountain_9.svg) |
+| bracers.svg | 🛡 Броня · `bracers` | Броня › armor | + Авантюрист · дин.<br>games/mm6/data.js, games/mm6/index.html, games/mm6/items.js | — | ![bracers.svg](../assets/items/armor/bracers.svg) |
+| gloves.svg | 🛡 Броня · `gloves` | Броня › armor | + Авантюрист · дин.<br>games/mm6/data.js, games/mm6/index.html, games/mm6/items.js | — | ![gloves.svg](../assets/items/armor/gloves.svg) |
+| robe.svg | 🛡 Броня · `robe` | Броня › armor | + Авантюрист · дин.<br>games/mm6/data.js, games/mm6/index.html, games/mm6/items.js | — | ![robe.svg](../assets/items/armor/robe.svg) |
+| shield.svg | 🛡 Броня · `shield` | Броня › armor | + Подземелье, Подземелье 28, Авантюрист · дин.<br>games/dungeon28/main.js, games/dungeon28/ui.js, games/mm6/data.js, games/mm6/index.html, games/mm6/items.js, games/sf2_battles/index.html | — | ![shield.svg](../assets/items/armor/shield.svg) |
+| boots.svg | 🛡 Броня · `boots` | Броня › boots | + Авантюрист · дин.<br>games/mm6/data.js, games/mm6/index.html, games/mm6/items.js | — | ![boots.svg](../assets/items/boots/boots.svg) |
+| greaves.svg | 🛡 Броня · `greaves` | Броня › boots | + Авантюрист · дин.<br>games/mm6/data.js, games/mm6/index.html, games/mm6/items.js | — | ![greaves.svg](../assets/items/boots/greaves.svg) |
+| helmet.svg | 🛡 Броня · `helmet` | Броня › head | + Авантюрист · дин.<br>games/mm6/data.js, games/mm6/index.html, games/mm6/items.js | — | ![helmet.svg](../assets/items/head/helmet.svg) |
+| boots_1.svg | 🛡 Броня · `boots` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![boots_1.svg](../assets/sprites/items/boots_1.svg) |
+| boots_10.svg | 🛡 Броня · `boots` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![boots_10.svg](../assets/sprites/items/boots_10.svg) |
+| boots_2.svg | 🛡 Броня · `boots` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![boots_2.svg](../assets/sprites/items/boots_2.svg) |
+| boots_3.svg | 🛡 Броня · `boots` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![boots_3.svg](../assets/sprites/items/boots_3.svg) |
+| boots_4.svg | 🛡 Броня · `boots` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![boots_4.svg](../assets/sprites/items/boots_4.svg) |
+| boots_5.svg | 🛡 Броня · `boots` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![boots_5.svg](../assets/sprites/items/boots_5.svg) |
+| boots_6.svg | 🛡 Броня · `boots` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![boots_6.svg](../assets/sprites/items/boots_6.svg) |
+| boots_7.svg | 🛡 Броня · `boots` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![boots_7.svg](../assets/sprites/items/boots_7.svg) |
+| boots_8.svg | 🛡 Броня · `boots` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![boots_8.svg](../assets/sprites/items/boots_8.svg) |
+| boots_9.svg | 🛡 Броня · `boots` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![boots_9.svg](../assets/sprites/items/boots_9.svg) |
+| bracers_1.svg | 🛡 Броня · `bracers` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![bracers_1.svg](../assets/sprites/items/bracers_1.svg) |
+| bracers_10.svg | 🛡 Броня · `bracers` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![bracers_10.svg](../assets/sprites/items/bracers_10.svg) |
+| bracers_2.svg | 🛡 Броня · `bracers` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![bracers_2.svg](../assets/sprites/items/bracers_2.svg) |
+| bracers_3.svg | 🛡 Броня · `bracers` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![bracers_3.svg](../assets/sprites/items/bracers_3.svg) |
+| bracers_4.svg | 🛡 Броня · `bracers` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![bracers_4.svg](../assets/sprites/items/bracers_4.svg) |
+| bracers_5.svg | 🛡 Броня · `bracers` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![bracers_5.svg](../assets/sprites/items/bracers_5.svg) |
+| bracers_6.svg | 🛡 Броня · `bracers` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![bracers_6.svg](../assets/sprites/items/bracers_6.svg) |
+| bracers_7.svg | 🛡 Броня · `bracers` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![bracers_7.svg](../assets/sprites/items/bracers_7.svg) |
+| bracers_8.svg | 🛡 Броня · `bracers` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![bracers_8.svg](../assets/sprites/items/bracers_8.svg) |
+| bracers_9.svg | 🛡 Броня · `bracers` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![bracers_9.svg](../assets/sprites/items/bracers_9.svg) |
+| gloves_1.svg | 🛡 Броня · `gloves` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![gloves_1.svg](../assets/sprites/items/gloves_1.svg) |
+| gloves_10.svg | 🛡 Броня · `gloves` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![gloves_10.svg](../assets/sprites/items/gloves_10.svg) |
+| gloves_2.svg | 🛡 Броня · `gloves` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![gloves_2.svg](../assets/sprites/items/gloves_2.svg) |
+| gloves_3.svg | 🛡 Броня · `gloves` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![gloves_3.svg](../assets/sprites/items/gloves_3.svg) |
+| gloves_4.svg | 🛡 Броня · `gloves` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![gloves_4.svg](../assets/sprites/items/gloves_4.svg) |
+| gloves_5.svg | 🛡 Броня · `gloves` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![gloves_5.svg](../assets/sprites/items/gloves_5.svg) |
+| gloves_6.svg | 🛡 Броня · `gloves` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![gloves_6.svg](../assets/sprites/items/gloves_6.svg) |
+| gloves_7.svg | 🛡 Броня · `gloves` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![gloves_7.svg](../assets/sprites/items/gloves_7.svg) |
+| gloves_8.svg | 🛡 Броня · `gloves` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![gloves_8.svg](../assets/sprites/items/gloves_8.svg) |
+| gloves_9.svg | 🛡 Броня · `gloves` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![gloves_9.svg](../assets/sprites/items/gloves_9.svg) |
+| greaves_1.svg | 🛡 Броня · `greaves` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![greaves_1.svg](../assets/sprites/items/greaves_1.svg) |
+| greaves_10.svg | 🛡 Броня · `greaves` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![greaves_10.svg](../assets/sprites/items/greaves_10.svg) |
+| greaves_2.svg | 🛡 Броня · `greaves` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![greaves_2.svg](../assets/sprites/items/greaves_2.svg) |
+| greaves_3.svg | 🛡 Броня · `greaves` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![greaves_3.svg](../assets/sprites/items/greaves_3.svg) |
+| greaves_4.svg | 🛡 Броня · `greaves` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![greaves_4.svg](../assets/sprites/items/greaves_4.svg) |
+| greaves_5.svg | 🛡 Броня · `greaves` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![greaves_5.svg](../assets/sprites/items/greaves_5.svg) |
+| greaves_6.svg | 🛡 Броня · `greaves` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![greaves_6.svg](../assets/sprites/items/greaves_6.svg) |
+| greaves_7.svg | 🛡 Броня · `greaves` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![greaves_7.svg](../assets/sprites/items/greaves_7.svg) |
+| greaves_8.svg | 🛡 Броня · `greaves` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![greaves_8.svg](../assets/sprites/items/greaves_8.svg) |
+| greaves_9.svg | 🛡 Броня · `greaves` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![greaves_9.svg](../assets/sprites/items/greaves_9.svg) |
+| robe_1.svg | 🛡 Броня · `robe` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![robe_1.svg](../assets/sprites/items/robe_1.svg) |
+| robe_10.svg | 🛡 Броня · `robe` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![robe_10.svg](../assets/sprites/items/robe_10.svg) |
+| robe_2.svg | 🛡 Броня · `robe` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![robe_2.svg](../assets/sprites/items/robe_2.svg) |
+| robe_3.svg | 🛡 Броня · `robe` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![robe_3.svg](../assets/sprites/items/robe_3.svg) |
+| robe_4.svg | 🛡 Броня · `robe` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![robe_4.svg](../assets/sprites/items/robe_4.svg) |
+| robe_5.svg | 🛡 Броня · `robe` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![robe_5.svg](../assets/sprites/items/robe_5.svg) |
+| robe_6.svg | 🛡 Броня · `robe` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![robe_6.svg](../assets/sprites/items/robe_6.svg) |
+| robe_7.svg | 🛡 Броня · `robe` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![robe_7.svg](../assets/sprites/items/robe_7.svg) |
+| robe_8.svg | 🛡 Броня · `robe` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![robe_8.svg](../assets/sprites/items/robe_8.svg) |
+| robe_9.svg | 🛡 Броня · `robe` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![robe_9.svg](../assets/sprites/items/robe_9.svg) |
+| shield_1.svg | 🛡 Броня · `shield` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![shield_1.svg](../assets/sprites/items/shield_1.svg) |
+| shield_10.svg | 🛡 Броня · `shield` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![shield_10.svg](../assets/sprites/items/shield_10.svg) |
+| shield_2.svg | 🛡 Броня · `shield` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![shield_2.svg](../assets/sprites/items/shield_2.svg) |
+| shield_3.svg | 🛡 Броня · `shield` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![shield_3.svg](../assets/sprites/items/shield_3.svg) |
+| shield_4.svg | 🛡 Броня · `shield` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![shield_4.svg](../assets/sprites/items/shield_4.svg) |
+| shield_5.svg | 🛡 Броня · `shield` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![shield_5.svg](../assets/sprites/items/shield_5.svg) |
+| shield_6.svg | 🛡 Броня · `shield` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![shield_6.svg](../assets/sprites/items/shield_6.svg) |
+| shield_7.svg | 🛡 Броня · `shield` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![shield_7.svg](../assets/sprites/items/shield_7.svg) |
+| shield_8.svg | 🛡 Броня · `shield` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![shield_8.svg](../assets/sprites/items/shield_8.svg) |
+| shield_9.svg | 🛡 Броня · `shield` | Броня › items | + Авантюрист · дин.<br>games/mm6/index.html, games/mm6/items.js | — | ![shield_9.svg](../assets/sprites/items/shield_9.svg) |

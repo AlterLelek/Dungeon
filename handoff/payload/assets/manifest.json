@@ -1,20 +1,566 @@
 [
   {
-    "file": "armor_0.png",
-    "path": "assets/kenney/items/armor_0.png",
+    "file": "bracers.svg",
+    "path": "assets/items/armor/bracers.svg",
     "type": "armor",
     "used_in": [
       "adventurer"
     ],
     "refs": [
-      "games/mm6/index.html"
+      "games/mm6/data.js",
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
-    "file": "axe.png",
-    "path": "assets/kenney/items/axe.png",
+    "file": "breastplate.svg",
+    "path": "assets/items/armor/breastplate.svg",
+    "type": "item",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/data.js",
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "chainmail.svg",
+    "path": "assets/items/armor/chainmail.svg",
+    "type": "item",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "gloves.svg",
+    "path": "assets/items/armor/gloves.svg",
+    "type": "armor",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/data.js",
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "robe.svg",
+    "path": "assets/items/armor/robe.svg",
+    "type": "armor",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/data.js",
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "shield.svg",
+    "path": "assets/items/armor/shield.svg",
+    "type": "armor",
+    "used_in": [
+      "dungeon",
+      "dungeon28",
+      "adventurer"
+    ],
+    "refs": [
+      "games/dungeon28/main.js",
+      "games/dungeon28/ui.js",
+      "games/mm6/data.js",
+      "games/mm6/index.html",
+      "games/mm6/items.js",
+      "games/sf2_battles/index.html"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "boots.svg",
+    "path": "assets/items/boots/boots.svg",
+    "type": "armor",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/data.js",
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "greaves.svg",
+    "path": "assets/items/boots/greaves.svg",
+    "type": "armor",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/data.js",
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "sandals.svg",
+    "path": "assets/items/boots/sandals.svg",
+    "type": "item",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "bag.svg",
+    "path": "assets/items/containers/bag.svg",
+    "type": "item",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "belt.svg",
+    "path": "assets/items/containers/belt.svg",
+    "type": "item",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "chest.svg",
+    "path": "assets/items/containers/chest.svg",
+    "type": "item",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "pouch.svg",
+    "path": "assets/items/containers/pouch.svg",
+    "type": "item",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "dark.svg",
+    "path": "assets/items/elements/dark.svg",
+    "type": "item",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "earth.svg",
+    "path": "assets/items/elements/earth.svg",
+    "type": "item",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "flame.svg",
+    "path": "assets/items/elements/flame.svg",
+    "type": "item",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "light.svg",
+    "path": "assets/items/elements/light.svg",
+    "type": "item",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "water.svg",
+    "path": "assets/items/elements/water.svg",
+    "type": "item",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "wind.svg",
+    "path": "assets/items/elements/wind.svg",
+    "type": "item",
+    "used_in": [
+      "dungeon",
+      "adventurer"
+    ],
+    "refs": [
+      "games/dungeon28/ui.js",
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "crown.svg",
+    "path": "assets/items/head/crown.svg",
+    "type": "item",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "helmet.svg",
+    "path": "assets/items/head/helmet.svg",
+    "type": "armor",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/data.js",
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "hood.svg",
+    "path": "assets/items/head/hood.svg",
+    "type": "item",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "gold.svg",
+    "path": "assets/items/quality/gold.svg",
+    "type": "item",
+    "used_in": [
+      "dungeon",
+      "adventurer"
+    ],
+    "refs": [
+      "games/dungeon28/ui.js",
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "magic.svg",
+    "path": "assets/items/quality/magic.svg",
+    "type": "item",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "rusty.svg",
+    "path": "assets/items/quality/rusty.svg",
+    "type": "item",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "sharp.svg",
+    "path": "assets/items/quality/sharp.svg",
+    "type": "item",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "axe.svg",
+    "path": "assets/items/weapons/axe.svg",
+    "type": "weapon",
+    "used_in": [
+      "dungeon",
+      "dungeon28",
+      "adventurer"
+    ],
+    "refs": [
+      "games/dungeon28/config.js",
+      "games/dungeon28/main.js",
+      "games/mm6/index.html",
+      "games/mm6/items.js",
+      "games/sf2_battles/index.html"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "bow.svg",
+    "path": "assets/items/weapons/bow.svg",
+    "type": "weapon",
+    "used_in": [
+      "dungeon",
+      "dungeon28",
+      "adventurer"
+    ],
+    "refs": [
+      "games/dungeon28/config.js",
+      "games/dungeon28/main.js",
+      "games/mm6/index.html",
+      "games/mm6/items.js",
+      "games/sf2_battles/index.html"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "dagger.svg",
+    "path": "assets/items/weapons/dagger.svg",
     "type": "weapon",
     "used_in": [
       "dungeon",
@@ -22,220 +568,114 @@
     ],
     "refs": [
       "games/dungeon28/config.js",
-      "games/mm6/index.html"
+      "games/dungeon28/main.js",
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
-    "file": "bow.png",
-    "path": "assets/kenney/items/bow.png",
+    "file": "mace.svg",
+    "path": "assets/items/weapons/mace.svg",
+    "type": "weapon",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "spear.svg",
+    "path": "assets/items/weapons/spear.svg",
+    "type": "weapon",
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
+  },
+  {
+    "file": "staff.svg",
+    "path": "assets/items/weapons/staff.svg",
     "type": "weapon",
     "used_in": [
       "dungeon",
+      "dungeon28",
       "adventurer"
     ],
     "refs": [
       "games/dungeon28/config.js",
-      "games/mm6/index.html"
+      "games/dungeon28/main.js",
+      "games/mm6/index.html",
+      "games/mm6/items.js",
+      "games/sf2_battles/index.html"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
-    "file": "chest.png",
-    "path": "assets/kenney/items/chest.png",
-    "type": "item",
-    "used_in": [
-      "adventurer"
-    ],
-    "refs": [
-      "games/mm6/index.html"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "coin.png",
-    "path": "assets/kenney/items/coin.png",
-    "type": "item",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "dagger.png",
-    "path": "assets/kenney/items/dagger.png",
+    "file": "sword.svg",
+    "path": "assets/items/weapons/sword.svg",
     "type": "weapon",
     "used_in": [
-      "dungeon"
-    ],
-    "refs": [
-      "games/dungeon28/config.js"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "helmet.png",
-    "path": "assets/kenney/items/helmet.png",
-    "type": "armor",
-    "used_in": [
+      "dungeon",
+      "dungeon28",
       "adventurer"
     ],
     "refs": [
-      "games/mm6/index.html"
+      "games/dungeon28/config.js",
+      "games/dungeon28/main.js",
+      "games/mm6/index.html",
+      "games/mm6/items.js",
+      "games/sf2_battles/index.html"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "herb.png",
-    "path": "assets/kenney/items/herb.png",
-    "type": "herb",
-    "used_in": [
-      "adventurer"
-    ],
-    "refs": [
-      "games/mm6/index.html"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "potion_blue.png",
-    "path": "assets/kenney/items/potion_blue.png",
-    "type": "item",
-    "used_in": [
-      "adventurer"
-    ],
-    "refs": [
-      "games/mm6/index.html"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "potion_green.png",
-    "path": "assets/kenney/items/potion_green.png",
-    "type": "item",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "potion_purple.png",
-    "path": "assets/kenney/items/potion_purple.png",
-    "type": "item",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "potion_red.png",
-    "path": "assets/kenney/items/potion_red.png",
-    "type": "item",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "scroll.png",
-    "path": "assets/kenney/items/scroll.png",
-    "type": "item",
-    "used_in": [
-      "adventurer"
-    ],
-    "refs": [
-      "games/mm6/index.html"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "shield.png",
-    "path": "assets/kenney/items/shield.png",
-    "type": "armor",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "staff.png",
-    "path": "assets/kenney/items/staff.png",
-    "type": "weapon",
-    "used_in": [
-      "dungeon"
-    ],
-    "refs": [
-      "games/dungeon28/config.js"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "sword.png",
-    "path": "assets/kenney/items/sword.png",
-    "type": "weapon",
-    "used_in": [
-      "dungeon"
-    ],
-    "refs": [
-      "games/dungeon28/config.js"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "tile_building_blue.png",
-    "path": "assets/kenney/tiles/tile_building_blue.png",
-    "type": "tile",
-    "used_in": [
-      "adventurer"
-    ],
-    "refs": [
-      "games/mm6/index.html"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "tile_building_stone.png",
-    "path": "assets/kenney/tiles/tile_building_stone.png",
-    "type": "tile",
-    "used_in": [
-      "adventurer"
-    ],
-    "refs": [
-      "games/mm6/index.html"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "tile_building_straw.png",
-    "path": "assets/kenney/tiles/tile_building_straw.png",
-    "type": "tile",
-    "used_in": [
-      "adventurer"
-    ],
-    "refs": [
-      "games/mm6/index.html"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "angel_0.svg",
     "path": "assets/sprites/generated/angel_0.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
+    "used_in": [
+      "dungeon"
+    ],
+    "refs": [
+      "games/dungeon28/heroes/angel.js"
+    ],
     "dynamic": false,
     "dynamic_in": {}
   },
@@ -243,8 +683,12 @@
     "file": "angel_1.svg",
     "path": "assets/sprites/generated/angel_1.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
+    "used_in": [
+      "dungeon"
+    ],
+    "refs": [
+      "games/dungeon28/heroes/angel.js"
+    ],
     "dynamic": false,
     "dynamic_in": {}
   },
@@ -252,8 +696,12 @@
     "file": "angel_2.svg",
     "path": "assets/sprites/generated/angel_2.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
+    "used_in": [
+      "dungeon"
+    ],
+    "refs": [
+      "games/dungeon28/heroes/angel.js"
+    ],
     "dynamic": false,
     "dynamic_in": {}
   },
@@ -261,8 +709,12 @@
     "file": "angel_3.svg",
     "path": "assets/sprites/generated/angel_3.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
+    "used_in": [
+      "dungeon"
+    ],
+    "refs": [
+      "games/dungeon28/heroes/angel.js"
+    ],
     "dynamic": false,
     "dynamic_in": {}
   },
@@ -279,8 +731,17 @@
     "file": "battle_angel_0.svg",
     "path": "assets/sprites/generated/battle_angel_0.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
+    "used_in": [
+      "dungeon",
+      "labyrinth",
+      "dungeon28"
+    ],
+    "refs": [
+      "games/dungeon28/heroes/angel.js",
+      "games/dungeon28/shared-data.js",
+      "games/labyrinth/index.html",
+      "games/sf2_battles/index.html"
+    ],
     "dynamic": false,
     "dynamic_in": {}
   },
@@ -288,8 +749,12 @@
     "file": "battle_angel_1.svg",
     "path": "assets/sprites/generated/battle_angel_1.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
+    "used_in": [
+      "dungeon"
+    ],
+    "refs": [
+      "games/dungeon28/heroes/angel.js"
+    ],
     "dynamic": false,
     "dynamic_in": {}
   },
@@ -297,8 +762,12 @@
     "file": "battle_angel_2.svg",
     "path": "assets/sprites/generated/battle_angel_2.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
+    "used_in": [
+      "dungeon"
+    ],
+    "refs": [
+      "games/dungeon28/heroes/angel.js"
+    ],
     "dynamic": false,
     "dynamic_in": {}
   },
@@ -306,8 +775,12 @@
     "file": "battle_angel_3.svg",
     "path": "assets/sprites/generated/battle_angel_3.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
+    "used_in": [
+      "dungeon"
+    ],
+    "refs": [
+      "games/dungeon28/heroes/angel.js"
+    ],
     "dynamic": false,
     "dynamic_in": {}
   },
@@ -387,8 +860,18 @@
     "file": "elf_archer_0.svg",
     "path": "assets/sprites/generated/elf_archer_0.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
+    "used_in": [
+      "dungeon",
+      "labyrinth",
+      "dungeon28",
+      "adventurer"
+    ],
+    "refs": [
+      "games/dungeon28/heroes/archer.js",
+      "games/labyrinth/index.html",
+      "games/mm6/data.js",
+      "games/sf2_battles/index.html"
+    ],
     "dynamic": false,
     "dynamic_in": {}
   },
@@ -396,8 +879,12 @@
     "file": "elf_archer_1.svg",
     "path": "assets/sprites/generated/elf_archer_1.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
+    "used_in": [
+      "dungeon"
+    ],
+    "refs": [
+      "games/dungeon28/heroes/archer.js"
+    ],
     "dynamic": false,
     "dynamic_in": {}
   },
@@ -405,8 +892,12 @@
     "file": "elf_archer_2.svg",
     "path": "assets/sprites/generated/elf_archer_2.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
+    "used_in": [
+      "dungeon"
+    ],
+    "refs": [
+      "games/dungeon28/heroes/archer.js"
+    ],
     "dynamic": false,
     "dynamic_in": {}
   },
@@ -414,8 +905,12 @@
     "file": "elf_archer_3.svg",
     "path": "assets/sprites/generated/elf_archer_3.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
+    "used_in": [
+      "dungeon"
+    ],
+    "refs": [
+      "games/dungeon28/heroes/archer.js"
+    ],
     "dynamic": false,
     "dynamic_in": {}
   },
@@ -495,8 +990,18 @@
     "file": "knight_0.svg",
     "path": "assets/sprites/generated/knight_0.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
+    "used_in": [
+      "dungeon",
+      "labyrinth",
+      "dungeon28",
+      "adventurer"
+    ],
+    "refs": [
+      "games/dungeon28/heroes/warrior.js",
+      "games/labyrinth/index.html",
+      "games/mm6/data.js",
+      "games/sf2_battles/index.html"
+    ],
     "dynamic": false,
     "dynamic_in": {}
   },
@@ -504,8 +1009,12 @@
     "file": "knight_1.svg",
     "path": "assets/sprites/generated/knight_1.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
+    "used_in": [
+      "dungeon"
+    ],
+    "refs": [
+      "games/dungeon28/heroes/warrior.js"
+    ],
     "dynamic": false,
     "dynamic_in": {}
   },
@@ -513,8 +1022,12 @@
     "file": "knight_2.svg",
     "path": "assets/sprites/generated/knight_2.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
+    "used_in": [
+      "dungeon"
+    ],
+    "refs": [
+      "games/dungeon28/heroes/warrior.js"
+    ],
     "dynamic": false,
     "dynamic_in": {}
   },
@@ -522,8 +1035,12 @@
     "file": "knight_3.svg",
     "path": "assets/sprites/generated/knight_3.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
+    "used_in": [
+      "dungeon"
+    ],
+    "refs": [
+      "games/dungeon28/heroes/warrior.js"
+    ],
     "dynamic": false,
     "dynamic_in": {}
   },
@@ -540,8 +1057,12 @@
     "file": "necromancer_0.svg",
     "path": "assets/sprites/generated/necromancer_0.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
+    "used_in": [
+      "dungeon"
+    ],
+    "refs": [
+      "games/dungeon28/index.html"
+    ],
     "dynamic": false,
     "dynamic_in": {}
   },
@@ -657,8 +1178,16 @@
     "file": "paladin_0.svg",
     "path": "assets/sprites/generated/paladin_0.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
+    "used_in": [
+      "dungeon",
+      "labyrinth",
+      "dungeon28"
+    ],
+    "refs": [
+      "games/dungeon28/heroes/paladin.js",
+      "games/labyrinth/index.html",
+      "games/sf2_battles/index.html"
+    ],
     "dynamic": false,
     "dynamic_in": {}
   },
@@ -666,8 +1195,12 @@
     "file": "paladin_1.svg",
     "path": "assets/sprites/generated/paladin_1.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
+    "used_in": [
+      "dungeon"
+    ],
+    "refs": [
+      "games/dungeon28/heroes/paladin.js"
+    ],
     "dynamic": false,
     "dynamic_in": {}
   },
@@ -675,8 +1208,12 @@
     "file": "paladin_2.svg",
     "path": "assets/sprites/generated/paladin_2.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
+    "used_in": [
+      "dungeon"
+    ],
+    "refs": [
+      "games/dungeon28/heroes/paladin.js"
+    ],
     "dynamic": false,
     "dynamic_in": {}
   },
@@ -684,8 +1221,12 @@
     "file": "paladin_3.svg",
     "path": "assets/sprites/generated/paladin_3.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
+    "used_in": [
+      "dungeon"
+    ],
+    "refs": [
+      "games/dungeon28/heroes/paladin.js"
+    ],
     "dynamic": false,
     "dynamic_in": {}
   },
@@ -828,8 +1369,12 @@
     "file": "turtle_0.svg",
     "path": "assets/sprites/generated/turtle_0.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
+    "used_in": [
+      "dungeon28"
+    ],
+    "refs": [
+      "games/sf2_battles/index.html"
+    ],
     "dynamic": false,
     "dynamic_in": {}
   },
@@ -927,341 +1472,6 @@
     "file": "wizard_0.svg",
     "path": "assets/sprites/generated/wizard_0.svg",
     "type": "item",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "wizard_1.svg",
-    "path": "assets/sprites/generated/wizard_1.svg",
-    "type": "item",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "wizard_2.svg",
-    "path": "assets/sprites/generated/wizard_2.svg",
-    "type": "item",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "wizard_3.svg",
-    "path": "assets/sprites/generated/wizard_3.svg",
-    "type": "item",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "angel_0.png",
-    "path": "assets/sprites/heroes/angel_0.png",
-    "type": "character",
-    "used_in": [
-      "dungeon"
-    ],
-    "refs": [
-      "games/dungeon28/heroes/angel.js"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "angel_1.png",
-    "path": "assets/sprites/heroes/angel_1.png",
-    "type": "character",
-    "used_in": [
-      "dungeon"
-    ],
-    "refs": [
-      "games/dungeon28/heroes/angel.js"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "angel_2.png",
-    "path": "assets/sprites/heroes/angel_2.png",
-    "type": "character",
-    "used_in": [
-      "dungeon"
-    ],
-    "refs": [
-      "games/dungeon28/heroes/angel.js"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "angel_3.png",
-    "path": "assets/sprites/heroes/angel_3.png",
-    "type": "character",
-    "used_in": [
-      "dungeon"
-    ],
-    "refs": [
-      "games/dungeon28/heroes/angel.js"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "archer.png",
-    "path": "assets/sprites/heroes/archer.png",
-    "type": "character",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "battle_angel_0.png",
-    "path": "assets/sprites/heroes/battle_angel_0.png",
-    "type": "character",
-    "used_in": [
-      "dungeon",
-      "labyrinth",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/heroes/angel.js",
-      "games/dungeon28/shared-data.js",
-      "games/labyrinth/index.html",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "battle_angel_1.png",
-    "path": "assets/sprites/heroes/battle_angel_1.png",
-    "type": "character",
-    "used_in": [
-      "dungeon"
-    ],
-    "refs": [
-      "games/dungeon28/heroes/angel.js"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "battle_angel_2.png",
-    "path": "assets/sprites/heroes/battle_angel_2.png",
-    "type": "character",
-    "used_in": [
-      "dungeon"
-    ],
-    "refs": [
-      "games/dungeon28/heroes/angel.js"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "battle_angel_3.png",
-    "path": "assets/sprites/heroes/battle_angel_3.png",
-    "type": "character",
-    "used_in": [
-      "dungeon"
-    ],
-    "refs": [
-      "games/dungeon28/heroes/angel.js"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "elf_archer_0.png",
-    "path": "assets/sprites/heroes/elf_archer_0.png",
-    "type": "character",
-    "used_in": [
-      "dungeon",
-      "labyrinth",
-      "dungeon28",
-      "adventurer"
-    ],
-    "refs": [
-      "games/dungeon28/heroes/archer.js",
-      "games/labyrinth/index.html",
-      "games/mm6/data.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "elf_archer_1.png",
-    "path": "assets/sprites/heroes/elf_archer_1.png",
-    "type": "character",
-    "used_in": [
-      "dungeon"
-    ],
-    "refs": [
-      "games/dungeon28/heroes/archer.js"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "elf_archer_2.png",
-    "path": "assets/sprites/heroes/elf_archer_2.png",
-    "type": "character",
-    "used_in": [
-      "dungeon"
-    ],
-    "refs": [
-      "games/dungeon28/heroes/archer.js"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "elf_archer_3.png",
-    "path": "assets/sprites/heroes/elf_archer_3.png",
-    "type": "character",
-    "used_in": [
-      "dungeon"
-    ],
-    "refs": [
-      "games/dungeon28/heroes/archer.js"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "knight_0.png",
-    "path": "assets/sprites/heroes/knight_0.png",
-    "type": "character",
-    "used_in": [
-      "dungeon",
-      "labyrinth",
-      "dungeon28",
-      "adventurer"
-    ],
-    "refs": [
-      "games/dungeon28/heroes/warrior.js",
-      "games/labyrinth/index.html",
-      "games/mm6/data.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "knight_1.png",
-    "path": "assets/sprites/heroes/knight_1.png",
-    "type": "character",
-    "used_in": [
-      "dungeon"
-    ],
-    "refs": [
-      "games/dungeon28/heroes/warrior.js"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "knight_2.png",
-    "path": "assets/sprites/heroes/knight_2.png",
-    "type": "character",
-    "used_in": [
-      "dungeon"
-    ],
-    "refs": [
-      "games/dungeon28/heroes/warrior.js"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "knight_3.png",
-    "path": "assets/sprites/heroes/knight_3.png",
-    "type": "character",
-    "used_in": [
-      "dungeon"
-    ],
-    "refs": [
-      "games/dungeon28/heroes/warrior.js"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "mage.png",
-    "path": "assets/sprites/heroes/mage.png",
-    "type": "character",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "paladin_0.png",
-    "path": "assets/sprites/heroes/paladin_0.png",
-    "type": "character",
-    "used_in": [
-      "dungeon",
-      "labyrinth",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/heroes/paladin.js",
-      "games/labyrinth/index.html",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "paladin_1.png",
-    "path": "assets/sprites/heroes/paladin_1.png",
-    "type": "character",
-    "used_in": [
-      "dungeon"
-    ],
-    "refs": [
-      "games/dungeon28/heroes/paladin.js"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "paladin_2.png",
-    "path": "assets/sprites/heroes/paladin_2.png",
-    "type": "character",
-    "used_in": [
-      "dungeon"
-    ],
-    "refs": [
-      "games/dungeon28/heroes/paladin.js"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "paladin_3.png",
-    "path": "assets/sprites/heroes/paladin_3.png",
-    "type": "character",
-    "used_in": [
-      "dungeon"
-    ],
-    "refs": [
-      "games/dungeon28/heroes/paladin.js"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "wizard_0.png",
-    "path": "assets/sprites/heroes/wizard_0.png",
-    "type": "character",
     "used_in": [
       "dungeon",
       "labyrinth",
@@ -1278,9 +1488,9 @@
     "dynamic_in": {}
   },
   {
-    "file": "wizard_1.png",
-    "path": "assets/sprites/heroes/wizard_1.png",
-    "type": "character",
+    "file": "wizard_1.svg",
+    "path": "assets/sprites/generated/wizard_1.svg",
+    "type": "item",
     "used_in": [
       "dungeon"
     ],
@@ -1291,9 +1501,9 @@
     "dynamic_in": {}
   },
   {
-    "file": "wizard_2.png",
-    "path": "assets/sprites/heroes/wizard_2.png",
-    "type": "character",
+    "file": "wizard_2.svg",
+    "path": "assets/sprites/generated/wizard_2.svg",
+    "type": "item",
     "used_in": [
       "dungeon"
     ],
@@ -1304,9 +1514,9 @@
     "dynamic_in": {}
   },
   {
-    "file": "wizard_3.png",
-    "path": "assets/sprites/heroes/wizard_3.png",
-    "type": "character",
+    "file": "wizard_3.svg",
+    "path": "assets/sprites/generated/wizard_3.svg",
+    "type": "item",
     "used_in": [
       "dungeon"
     ],
@@ -1320,131 +1530,191 @@
     "file": "arrow_1.svg",
     "path": "assets/sprites/items/arrow_1.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "arrow_2.svg",
     "path": "assets/sprites/items/arrow_2.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "arrow_3.svg",
     "path": "assets/sprites/items/arrow_3.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "arrow_4.svg",
     "path": "assets/sprites/items/arrow_4.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "arrow_5.svg",
     "path": "assets/sprites/items/arrow_5.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "arrow_6.svg",
     "path": "assets/sprites/items/arrow_6.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "arrow_7.svg",
     "path": "assets/sprites/items/arrow_7.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "arrow_8.svg",
     "path": "assets/sprites/items/arrow_8.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "arrow_9.svg",
     "path": "assets/sprites/items/arrow_9.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "arrow_10.svg",
     "path": "assets/sprites/items/arrow_10.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "axe_0.png",
-    "path": "assets/sprites/items/axe_0.png",
-    "type": "weapon",
     "used_in": [
-      "dungeon28"
+      "adventurer"
     ],
     "refs": [
-      "games/sf2_battles/index.html"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "axe_1.png",
-    "path": "assets/sprites/items/axe_1.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "axe_2.png",
-    "path": "assets/sprites/items/axe_2.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "axe_3.png",
-    "path": "assets/sprites/items/axe_3.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "boots_1.svg",
@@ -1454,10 +1724,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "boots_2.svg",
@@ -1467,10 +1743,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "boots_3.svg",
@@ -1480,10 +1762,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "boots_4.svg",
@@ -1493,10 +1781,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "boots_5.svg",
@@ -1506,10 +1800,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "boots_6.svg",
@@ -1519,10 +1819,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "boots_7.svg",
@@ -1532,10 +1838,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "boots_8.svg",
@@ -1545,10 +1857,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "boots_9.svg",
@@ -1558,10 +1876,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "boots_10.svg",
@@ -1571,180 +1895,206 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "bow_1.svg",
     "path": "assets/sprites/items/bow_1.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "bow_2.svg",
     "path": "assets/sprites/items/bow_2.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "bow_3.svg",
     "path": "assets/sprites/items/bow_3.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "bow_4.svg",
     "path": "assets/sprites/items/bow_4.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "bow_5.svg",
     "path": "assets/sprites/items/bow_5.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "bow_6.svg",
     "path": "assets/sprites/items/bow_6.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "bow_7.svg",
     "path": "assets/sprites/items/bow_7.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "bow_8.svg",
     "path": "assets/sprites/items/bow_8.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "bow_9.svg",
     "path": "assets/sprites/items/bow_9.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "bow_10.svg",
     "path": "assets/sprites/items/bow_10.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "bow0_0.png",
-    "path": "assets/sprites/items/bow0_0.png",
-    "type": "weapon",
     "used_in": [
-      "dungeon28"
+      "adventurer"
     ],
     "refs": [
-      "games/sf2_battles/index.html"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "bow0_1.png",
-    "path": "assets/sprites/items/bow0_1.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "bow0_2.png",
-    "path": "assets/sprites/items/bow0_2.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "bow0_3.png",
-    "path": "assets/sprites/items/bow0_3.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "bow1_0.png",
-    "path": "assets/sprites/items/bow1_0.png",
-    "type": "weapon",
-    "used_in": [
-      "dungeon28"
-    ],
-    "refs": [
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "bow1_1.png",
-    "path": "assets/sprites/items/bow1_1.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "bow1_2.png",
-    "path": "assets/sprites/items/bow1_2.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "bow1_3.png",
-    "path": "assets/sprites/items/bow1_3.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "bracers_1.svg",
@@ -1754,10 +2104,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "bracers_2.svg",
@@ -1767,10 +2123,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "bracers_3.svg",
@@ -1780,10 +2142,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "bracers_4.svg",
@@ -1793,10 +2161,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "bracers_5.svg",
@@ -1806,10 +2180,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "bracers_6.svg",
@@ -1819,10 +2199,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "bracers_7.svg",
@@ -1832,10 +2218,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "bracers_8.svg",
@@ -1845,10 +2237,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "bracers_9.svg",
@@ -1858,10 +2256,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "bracers_10.svg",
@@ -1871,100 +2275,206 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "dagger_1.svg",
     "path": "assets/sprites/items/dagger_1.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "dagger_2.svg",
     "path": "assets/sprites/items/dagger_2.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "dagger_3.svg",
     "path": "assets/sprites/items/dagger_3.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "dagger_4.svg",
     "path": "assets/sprites/items/dagger_4.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "dagger_5.svg",
     "path": "assets/sprites/items/dagger_5.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "dagger_6.svg",
     "path": "assets/sprites/items/dagger_6.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "dagger_7.svg",
     "path": "assets/sprites/items/dagger_7.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "dagger_8.svg",
     "path": "assets/sprites/items/dagger_8.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "dagger_9.svg",
     "path": "assets/sprites/items/dagger_9.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "dagger_10.svg",
     "path": "assets/sprites/items/dagger_10.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "gloves_1.svg",
@@ -1974,10 +2484,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "gloves_2.svg",
@@ -1987,10 +2503,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "gloves_3.svg",
@@ -2000,10 +2522,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "gloves_4.svg",
@@ -2013,10 +2541,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "gloves_5.svg",
@@ -2026,10 +2560,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "gloves_6.svg",
@@ -2039,10 +2579,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "gloves_7.svg",
@@ -2052,10 +2598,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "gloves_8.svg",
@@ -2065,10 +2617,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "gloves_9.svg",
@@ -2078,10 +2636,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "gloves_10.svg",
@@ -2091,10 +2655,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "greaves_1.svg",
@@ -2104,10 +2674,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "greaves_2.svg",
@@ -2117,10 +2693,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "greaves_3.svg",
@@ -2130,10 +2712,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "greaves_4.svg",
@@ -2143,10 +2731,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "greaves_5.svg",
@@ -2156,10 +2750,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "greaves_6.svg",
@@ -2169,10 +2769,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "greaves_7.svg",
@@ -2182,10 +2788,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "greaves_8.svg",
@@ -2195,10 +2807,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "greaves_9.svg",
@@ -2208,10 +2826,16 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "greaves_10.svg",
@@ -2221,406 +2845,852 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "herb_1.svg",
     "path": "assets/sprites/items/herb_1.svg",
     "type": "herb",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "herb_2.svg",
     "path": "assets/sprites/items/herb_2.svg",
     "type": "herb",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "herb_3.svg",
     "path": "assets/sprites/items/herb_3.svg",
     "type": "herb",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "herb_4.svg",
     "path": "assets/sprites/items/herb_4.svg",
     "type": "herb",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "herb_5.svg",
     "path": "assets/sprites/items/herb_5.svg",
     "type": "herb",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "herb_6.svg",
     "path": "assets/sprites/items/herb_6.svg",
     "type": "herb",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "herb_7.svg",
     "path": "assets/sprites/items/herb_7.svg",
     "type": "herb",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "herb_8.svg",
     "path": "assets/sprites/items/herb_8.svg",
     "type": "herb",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "herb_9.svg",
     "path": "assets/sprites/items/herb_9.svg",
     "type": "herb",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "herb_10.svg",
     "path": "assets/sprites/items/herb_10.svg",
     "type": "herb",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "herb_11.svg",
     "path": "assets/sprites/items/herb_11.svg",
     "type": "herb",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "herb_12.svg",
     "path": "assets/sprites/items/herb_12.svg",
     "type": "herb",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "herb_13.svg",
     "path": "assets/sprites/items/herb_13.svg",
     "type": "herb",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "herb_14.svg",
     "path": "assets/sprites/items/herb_14.svg",
     "type": "herb",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "herb_15.svg",
     "path": "assets/sprites/items/herb_15.svg",
     "type": "herb",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "herb_16.svg",
     "path": "assets/sprites/items/herb_16.svg",
     "type": "herb",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "herb_17.svg",
     "path": "assets/sprites/items/herb_17.svg",
     "type": "herb",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "herb_18.svg",
     "path": "assets/sprites/items/herb_18.svg",
     "type": "herb",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "herb_19.svg",
     "path": "assets/sprites/items/herb_19.svg",
     "type": "herb",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "herb_20.svg",
     "path": "assets/sprites/items/herb_20.svg",
     "type": "herb",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "mace_1.svg",
     "path": "assets/sprites/items/mace_1.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "mace_2.svg",
     "path": "assets/sprites/items/mace_2.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "mace_3.svg",
     "path": "assets/sprites/items/mace_3.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "mace_4.svg",
     "path": "assets/sprites/items/mace_4.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "mace_5.svg",
     "path": "assets/sprites/items/mace_5.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "mace_6.svg",
     "path": "assets/sprites/items/mace_6.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "mace_7.svg",
     "path": "assets/sprites/items/mace_7.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "mace_8.svg",
     "path": "assets/sprites/items/mace_8.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "mace_9.svg",
     "path": "assets/sprites/items/mace_9.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "mace_10.svg",
     "path": "assets/sprites/items/mace_10.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "quiver_1.svg",
     "path": "assets/sprites/items/quiver_1.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "quiver_2.svg",
     "path": "assets/sprites/items/quiver_2.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "quiver_3.svg",
     "path": "assets/sprites/items/quiver_3.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "quiver_4.svg",
     "path": "assets/sprites/items/quiver_4.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "quiver_5.svg",
     "path": "assets/sprites/items/quiver_5.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "quiver_6.svg",
     "path": "assets/sprites/items/quiver_6.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "quiver_7.svg",
     "path": "assets/sprites/items/quiver_7.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "quiver_8.svg",
     "path": "assets/sprites/items/quiver_8.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "quiver_9.svg",
     "path": "assets/sprites/items/quiver_9.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "quiver_10.svg",
     "path": "assets/sprites/items/quiver_10.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "robe_1.svg",
     "path": "assets/sprites/items/robe_1.svg",
     "type": "armor",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "robe_2.svg",
     "path": "assets/sprites/items/robe_2.svg",
     "type": "armor",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "robe_3.svg",
     "path": "assets/sprites/items/robe_3.svg",
     "type": "armor",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "robe_4.svg",
     "path": "assets/sprites/items/robe_4.svg",
     "type": "armor",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "robe_5.svg",
@@ -2630,91 +3700,187 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "robe_6.svg",
     "path": "assets/sprites/items/robe_6.svg",
     "type": "armor",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "robe_7.svg",
     "path": "assets/sprites/items/robe_7.svg",
     "type": "armor",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "robe_8.svg",
     "path": "assets/sprites/items/robe_8.svg",
     "type": "armor",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "robe_9.svg",
     "path": "assets/sprites/items/robe_9.svg",
     "type": "armor",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "robe_10.svg",
     "path": "assets/sprites/items/robe_10.svg",
     "type": "armor",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "shield_1.svg",
     "path": "assets/sprites/items/shield_1.svg",
     "type": "armor",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "shield_2.svg",
     "path": "assets/sprites/items/shield_2.svg",
     "type": "armor",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "shield_3.svg",
     "path": "assets/sprites/items/shield_3.svg",
     "type": "armor",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "shield_4.svg",
     "path": "assets/sprites/items/shield_4.svg",
     "type": "armor",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "shield_5.svg",
@@ -2724,1724 +3890,665 @@
       "adventurer"
     ],
     "refs": [
-      "games/mm6/data.js"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "shield_6.svg",
     "path": "assets/sprites/items/shield_6.svg",
     "type": "armor",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "shield_7.svg",
     "path": "assets/sprites/items/shield_7.svg",
     "type": "armor",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "shield_8.svg",
     "path": "assets/sprites/items/shield_8.svg",
     "type": "armor",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "shield_9.svg",
     "path": "assets/sprites/items/shield_9.svg",
     "type": "armor",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "shield_10.svg",
     "path": "assets/sprites/items/shield_10.svg",
     "type": "armor",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "staff_0.png",
-    "path": "assets/sprites/items/staff_0.png",
-    "type": "weapon",
     "used_in": [
-      "dungeon28"
+      "adventurer"
     ],
     "refs": [
-      "games/sf2_battles/index.html"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "staff_1.png",
-    "path": "assets/sprites/items/staff_1.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "staff_1.svg",
     "path": "assets/sprites/items/staff_1.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "staff_2.png",
-    "path": "assets/sprites/items/staff_2.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "staff_2.svg",
     "path": "assets/sprites/items/staff_2.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "staff_3.png",
-    "path": "assets/sprites/items/staff_3.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "staff_3.svg",
     "path": "assets/sprites/items/staff_3.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "staff_4.svg",
     "path": "assets/sprites/items/staff_4.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "staff_5.svg",
     "path": "assets/sprites/items/staff_5.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "staff_6.svg",
     "path": "assets/sprites/items/staff_6.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "staff_7.svg",
     "path": "assets/sprites/items/staff_7.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "staff_8.svg",
     "path": "assets/sprites/items/staff_8.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "staff_9.svg",
     "path": "assets/sprites/items/staff_9.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
+    "used_in": [
+      "adventurer"
+    ],
+    "refs": [
+      "games/mm6/index.html",
+      "games/mm6/items.js"
+    ],
+    "dynamic": true,
+    "dynamic_in": {
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
+      ]
+    }
   },
   {
     "file": "staff_10.svg",
     "path": "assets/sprites/items/staff_10.svg",
     "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "staff.png",
-    "path": "assets/sprites/items/staff.png",
-    "type": "weapon",
     "used_in": [
-      "dungeon"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/dungeon28/main.js"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "sword_0.png",
-    "path": "assets/sprites/items/sword_0.png",
-    "type": "weapon",
-    "used_in": [
-      "dungeon28"
-    ],
-    "refs": [
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "sword_1.png",
-    "path": "assets/sprites/items/sword_1.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "sword_2.png",
-    "path": "assets/sprites/items/sword_2.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "sword_3.png",
-    "path": "assets/sprites/items/sword_3.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "weapon_anime_sword.png",
-    "path": "assets/sprites/items/weapon_anime_sword.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "weapon_axe.png",
-    "path": "assets/sprites/items/weapon_axe.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "weapon_baton_with_spikes.png",
-    "path": "assets/sprites/items/weapon_baton_with_spikes.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "weapon_big_hammer.png",
-    "path": "assets/sprites/items/weapon_big_hammer.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "weapon_cleaver.png",
-    "path": "assets/sprites/items/weapon_cleaver.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "weapon_duel_sword.png",
-    "path": "assets/sprites/items/weapon_duel_sword.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "weapon_golden_sword.png",
-    "path": "assets/sprites/items/weapon_golden_sword.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "weapon_hammer.png",
-    "path": "assets/sprites/items/weapon_hammer.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "weapon_katana.png",
-    "path": "assets/sprites/items/weapon_katana.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "weapon_knife.png",
-    "path": "assets/sprites/items/weapon_knife.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "weapon_knight_sword.png",
-    "path": "assets/sprites/items/weapon_knight_sword.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "weapon_lavish_sword.png",
-    "path": "assets/sprites/items/weapon_lavish_sword.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "weapon_mace.png",
-    "path": "assets/sprites/items/weapon_mace.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "weapon_machete.png",
-    "path": "assets/sprites/items/weapon_machete.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "weapon_red_gem_sword.png",
-    "path": "assets/sprites/items/weapon_red_gem_sword.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "weapon_red_magic_staff.png",
-    "path": "assets/sprites/items/weapon_red_magic_staff.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "weapon_regular_sword.png",
-    "path": "assets/sprites/items/weapon_regular_sword.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "weapon_rusty_sword.png",
-    "path": "assets/sprites/items/weapon_rusty_sword.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "weapon_saw_sword.png",
-    "path": "assets/sprites/items/weapon_saw_sword.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "weapon_spear.png",
-    "path": "assets/sprites/items/weapon_spear.png",
-    "type": "weapon",
-    "used_in": [],
-    "refs": [],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "dark_archer_0.png",
-    "path": "assets/sprites/monsters/dark_archer_0.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "labyrinth",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/labyrinth/index.html",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "labyrinth": [
-        "games/labyrinth/index.html"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
-  },
-  {
-    "file": "dark_archer_1.png",
-    "path": "assets/sprites/monsters/dark_archer_1.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
-  },
-  {
-    "file": "dark_archer_2.png",
-    "path": "assets/sprites/monsters/dark_archer_2.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
-  },
-  {
-    "file": "dark_archer_3.png",
-    "path": "assets/sprites/monsters/dark_archer_3.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
-  },
-  {
-    "file": "demon_0.png",
-    "path": "assets/sprites/monsters/demon_0.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "labyrinth",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/labyrinth/index.html",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "labyrinth": [
-        "games/labyrinth/index.html"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
-  },
-  {
-    "file": "demon_1.png",
-    "path": "assets/sprites/monsters/demon_1.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
-  },
-  {
-    "file": "demon_2.png",
-    "path": "assets/sprites/monsters/demon_2.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
-  },
-  {
-    "file": "demon_3.png",
-    "path": "assets/sprites/monsters/demon_3.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
-  },
-  {
-    "file": "ghost_0.png",
-    "path": "assets/sprites/monsters/ghost_0.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "labyrinth",
-      "dungeon28",
       "adventurer"
     ],
     "refs": [
-      "games/dungeon28/config.js",
-      "games/labyrinth/index.html",
-      "games/mm6/data.js",
-      "games/sf2_battles/index.html"
+      "games/mm6/index.html",
+      "games/mm6/items.js"
     ],
     "dynamic": true,
     "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "labyrinth": [
-        "games/labyrinth/index.html"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
+      "adventurer": [
+        "games/mm6/index.html",
+        "games/mm6/items.js"
       ]
     }
   },
   {
-    "file": "ghost_1.png",
-    "path": "assets/sprites/monsters/ghost_1.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "amazon_0.svg",
+    "path": "assets/sprites/portraits/amazon_0.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "ghost_2.png",
-    "path": "assets/sprites/monsters/ghost_2.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "amazon_1.svg",
+    "path": "assets/sprites/portraits/amazon_1.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "ghost_3.png",
-    "path": "assets/sprites/monsters/ghost_3.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "amazon_2.svg",
+    "path": "assets/sprites/portraits/amazon_2.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "imp_0.png",
-    "path": "assets/sprites/monsters/imp_0.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "labyrinth",
-      "dungeon28",
-      "adventurer"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/labyrinth/index.html",
-      "games/mm6/data.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "labyrinth": [
-        "games/labyrinth/index.html"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "amazon_3.svg",
+    "path": "assets/sprites/portraits/amazon_3.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "imp_1.png",
-    "path": "assets/sprites/monsters/imp_1.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "angel_0.svg",
+    "path": "assets/sprites/portraits/angel_0.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "imp_2.png",
-    "path": "assets/sprites/monsters/imp_2.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "angel_1.svg",
+    "path": "assets/sprites/portraits/angel_1.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "imp_3.png",
-    "path": "assets/sprites/monsters/imp_3.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "angel_2.svg",
+    "path": "assets/sprites/portraits/angel_2.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "necromancer_0.png",
-    "path": "assets/sprites/monsters/necromancer_0.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "labyrinth",
-      "dungeon28",
-      "adventurer"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/dungeon28/index.html",
-      "games/labyrinth/index.html",
-      "games/mm6/data.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "labyrinth": [
-        "games/labyrinth/index.html"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "angel_3.svg",
+    "path": "assets/sprites/portraits/angel_3.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "necromancer_1.png",
-    "path": "assets/sprites/monsters/necromancer_1.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "archer_0.svg",
+    "path": "assets/sprites/portraits/archer_0.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "necromancer_2.png",
-    "path": "assets/sprites/monsters/necromancer_2.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "archer_1.svg",
+    "path": "assets/sprites/portraits/archer_1.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "necromancer_3.png",
-    "path": "assets/sprites/monsters/necromancer_3.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "archer_2.svg",
+    "path": "assets/sprites/portraits/archer_2.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "necromancer_4.png",
-    "path": "assets/sprites/monsters/necromancer_4.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28",
-      "adventurer"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/mm6/data.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "archer_3.svg",
+    "path": "assets/sprites/portraits/archer_3.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "necromancer_5.png",
-    "path": "assets/sprites/monsters/necromancer_5.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "druid_0.svg",
+    "path": "assets/sprites/portraits/druid_0.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "necromancer_6.png",
-    "path": "assets/sprites/monsters/necromancer_6.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "druid_1.svg",
+    "path": "assets/sprites/portraits/druid_1.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "necromancer_7.png",
-    "path": "assets/sprites/monsters/necromancer_7.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "labyrinth",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/labyrinth/index.html",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "labyrinth": [
-        "games/labyrinth/index.html"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "druid_2.svg",
+    "path": "assets/sprites/portraits/druid_2.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "orc.png",
-    "path": "assets/sprites/monsters/orc.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "labyrinth",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/labyrinth/index.html",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "labyrinth": [
-        "games/labyrinth/index.html"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "druid_3.svg",
+    "path": "assets/sprites/portraits/druid_3.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "orge_0.png",
-    "path": "assets/sprites/monsters/orge_0.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "labyrinth",
-      "dungeon28",
-      "adventurer"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/labyrinth/index.html",
-      "games/mm6/data.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "labyrinth": [
-        "games/labyrinth/index.html"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "dwarf_0.svg",
+    "path": "assets/sprites/portraits/dwarf_0.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "orge_1.png",
-    "path": "assets/sprites/monsters/orge_1.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28",
-      "adventurer"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/mm6/data.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "dwarf_1.svg",
+    "path": "assets/sprites/portraits/dwarf_1.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "orge_2.png",
-    "path": "assets/sprites/monsters/orge_2.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "dwarf_2.svg",
+    "path": "assets/sprites/portraits/dwarf_2.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "orge_3.png",
-    "path": "assets/sprites/monsters/orge_3.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "dwarf_3.svg",
+    "path": "assets/sprites/portraits/dwarf_3.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "rat_0.png",
-    "path": "assets/sprites/monsters/rat_0.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "labyrinth",
-      "dungeon28",
-      "adventurer"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/labyrinth/index.html",
-      "games/mm6/data.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "labyrinth": [
-        "games/labyrinth/index.html"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "dwarfmage_0.svg",
+    "path": "assets/sprites/portraits/dwarfmage_0.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "skeleton_0.png",
-    "path": "assets/sprites/monsters/skeleton_0.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "labyrinth",
-      "dungeon28",
-      "adventurer"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/labyrinth/index.html",
-      "games/mm6/data.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "labyrinth": [
-        "games/labyrinth/index.html"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "dwarfmage_1.svg",
+    "path": "assets/sprites/portraits/dwarfmage_1.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "skeleton_1.png",
-    "path": "assets/sprites/monsters/skeleton_1.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "dwarfmage_2.svg",
+    "path": "assets/sprites/portraits/dwarfmage_2.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "skeleton_2.png",
-    "path": "assets/sprites/monsters/skeleton_2.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "dwarfmage_3.svg",
+    "path": "assets/sprites/portraits/dwarfmage_3.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "skeleton_3.png",
-    "path": "assets/sprites/monsters/skeleton_3.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "mage_0.svg",
+    "path": "assets/sprites/portraits/mage_0.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "skeleton_4.png",
-    "path": "assets/sprites/monsters/skeleton_4.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "mage_1.svg",
+    "path": "assets/sprites/portraits/mage_1.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "skeleton_5.png",
-    "path": "assets/sprites/monsters/skeleton_5.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "mage_2.svg",
+    "path": "assets/sprites/portraits/mage_2.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "skeleton_6.png",
-    "path": "assets/sprites/monsters/skeleton_6.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "mage_3.svg",
+    "path": "assets/sprites/portraits/mage_3.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "skeleton_7.png",
-    "path": "assets/sprites/monsters/skeleton_7.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "paladin_0.svg",
+    "path": "assets/sprites/portraits/paladin_0.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "skeleton_8.png",
-    "path": "assets/sprites/monsters/skeleton_8.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "paladin_1.svg",
+    "path": "assets/sprites/portraits/paladin_1.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "skeleton_9.png",
-    "path": "assets/sprites/monsters/skeleton_9.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "labyrinth",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/labyrinth/index.html",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "labyrinth": [
-        "games/labyrinth/index.html"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "paladin_2.svg",
+    "path": "assets/sprites/portraits/paladin_2.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "spider_0.png",
-    "path": "assets/sprites/monsters/spider_0.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "labyrinth",
-      "dungeon28",
-      "adventurer"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/labyrinth/index.html",
-      "games/mm6/data.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "labyrinth": [
-        "games/labyrinth/index.html"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "paladin_3.svg",
+    "path": "assets/sprites/portraits/paladin_3.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "spider_1.png",
-    "path": "assets/sprites/monsters/spider_1.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "rogue_0.svg",
+    "path": "assets/sprites/portraits/rogue_0.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "spider_2.png",
-    "path": "assets/sprites/monsters/spider_2.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "rogue_1.svg",
+    "path": "assets/sprites/portraits/rogue_1.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "spider_3.png",
-    "path": "assets/sprites/monsters/spider_3.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "rogue_2.svg",
+    "path": "assets/sprites/portraits/rogue_2.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "turtle_0.png",
-    "path": "assets/sprites/monsters/turtle_0.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "labyrinth",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/labyrinth/index.html",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "labyrinth": [
-        "games/labyrinth/index.html"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "rogue_3.svg",
+    "path": "assets/sprites/portraits/rogue_3.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "turtle_1.png",
-    "path": "assets/sprites/monsters/turtle_1.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "warrior_0.svg",
+    "path": "assets/sprites/portraits/warrior_0.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "turtle_2.png",
-    "path": "assets/sprites/monsters/turtle_2.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "warrior_1.svg",
+    "path": "assets/sprites/portraits/warrior_1.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "turtle_3.png",
-    "path": "assets/sprites/monsters/turtle_3.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "warrior_2.svg",
+    "path": "assets/sprites/portraits/warrior_2.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "undead_0.png",
-    "path": "assets/sprites/monsters/undead_0.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "labyrinth",
-      "dungeon28",
-      "adventurer"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/labyrinth/index.html",
-      "games/mm6/data.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "labyrinth": [
-        "games/labyrinth/index.html"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
+    "file": "warrior_3.svg",
+    "path": "assets/sprites/portraits/warrior_3.svg",
+    "type": "portrait",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
   },
   {
-    "file": "undead_1.png",
-    "path": "assets/sprites/monsters/undead_1.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
-  },
-  {
-    "file": "undead_2.png",
-    "path": "assets/sprites/monsters/undead_2.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
-  },
-  {
-    "file": "undead_3.png",
-    "path": "assets/sprites/monsters/undead_3.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
-  },
-  {
-    "file": "undead_4.png",
-    "path": "assets/sprites/monsters/undead_4.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
-  },
-  {
-    "file": "undead_5.png",
-    "path": "assets/sprites/monsters/undead_5.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
-  },
-  {
-    "file": "undead_6.png",
-    "path": "assets/sprites/monsters/undead_6.png",
-    "type": "enemy",
-    "used_in": [
-      "dungeon",
-      "dungeon28"
-    ],
-    "refs": [
-      "games/dungeon28/config.js",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": true,
-    "dynamic_in": {
-      "dungeon": [
-        "games/dungeon28/config.js"
-      ],
-      "dungeon28": [
-        "games/sf2_battles/index.html"
-      ]
-    }
-  },
-  {
-    "file": "coin.png",
-    "path": "assets/sprites/ui/coin.png",
+    "file": "coin.svg",
+    "path": "assets/sprites/ui/coin.svg",
     "type": "ui",
     "used_in": [
       "dungeon",
@@ -4449,53 +4556,6 @@
     ],
     "refs": [
       "games/dungeon28/main.js",
-      "games/dungeon28/ui.js",
-      "games/mm6/index.html"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "lightning.png",
-    "path": "assets/sprites/ui/lightning.png",
-    "type": "ui",
-    "used_in": [
-      "dungeon",
-      "adventurer"
-    ],
-    "refs": [
-      "games/dungeon28/ui.js",
-      "games/mm6/index.html"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "shield.png",
-    "path": "assets/sprites/ui/shield.png",
-    "type": "ui",
-    "used_in": [
-      "dungeon",
-      "dungeon28",
-      "adventurer"
-    ],
-    "refs": [
-      "games/dungeon28/ui.js",
-      "games/mm6/index.html",
-      "games/sf2_battles/index.html"
-    ],
-    "dynamic": false,
-    "dynamic_in": {}
-  },
-  {
-    "file": "star.png",
-    "path": "assets/sprites/ui/star.png",
-    "type": "ui",
-    "used_in": [
-      "dungeon",
-      "adventurer"
-    ],
-    "refs": [
       "games/dungeon28/ui.js",
       "games/mm6/index.html"
     ],
@@ -11208,9 +11268,10 @@
     "path": "shared/assets/master/buildings/house_straw_0.svg",
     "type": "building",
     "group": "Здания",
-    "sign_text": "Соломенная хижина",
+    "sign_text": "Хижина «Под Соломкой»",
     "sign_icon": "house",
     "shop_kind": null,
+    "floors": 1,
     "categories": [
       "Жилой дом"
     ],
@@ -11230,9 +11291,10 @@
     "path": "shared/assets/master/buildings/house_tile_0.svg",
     "type": "building",
     "group": "Здания",
-    "sign_text": "Черепичный дом",
+    "sign_text": "Дом «Черепица и Кофе»",
     "sign_icon": "house",
     "shop_kind": null,
+    "floors": 1,
     "categories": [
       "Жилой дом"
     ],
@@ -11252,9 +11314,10 @@
     "path": "shared/assets/master/buildings/stone_house_0.svg",
     "type": "building",
     "group": "Здания",
-    "sign_text": "Каменный дом",
+    "sign_text": "Каменный дом «У Глины»",
     "sign_icon": "house",
     "shop_kind": null,
+    "floors": 1,
     "categories": [
       "Жилой дом"
     ],
@@ -11274,9 +11337,10 @@
     "path": "shared/assets/master/buildings/barn_0.svg",
     "type": "building",
     "group": "Здания",
-    "sign_text": "Амбар",
-    "sign_icon": "barn",
+    "sign_text": "Амбар «Золотой Сноп»",
+    "sign_icon": "sheaf",
     "shop_kind": null,
+    "floors": 1,
     "categories": [
       "Хозпостройка"
     ],
@@ -11295,15 +11359,19 @@
     "path": "shared/assets/master/buildings/well_0.svg",
     "type": "building",
     "group": "Здания",
-    "sign_text": "Колодец",
-    "sign_icon": "well",
+    "sign_text": "Колодец «Тихий Вход»",
+    "sign_icon": "bucket",
     "shop_kind": null,
+    "floors": 1,
     "categories": [
-      "Колодец"
+      "Колодец",
+      "Воровской притон"
     ],
     "tags": [
       "building",
-      "well"
+      "well",
+      "thieves",
+      "hidden"
     ],
     "file": "well_0.svg",
     "used_in": [],
@@ -11316,11 +11384,12 @@
     "path": "shared/assets/master/buildings/forge_0.svg",
     "type": "building",
     "group": "Здания",
-    "sign_text": "Кузница",
-    "sign_icon": "anvil_hammer",
+    "sign_text": "Кузница «Гром и Наковальня»",
+    "sign_icon": "anvil",
     "shop_kind": [
       "forge"
     ],
+    "floors": 1,
     "categories": [
       "Мастерская",
       "Кузница"
@@ -11340,11 +11409,12 @@
     "path": "shared/assets/master/buildings/shop_0.svg",
     "type": "building",
     "group": "Здания",
-    "sign_text": "Лавка",
+    "sign_text": "Лавка «Мешок и Монета»",
     "sign_icon": "coin_sack",
     "shop_kind": [
       "market"
     ],
+    "floors": 1,
     "categories": [
       "Магазин",
       "Рынок"
@@ -11364,17 +11434,19 @@
     "path": "shared/assets/master/buildings/tavern_0.svg",
     "type": "building",
     "group": "Здания",
-    "sign_text": "Таверна",
+    "sign_text": "Таверна «Пенная Кружка»",
     "sign_icon": "mug",
     "shop_kind": [
       "tavern"
     ],
+    "floors": 2,
     "categories": [
       "Таверна"
     ],
     "tags": [
       "building",
-      "tavern"
+      "tavern",
+      "two-floor"
     ],
     "file": "tavern_0.svg",
     "used_in": [],
@@ -11387,9 +11459,10 @@
     "path": "shared/assets/master/buildings/shed_0.svg",
     "type": "building",
     "group": "Здания",
-    "sign_text": "Сарай",
-    "sign_icon": "shed",
+    "sign_text": "Сарай «Старые Грабли»",
+    "sign_icon": "rake",
     "shop_kind": null,
+    "floors": 1,
     "categories": [
       "Хозпостройка"
     ],
@@ -11408,9 +11481,10 @@
     "path": "shared/assets/master/buildings/stable_0.svg",
     "type": "building",
     "group": "Здания",
-    "sign_text": "Конюшня",
-    "sign_icon": "stable",
+    "sign_text": "Конюшня «Тихий Овёс»",
+    "sign_icon": "horseshoe",
     "shop_kind": null,
+    "floors": 1,
     "categories": [
       "Конюшня"
     ],
@@ -11429,13 +11503,14 @@
     "path": "shared/assets/master/buildings/armory_0.svg",
     "type": "building",
     "group": "Здания",
-    "sign_text": "Оружейня",
-    "sign_icon": "shield_sword",
+    "sign_text": "Оружейная «Острый Клинок»",
+    "sign_icon": "sword",
     "shop_kind": [
       "weapons",
       "armory",
       "armor"
     ],
+    "floors": 1,
     "categories": [
       "Магазин",
       "Оружейная"
@@ -11456,11 +11531,12 @@
     "path": "shared/assets/master/buildings/jewelry_0.svg",
     "type": "building",
     "group": "Здания",
-    "sign_text": "Ювелирная лавка",
-    "sign_icon": "ring_gem",
+    "sign_text": "Ювелирная «Изумрудный Глаз»",
+    "sign_icon": "gem",
     "shop_kind": [
       "jeweler"
     ],
+    "floors": 1,
     "categories": [
       "Магазин",
       "Ювелир"
@@ -11480,11 +11556,12 @@
     "path": "shared/assets/master/buildings/magic_0.svg",
     "type": "building",
     "group": "Здания",
-    "sign_text": "Магазин магии",
-    "sign_icon": "scroll",
+    "sign_text": "Магазин магии «Звёздная Склянка»",
+    "sign_icon": "potion_star",
     "shop_kind": [
       "magic"
     ],
+    "floors": 1,
     "categories": [
       "Магазин магии"
     ],
@@ -11504,20 +11581,74 @@
     "path": "shared/assets/master/buildings/inn_0.svg",
     "type": "building",
     "group": "Здания",
-    "sign_text": "Гостиница",
+    "sign_text": "Гостиница «Спокойная Подушка»",
     "sign_icon": "bed",
     "shop_kind": [
       "inn"
     ],
+    "floors": 2,
     "categories": [
       "Гостиница"
     ],
     "tags": [
       "building",
       "inn",
-      "hotel"
+      "hotel",
+      "two-floor"
     ],
     "file": "inn_0.svg",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
+  },
+  {
+    "id": 814,
+    "path": "shared/assets/master/buildings/church_0.svg",
+    "type": "building",
+    "group": "Здания",
+    "sign_text": "Церковь «Свет»",
+    "sign_icon": "gem",
+    "shop_kind": [
+      "church"
+    ],
+    "floors": 1,
+    "categories": [
+      "Храм",
+      "Церковь"
+    ],
+    "tags": [
+      "building",
+      "church",
+      "temple"
+    ],
+    "file": "church_0.svg",
+    "used_in": [],
+    "refs": [],
+    "dynamic": false,
+    "dynamic_in": {}
+  },
+  {
+    "id": 815,
+    "path": "shared/assets/master/buildings/hall_0.svg",
+    "type": "building",
+    "group": "Здания",
+    "sign_text": "Ратуша «у площади»",
+    "sign_icon": "house",
+    "shop_kind": [
+      "hall"
+    ],
+    "floors": 1,
+    "categories": [
+      "Ратуша",
+      "Учреждение"
+    ],
+    "tags": [
+      "building",
+      "hall",
+      "town-hall"
+    ],
+    "file": "hall_0.svg",
     "used_in": [],
     "refs": [],
     "dynamic": false,

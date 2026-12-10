@@ -33,11 +33,11 @@ export const QUALITY = [
 
 // 10 героев: первые пять — канонические герои Dungeon28, ещё пять — расширение MM6.
 export const EXTRA_HEROES = [
-  { name: 'Друид', set: 'mage', hp: 88, mp: 7, sprite: '../../assets/sprites/heroes/wizard_0.png', desc: 'Лесной маг. Лечит травой и вызывает бурю.' },
-  { name: 'Разбойник', set: 'archer', hp: 84, mp: 3, sprite: '../../assets/sprites/heroes/elf_archer_0.png', desc: 'Быстрый удар и находка монет.' },
-  { name: 'Амазонка', set: 'archer', hp: 86, mp: 4, sprite: '../../assets/sprites/heroes/elf_archer_0.png', desc: 'Меткий выстрел пробивает броню.' },
-  { name: 'Гном-кулига', set: 'warrior', hp: 110, mp: 2, sprite: '../../assets/sprites/heroes/knight_0.png', desc: 'Живуч, но медлителен. Носит тяжёлые доспехи и держит удар.' },
-  { name: 'Гном-колдун', set: 'mage', hp: 96, mp: 8, sprite: '../../assets/sprites/heroes/wizard_0.png', desc: 'Гном-мастер чар. Кристаллы усиливают его заклинания.' }
+  { name: 'Друид', set: 'mage', hp: 88, mp: 7, sprite: '../../assets/sprites/generated/wizard_0.svg', desc: 'Лесной маг. Лечит травой и вызывает бурю.' },
+  { name: 'Разбойник', set: 'archer', hp: 84, mp: 3, sprite: '../../assets/sprites/generated/elf_archer_0.svg', desc: 'Быстрый удар и находка монет.' },
+  { name: 'Амазонка', set: 'archer', hp: 86, mp: 4, sprite: '../../assets/sprites/generated/elf_archer_0.svg', desc: 'Меткий выстрел пробивает броню.' },
+  { name: 'Гном-кулига', set: 'warrior', hp: 110, mp: 2, sprite: '../../assets/sprites/generated/knight_0.svg', desc: 'Живуч, но медлителен. Носит тяжёлые доспехи и держит удар.' },
+  { name: 'Гном-колдун', set: 'mage', hp: 96, mp: 8, sprite: '../../assets/sprites/generated/wizard_0.svg', desc: 'Гном-мастер чар. Кристаллы усиливают его заклинания.' }
 ];
 
 // Классовых запретов больше нет: экипировку ограничивает только нагрузка (§6 COMBAT_SPEC.md).
@@ -126,19 +126,19 @@ export const MONSTER_COLORS = [
   { id: 'gold', name: 'Золотой', tint: '#fbbf24', hp: 1.4, atk: 1.3, def: 1.3, speed: 1.05, gold: 2, magic: true }
 ];
 
-const M = '../../assets/sprites/monsters/';
+const M = '../../assets/sprites/generated/';
 // Classic RPG additions reuse existing d28 silhouettes with distinct tints when unique files are absent.
 export const EXTRA_MONSTERS = [
-  { id: 'wolf', name: 'Волк', hp: 70, atk: 6, def: 1, speed: 8, sprite: M + 'rat_0.png', tint: '#cbd5e1', tier: 0, gold: [2, 4] },
-  { id: 'goblin', name: 'Гоблин', hp: 65, atk: 5, def: 1, speed: 7, sprite: M + 'imp_0.png', tint: '#86efac', tier: 0, gold: [2, 5] },
-  { id: 'orc', name: 'Орк', hp: 120, atk: 7, def: 2, speed: 5, sprite: M + 'orge_0.png', tint: '#86efac', tier: 1, gold: [4, 7] },
-  { id: 'troll', name: 'Тролль', hp: 175, atk: 9, def: 3, speed: 4, sprite: M + 'orge_1.png', tint: '#a3e635', tier: 1, gold: [6, 10] },
-  { id: 'golem', name: 'Голем', hp: 240, atk: 8, def: 7, speed: 3, sprite: M + 'skeleton_0.png', tint: '#a1a1aa', tier: 2, gold: [8, 13] },
-  { id: 'vampire', name: 'Вампир', hp: 145, atk: 11, def: 3, speed: 7, sprite: M + 'necromancer_0.png', tint: '#f87171', tier: 2, magic: true, gold: [9, 14] },
-  { id: 'mummy', name: 'Мумия', hp: 160, atk: 8, def: 4, speed: 3, sprite: M + 'undead_0.png', tint: '#fde68a', tier: 2, poison: true, gold: [7, 12] },
-  { id: 'siren', name: 'Сирена', hp: 105, atk: 9, def: 2, speed: 8, sprite: M + 'ghost_0.png', tint: '#7dd3fc', tier: 2, magic: true, gold: [8, 12] },
-  { id: 'wyvern', name: 'Виверна', hp: 210, atk: 12, def: 4, speed: 9, sprite: M + 'spider_0.png', tint: '#fdba74', tier: 3, magic: true, gold: [12, 18] },
-  { id: 'lich', name: 'Лич', hp: 190, atk: 14, def: 5, speed: 6, sprite: M + 'necromancer_4.png', tint: '#c084fc', tier: 3, magic: true, gold: [14, 20] }
+  { id: 'wolf', name: 'Волк', hp: 70, atk: 6, def: 1, speed: 8, sprite: M + 'rat_0.svg', tint: '#cbd5e1', tier: 0, gold: [2, 4] },
+  { id: 'goblin', name: 'Гоблин', hp: 65, atk: 5, def: 1, speed: 7, sprite: M + 'imp_0.svg', tint: '#86efac', tier: 0, gold: [2, 5] },
+  { id: 'orc', name: 'Орк', hp: 120, atk: 7, def: 2, speed: 5, sprite: M + 'orge_0.svg', tint: '#86efac', tier: 1, gold: [4, 7] },
+  { id: 'troll', name: 'Тролль', hp: 175, atk: 9, def: 3, speed: 4, sprite: M + 'orge_1.svg', tint: '#a3e635', tier: 1, gold: [6, 10] },
+  { id: 'golem', name: 'Голем', hp: 240, atk: 8, def: 7, speed: 3, sprite: M + 'skeleton_0.svg', tint: '#a1a1aa', tier: 2, gold: [8, 13] },
+  { id: 'vampire', name: 'Вампир', hp: 145, atk: 11, def: 3, speed: 7, sprite: M + 'necromancer_0.svg', tint: '#f87171', tier: 2, magic: true, gold: [9, 14] },
+  { id: 'mummy', name: 'Мумия', hp: 160, atk: 8, def: 4, speed: 3, sprite: M + 'undead_0.svg', tint: '#fde68a', tier: 2, poison: true, gold: [7, 12] },
+  { id: 'siren', name: 'Сирена', hp: 105, atk: 9, def: 2, speed: 8, sprite: M + 'ghost_0.svg', tint: '#7dd3fc', tier: 2, magic: true, gold: [8, 12] },
+  { id: 'wyvern', name: 'Виверна', hp: 210, atk: 12, def: 4, speed: 9, sprite: M + 'spider_0.svg', tint: '#fdba74', tier: 3, magic: true, gold: [12, 18] },
+  { id: 'lich', name: 'Лич', hp: 190, atk: 14, def: 5, speed: 6, sprite: M + 'necromancer_4.svg', tint: '#c084fc', tier: 3, magic: true, gold: [14, 20] }
 ];
 
 // Три уровня силы заклинаний; одиночные и массовые версии.
@@ -150,6 +150,7 @@ export const SPELL_TIERS = [
 
 export const SPELLS = [
   { id: 'fire', name: 'Огненный шар', mp: 3, power: 12, tier: 'medium', icon: '🔥', desc: 'Урон по одному врагу.' },
+  { id: 'magic_arrow', name: 'Магическая стрела', mp: 2, power: 8, tier: 'weak', icon: '🏹', desc: 'Базовый урон по одному врагу.' },
   { id: 'ice', name: 'Ледяная стрела', mp: 3, power: 10, tier: 'medium', icon: '❄', desc: 'Урон и замедление.' },
   { id: 'lightning', name: 'Молния', mp: 4, power: 16, tier: 'medium', icon: '⚡', desc: 'Сильный урон по одному врагу.' },
   { id: 'lightning_weak', name: 'Молния слабая', mp: 2, power: 9, tier: 'weak', icon: '⚡', desc: 'Дешёвая молния по одному врагу.' },
@@ -243,6 +244,9 @@ export const LIQUIDS = [
 ];
 
 export const SCROLLS = [
+  { id: 'scroll_magic_arrow', name: 'Свиток магической стрелы', spell: 'magic_arrow', cost: 7, icon: '📜', weight: 0 },
+  { id: 'scroll_heal_weak', name: 'Свиток слабого лечения', spell: 'heal_weak', cost: 8, icon: '📜', weight: 0 },
+  { id: 'scroll_protection', name: 'Свиток защиты', spell: 'shield', cost: 8, icon: '📜', weight: 0 },
   { id: 'scroll_fire', name: 'Свиток огня', spell: 'fire', cost: 12, icon: '📜', weight: 0 },
   { id: 'scroll_ice', name: 'Свиток льда', spell: 'ice', cost: 11, icon: '📜', weight: 0 },
   { id: 'scroll_heal', name: 'Свиток лечения', spell: 'heal', cost: 14, icon: '📜', weight: 0 },

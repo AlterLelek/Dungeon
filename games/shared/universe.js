@@ -113,7 +113,7 @@ export const HERO_DOSSIERS = HEROES.map((h, i) => {
     hp: h.maxHp,
     mp: h.maxMp,
     weapons: weapons.length,
-    sprite: asset(h.name === 'Ангел' ? 'assets/sprites/heroes/battle_angel_0.png' : h.skins[0]),
+    sprite: asset(h.name === 'Ангел' ? 'assets/sprites/generated/battle_angel_0.svg' : h.skins[0]),
     desc: info.desc,
     pros: info.pros,
     cons: info.cons,
@@ -134,7 +134,7 @@ export const MONSTER_DOSSIERS = ENEMY_TYPES.map((emoji, i) => {
     def: base.def || 0,
     speed: base.speed || 1,
     special: base.special || '-',
-    sprite: asset(MONSTER_SKINS[emoji] ? MONSTER_SKINS[emoji][0] : 'assets/sprites/monsters/skeleton_0.png'),
+    sprite: asset(MONSTER_SKINS[emoji] ? MONSTER_SKINS[emoji][0] : 'assets/sprites/generated/skeleton_0.svg'),
     pros: info.pros,
     cons: info.cons,
     line: `HP ${base.hp} · ATK ${base.atk} · DEF ${base.def} · SPD ${base.speed}`

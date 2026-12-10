@@ -20,7 +20,8 @@ const OUT = path.join(ROOT, 'docs', 'ASSET_HANDOFF.md');
 const MANIFEST = path.join(ROOT, 'assets', 'manifest.json');
 const REGISTRY = path.join(ROOT, 'shared', 'assets', 'master', 'registry.json');
 
-const SKIP_DIRS = new Set(['.git', 'node_modules', '_Old']);
+// docs/reviews и handoff — служебные папки с обзорными скриншотами, не ассеты игры.
+const SKIP_DIRS = new Set(['.git', 'node_modules', '_Old', 'reviews', 'handoff']);
 const TEXT_EXT = new Set(['.html', '.js', '.mjs', '.css', '.json']);
 // Служебные данные и сам отчёт не считаются привязкой к игре.
 const DATA_FILES = new Set([
