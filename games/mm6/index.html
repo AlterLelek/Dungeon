@@ -6505,6 +6505,7 @@ function armorSprite(it){
   const slot=it.slot||'body';
   const n=(it.name||'').toLowerCase();
   if(slot==='shield') return ITEM_SPRITE_BASE+'shield_'+spriteVariant(it,10)+'.svg';
+  if(slot==='boots'||slot==='feet') return ITEM_SPRITE_BASE+'boots_'+spriteVariant(it,10)+'.svg'; // <--- ДОБАВЬ ЭТУ СТРОКУ
   if(slot==='body'||slot==='cloak'||/мант|роб|плащ|доспех|кольчуг|панцир|жилет|куртк|одежд/.test(n))
     return ITEM_SPRITE_BASE+'robe_'+spriteVariant(it,10)+'.svg';
   return null;
@@ -6526,10 +6527,27 @@ function firstLetter(name){
   const s=String(name||'?').trim();
   return (s.charAt(0)||'?').toUpperCase();
 }
-function placeholderEl(name){
+function placeholderEl(name, type){
   const span=document.createElement('span');
   span.className='ph';
-  span.textContent=firstLetter(name);
+  
+  // Карта эмодзи для тех предметов, у которых нет SVG-иконок
+  const emojiMap = {
+    'weapon':'⚔️', 'armor':'🛡️', 'potion':'🧪', 'liquid':'🧪', 'ring':'💍', 
+    'amulet':'📿', 'herb':'🌿', 'scroll':'📜', 'food':'🍎', 'material':'⚙️', 
+    'crystal':'💎', 'container':'🎒', 'gold':'🪙', 'coin':'🪙'
+  };
+  
+  if (type && emojiMap[type]) {
+     span.textContent = emojiMap[type];
+     span.style.fontSize = '32px'; // Крупный эмодзи
+     span.style.background = 'transparent';
+     span.style.border = 'none';
+     span.style.width = 'auto';
+     span.style.height = 'auto';
+  } else {
+     span.textContent = firstLetter(name);
+  }
   return span;
 }
 function armorSlotName(slot){
@@ -7061,7 +7079,7 @@ function makeInvCell(cell){
     layers.forEach(l=>{
       const img=document.createElement('img');
       img.alt=''; img.loading='lazy';
-      img.addEventListener('error',()=>{ wrap.remove(); b.insertBefore(placeholderEl(cell.name),b.firstChild); });
+      img.addEventListener('error',()=>{ wrap.remove(); b.insertBefore(placeholderEl(cell.name, cell.card?.type),b.firstChild); });
       if(l.role) img.dataset.role=l.role;
       if(l.element) img.dataset.element=l.element;
       if(l.quality){
@@ -7081,7 +7099,7 @@ function makeInvCell(cell){
     sp.textContent=cell.symbol;
     b.appendChild(sp);
   }else{
-    b.appendChild(placeholderEl(cell.name));
+    b.appendChild(placeholderEl(cell.name, cell.card?.type));
   }
   if(cell.count>1){
     const c=document.createElement('span');
@@ -7113,6 +7131,16 @@ function makeInvCell(cell){
   b.addEventListener('mouseenter',()=>{ if(!invCardUid) show(); });
   b.addEventListener('focus',()=>{ if(!invCardUid) show(); });
   b.addEventListener('click',()=>{ invArmedSlot=null; pin(); });
+    // Двойной клик для быстрого надевания или использования
+  b.addEventListener('dblclick', (e)=>{
+    e.preventDefault(); // Запрещаем выделение текста
+    if(!cell.uid) return; // Пустая ячейка
+    if(cell.blocked) { toast(cell.blockReason || 'Нельзя использовать'); return; } // Заблокировано
+    if(cell.action) {
+      invCardUid = null; // Закрываем карточку
+      cell.action(); // Выполняем действие (Надеть/Выпить/Изучить)
+    }
+  });
   return b;
 }
 function invDetailPlaceholder(){
