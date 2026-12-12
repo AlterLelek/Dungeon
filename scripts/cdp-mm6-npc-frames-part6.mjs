@@ -45,13 +45,12 @@ await runCdp('NPC FRAMES PART 6', async api => {
   await api.ev(`window.__mm6Debug.npcSay('Герольд развевает флаг','Герольд','hall',{mapIndex:0});true`);
   await api.sleep(110);
   const first = await api.ev('window.__mm6Debug.npcStageReport()');
-  api.check('флаг одновременно анимирует руку и полотнище в диалоге и в сцене',
+  api.check('флаг анимирует руку и полотнище в сцене',
     first.gesture === 'flag' && first.region === 'central' && first.regionName === 'Центр' &&
-    first.flagGroups.length === 3 && first.animationNames.includes('npcFlagArm') &&
-    first.flagAnimation === 'npcFlag' && first.world.flagAnimation === 'npcFlag' &&
-    first.world.animationNames.includes('npcFlagArm'),
+    first.flagGroups.length === 2 && first.animationNames.includes('npcFlagArm') &&
+    first.world.flagAnimation === 'npcFlag' && first.world.animationNames.includes('npcFlagArm'),
     JSON.stringify({ gesture: first.gesture, region: first.region, groups: first.flagGroups,
-      dlg: first.animationNames, flag: first.flagAnimation, world: first.world.animationNames,
+      anim: first.animationNames, world: first.world.animationNames,
       worldFlag: first.world.flagAnimation }));
 
   await api.sleep(330);

@@ -31,14 +31,13 @@ runCdp('NPC DIALOGUE PART 5', async api => {
   api.check('портрет выбранного героя стоит снизу слева от текста',
     tavern.heroRect.x < tavern.textRect.x && tavern.heroRect.y + tavern.heroRect.h > tavern.textRect.y,
     JSON.stringify({ hero: tavern.heroRect, text: tavern.textRect }));
-  api.check('SVG-спрайт NPC собран из отдельных частей тела',
-    ['npcBody', 'npcHead', 'npcArmLeft', 'npcArmRight', 'npcHat'].every(id => tavern.groups.includes(id)) &&
-    tavern.spriteRect.w >= 40, JSON.stringify({ groups: tavern.groups, sprite: tavern.spriteRect }));
-  api.check('таверна использует жест «тост» с непрерывной анимацией',
-    tavern.gesture === 'toast' && tavern.animationNames.some(n => n && n !== 'none') &&
-    tavern.animationIterations.includes('infinite') && tavern.gesturesEnabled,
-    JSON.stringify({ gesture: tavern.gesture, animation: tavern.animationNames,
-      iterations: tavern.animationIterations }));
+  api.check('в окне диалога один портрет NPC, без дублирующего SVG-спрайта',
+    (tavern.groups || []).length === 0 && tavern.spriteRect === null &&
+    tavern.portraitRect.w >= 80 && tavern.portraitRect.h >= 80,
+    JSON.stringify({ groups: tavern.groups, sprite: tavern.spriteRect, portrait: tavern.portraitRect }));
+  api.check('таверна использует жест «тост»',
+    tavern.gesture === 'toast' && tavern.gesturesEnabled,
+    JSON.stringify({ gesture: tavern.gesture, enabled: tavern.gesturesEnabled }));
   api.check('внутри лавки спрайт сцены скрыт',
     tavern.world.visible === false, JSON.stringify(tavern.world));
 

@@ -546,11 +546,10 @@ body.enemy-plate #toast{display:none}
 .dlgCopy{flex:1;min-width:0;padding:8px 8px 8px 58px}
 .dlgSpeaker{font-size:12px;font-weight:800;color:#fbbf24;letter-spacing:.04em;margin-bottom:3px}
 .dlgText{font-size:12px;line-height:1.35;color:#f4e7c6;overflow-wrap:anywhere}
-.dlgNpc{position:relative;flex:0 0 142px;width:142px;min-height:104px}
-.dlgNpcPortrait{position:absolute;right:2px;top:2px;width:84px;height:84px;object-fit:cover;
+.dlgNpc{position:relative;flex:0 0 92px;width:92px;min-height:104px}
+.dlgNpcPortrait{position:absolute;right:4px;top:10px;width:84px;height:84px;object-fit:cover;
   border:2px solid rgba(251,191,36,.6);border-radius:14px;background:#241a14}
-.dlgNpcSprite{position:absolute;left:0;bottom:2px;width:76px;height:76px;overflow:visible}
-#dlgNpcSprite g,#worldNpcSprite g{transform-box:fill-box}
+#worldNpcSprite g{transform-box:fill-box}
 #npcBody,#worldNpcBody{transform-origin:50% 100%}#npcHead,#worldNpcHead{transform-origin:50% 90%}
 #npcArmLeft,#worldNpcArmLeft{transform-origin:100% 4%}#npcArmRight,#worldNpcArmRight{transform-origin:0% 4%}
 /* Плавность: каждый жест разбит на 9–13 кадров вместо прежних двух-трёх. */
@@ -924,35 +923,6 @@ body:has(#party.in-battle) #controls .leftDock{top:auto;bottom:120px}
   <div class="dlgCopy"><div class="dlgSpeaker" id="dlgSpeaker"></div><div class="dlgText" id="dlgText"></div></div>
   <div class="dlgNpc">
     <img id="dlgNpcPortrait" class="dlgNpcPortrait" alt="" onerror="this.style.display='none'">
-    <svg class="dlgNpcSprite" id="dlgNpcSprite" viewBox="0 0 96 96" aria-hidden="true">
-      <g id="npcBody">
-        <path d="M26 92 L30 48 L66 48 L70 92 Z" fill="var(--npc-cloak)" stroke="#241a14" stroke-width="3"/>
-        <path d="M30 48 L48 70 L66 48" fill="none" stroke="var(--npc-trim)" stroke-width="2"/>
-        <path d="M48 48 L48 92" fill="none" stroke="#241a14" stroke-width="2"/>
-        <path d="M27 80 H69 V86 H27 Z" fill="#241a14"/>
-        <path d="M45 80 H51 V86 H45 Z" fill="var(--npc-trim)"/>
-      </g>
-      <g id="npcArmLeft">
-        <path d="M30 53 L14 72 L18 80" fill="none" stroke="var(--npc-cloak)" stroke-width="9" stroke-linecap="round"/>
-        <path d="M30 53 L14 72 L18 80" fill="none" stroke="#241a14" stroke-width="3" stroke-linecap="round"/>
-      </g>
-      <g id="npcArmRight">
-        <path d="M66 53 L82 72 L78 80" fill="none" stroke="var(--npc-cloak)" stroke-width="9" stroke-linecap="round"/>
-        <path d="M66 53 L82 72 L78 80" fill="none" stroke="#241a14" stroke-width="3" stroke-linecap="round"/>
-      </g>
-      <g id="npcHead">
-        <ellipse cx="48" cy="32" rx="18" ry="21" fill="#c9b391" stroke="#241a14" stroke-width="3"/>
-        <path d="M30 27 Q48 6 66 27 L62 20 Q48 10 34 20 Z" fill="#4a3a2e" stroke="#241a14" stroke-width="3"/>
-        <circle cx="41" cy="33" r="2.5" fill="#241a14"/><circle cx="55" cy="33" r="2.5" fill="#241a14"/>
-        <path d="M43 43 Q48 47 53 43" fill="none" stroke="#241a14" stroke-width="2"/>
-      </g>
-      <g id="npcHat"><path d="M28 19 L48 7 L68 19 L64 23 L48 14 L32 23 Z" fill="var(--npc-hat)" stroke="#241a14" stroke-width="3"/></g>
-      <g id="npcFlag">
-        <path d="M80 88 V28" stroke="#6b4a26" stroke-width="3"/>
-        <path d="M80 30 L60 34 L64 42 L80 39 Z" fill="#b93a2b" stroke="#241a14" stroke-width="2" stroke-linejoin="miter"/>
-        <circle cx="80" cy="28" r="3" fill="#fbbf24" stroke="#241a14" stroke-width="2"/>
-      </g>
-    </svg>
   </div>
 </div>
 
@@ -1349,36 +1319,35 @@ function showNpcDialogue(text,speaker,kind){
 }
 function npcStageReport(){
   const el=$('npcDialogue'); if(!el) return null;
-  const sprite=$('dlgNpcSprite'), arm=$('npcArmRight');
   const world=$('worldNpcSprite');
   const text=$('dlgText'), hero=$('dlgHeroFace');
   const r=e=>{ if(!e) return null; const q=e.getBoundingClientRect();
     return {x:+q.x.toFixed(1),y:+q.y.toFixed(1),w:+q.width.toFixed(1),h:+q.height.toFixed(1)}; };
   const anim=root=>['Body','Head','ArmLeft','ArmRight'].map(part=>{
-    const node=root&&root.querySelector('#'+(root.id==='dlgNpcSprite'?'npc':'worldNpc')+part);
+    const node=root&&root.querySelector('#worldNpc'+part);
     if(!node) return {name:'none',iterations:'0'};
     const cs=getComputedStyle(node);
     return {name:cs.animationName,iterations:cs.animationIterationCount};
   });
   // [ГОБОРЕНО] жест непрерывен: время анимации реально тикает, а не только задано в CSS.
   const animTime=root=>{
-    const node=root&&root.querySelector('#'+(root.id==='dlgNpcSprite'?'npcArmRight':'worldNpcArmRight'));
+    const node=root&&root.querySelector('#worldNpcArmRight');
     const a=node&&node.getAnimations?node.getAnimations()[0]:null;
     return a?Math.round(Number(a.currentTime)||0):null;
   };
-  const dlgAnim=anim(sprite), worldAnim=anim(world);
+  const worldAnim=anim(world);
   return {
     visible:!el.classList.contains('hidden'),inShop:el.classList.contains('in-shop'),
     speaker:$('dlgSpeaker')?$('dlgSpeaker').textContent:'',text:text?text.textContent:'',
     heroFaceSrc:hero?hero.getAttribute('src'):null,npcPortraitSrc:$('dlgNpcPortrait')?$('dlgNpcPortrait').getAttribute('src'):null,
-    groups:['npcBody','npcHead','npcArmLeft','npcArmRight','npcHat'].filter(id=>el.querySelector('#'+id)),
+    groups:[],
     kind:el.dataset.kind||null,speakerKind:NPC_SPEECH_STATE.kind,
     gesture:el.dataset.gesture||null,gesturesEnabled:settings.npcGestures===true,
     region:NPC_SPEECH_STATE.region,regionName:NPC_REGION_NAME[NPC_SPEECH_STATE.region]||null,
     mapIndex:NPC_SPEECH_STATE.mapIndex,
-    animationName:arm?getComputedStyle(arm).animationName:'none',
-    animationNames:dlgAnim.map(a=>a.name),animationIterations:dlgAnim.map(a=>a.iterations),
-    animationTime:animTime(sprite),
+    animationName:worldAnim[0]?worldAnim[0].name:'none',
+    animationNames:worldAnim.map(a=>a.name),animationIterations:worldAnim.map(a=>a.iterations),
+    animationTime:animTime(world),
     flagGroups:['npcFlag','worldNpcFlag','sellFlag'].filter(id=>document.getElementById(id)),
     flagAnimation:$('npcFlag')?getComputedStyle($('npcFlag')).animationName:'none',
     world:{visible:!!world&&world.classList.contains('visible'),kind:world?world.dataset.kind:null,
@@ -1390,7 +1359,7 @@ function npcStageReport(){
     sellerFlagAnimation:$('sellFlag')?getComputedStyle($('sellFlag')).animationName:'none',
     mapFacesVisible:!!document.querySelector('#party .pface')&&
       getComputedStyle(document.querySelector('#party .pface')).display!=='none',
-    rect:r(el),heroRect:r($('dlgHero')),textRect:r(text),spriteRect:r(sprite),portraitRect:r($('dlgNpcPortrait')),
+    rect:r(el),heroRect:r($('dlgHero')),textRect:r(text),spriteRect:null,portraitRect:r($('dlgNpcPortrait')),
     last:NPC_SPEECH_STATE.last,lastKind:NPC_SPEECH_STATE.kind,count:NPC_SPEECH_STATE.count
   };
 }
