@@ -1409,6 +1409,49 @@ function beep(freq,dur){ try{
   g.gain.setValueAtTime(vol,ac.currentTime); g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);
   o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime+dur);
 }catch(e){} }
+/* Победная и траурная фанфары: короткие последовательности, синтезированные WebAudio. */
+function battleSoundCtx(){
+  try{
+    if(!game) return null;
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null;
+    if(!game.audio) game.audio=new AC();
+    const ac=game.audio;
+    if(ac.state==='suspended') ac.resume();
+    return ac;
+  }catch(e){ return null; }
+}
+function battleSoundVolume(){
+  const master=clamp(Number(settings&&settings.sound!=null?settings.sound:10)/10,0,1);
+  const sfx=clamp(Number(settings&&settings.sfx!=null?settings.sfx:10)/10,0,1);
+  return master*sfx;
+}
+function battleTone(ac,freq,start,dur,wave,vol){
+  const o=ac.createOscillator(), g=ac.createGain();
+  o.type=wave;
+  o.frequency.setValueAtTime(freq,start);
+  g.gain.setValueAtTime(0.0001,start);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002,vol),start+0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001,start+dur);
+  o.connect(g); g.connect(ac.destination);
+  o.start(start); o.stop(start+dur+0.03);
+}
+function playVictorySound(){
+  const ac=battleSoundCtx(); if(!ac) return false;
+  const vol=0.09*battleSoundVolume(); if(vol<=0.0001) return false;
+  const now=ac.currentTime+0.02;
+  [523.25,659.25,783.99,1046.50].forEach((f,i)=>battleTone(ac,f,now+i*0.12,0.22,'triangle',vol));
+  battleTone(ac,1318.51,now+0.5,0.45,'sine',vol*0.7);
+  return true;
+}
+function playDefeatSound(){
+  const ac=battleSoundCtx(); if(!ac) return false;
+  const vol=0.08*battleSoundVolume(); if(vol<=0.0001) return false;
+  const now=ac.currentTime+0.02;
+  [261.63,329.63,392.00].forEach(f=>battleTone(ac,f,now,0.9,'sine',vol*0.55));
+  [261.63,311.13,392.00].forEach(f=>battleTone(ac,f,now+0.8,1.05,'triangle',vol*0.45));
+  [196.00,164.81,130.81].forEach((f,i)=>battleTone(ac,f,now+1.55+i*0.32,0.85,'sine',vol*0.3));
+  return true;
+}
 /* Звуковые события часть 8: WebAudio-синтез, 64 голоса с запасом, вспышки и тряска. */
 const AUDIO_EVENT_LOG=[];
 const FX_STATE={flashes:0,shakes:0,lastFlash:null,lastShakeAt:0};
@@ -4944,6 +4987,37 @@ function onEnemyKilled(b,e,opts){
   trackQuestKills(e);
   return true;
 }
+let battleEndOverlayTimer=0, battleEndKeyHandler=null;
+function clearBattleEndOverlay(){
+  if(battleEndOverlayTimer){ clearTimeout(battleEndOverlayTimer); battleEndOverlayTimer=0; }
+  if(battleEndKeyHandler){ document.removeEventListener('keydown',battleEndKeyHandler,true); battleEndKeyHandler=null; }
+  const el=$('battleEndOverlay'); if(el) el.remove();
+}
+function showBattleEndOverlay(kind,onDone){
+  clearBattleEndOverlay();
+  const win=kind==='win';
+  const el=document.createElement('div');
+  el.id='battleEndOverlay';
+  el.textContent=win?'ПОБЕДА!':'ПОРАЖЕНИЕ';
+  el.style.cssText='position:fixed;inset:0;background:'+
+    (win?'rgba(251,191,36,0.75)':'rgba(180,20,20,0.85)')+
+    ';z-index:9999;display:flex;align-items:center;justify-content:center;color:white;'+
+    'font-size:48px;font-weight:bold;font-family:sans-serif;text-shadow:2px 2px 4px black;'+
+    'pointer-events:none;transition:opacity 0.5s;';
+  document.body.appendChild(el);
+  let finished=false;
+  const done=()=>{
+    if(finished) return; finished=true;
+    if(battleEndOverlayTimer){ clearTimeout(battleEndOverlayTimer); battleEndOverlayTimer=0; }
+    if(battleEndKeyHandler){ document.removeEventListener('keydown',battleEndKeyHandler,true); battleEndKeyHandler=null; }
+    el.remove();
+    if(typeof onDone==='function') onDone();
+  };
+  battleEndKeyHandler=e=>{ if(e){ e.preventDefault(); e.stopPropagation(); } done(); };
+  document.addEventListener('keydown',battleEndKeyHandler,true);
+  battleEndOverlayTimer=setTimeout(done,3000);
+  return el;
+}
 function finishBattle(win){
   const b=game&&game.battle; if(!b||b.end) return;
   clearArmedAction();
@@ -4957,7 +5031,9 @@ function finishBattle(win){
     b.pendingXp=0; if(game) game.pendingXp=0;
     const killer=b.killerName||(b.enemies.find(e=>e.alive)||b.enemies[0]||{}).name||'враг';
     recordAnnounce(null,recordDeath('mm6',killer));
-    setTimeout(()=>finishRun(false),1500); return;
+    playDefeatSound();
+    showBattleEndOverlay('lose',()=>finishRun(false));
+    return;
   }
   /* У типов со своей таблицей лута золото уже приходит через pendingLoot — не удваиваем его. */
   const gold=b.enemies.filter(e=>e.isBoss||!lootTableFor(e)).reduce((s,e)=>s+rnd(e.gold[0],e.gold[1]),0);
@@ -4970,6 +5046,7 @@ function finishBattle(win){
   pushLog('Победа! Вы получили опыт по '+exp+' очков каждому и золото '+totalGold+' монет (дох '+loot.items+')',C_NEUTRAL,'neutral');
   b.pendingLoot=[]; game.pendingLoot=[];
   b.enemies.forEach(e=>{ if(!e.isBoss) e.alive=false; });
+  playVictorySound();
   if(b.boss&&b.map){
     recordAnnounce('boss_mm6',unlockRecord('boss_mm6'));
     const m=b.map; m.boss.dead=true;
@@ -4977,10 +5054,10 @@ function finishBattle(win){
     if(progress.boss>=10&&!progress.achieved){ progress.achieved=true; toast('ДОСТИЖЕНИЕ: Круг славы замкнут!'); }
     saveProgress();
     pushLog('Босс повержен! Выберите награду.',C_NEUTRAL,'neutral');
-    setTimeout(()=>showBossReward(m,b.boss),900);
+    showBattleEndOverlay('win',()=>showBossReward(m,b.boss));
   }else{
     game.msg='Победа! Получено '+totalGold+' монет.';
-    setTimeout(()=>{ if(game&&game.battle===b){ game.battle=null; updateParty(); updateControls(); toast('Победа! '+totalGold+' монет'); } },1100);
+    showBattleEndOverlay('win',()=>{ if(game&&game.battle===b){ game.battle=null; updateParty(); updateControls(); toast('Победа! '+totalGold+' монет'); } });
   }
   updateParty();
 }
