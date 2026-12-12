@@ -964,6 +964,7 @@ import { QUALITY, EXTRA_HEROES, MONSTER_COLORS, EXTRA_MONSTERS, SPELLS, SPELL_TI
   durabilityState, durabilityMultiplier, initDurability, wearDurability, repairCost, repairItem,
   DURABILITY_BY_QUALITY, SELL_RATES, sellRate, sellPriceFor } from './data.js';
 import { SAVE_VERSION, BASE_XP, ACTIVE_ENEMY_LIMIT, SKILL_CAP_PER_LEVEL, SKILL_COOLDOWN_TURNS, SKILL_POINTS_PER_RANK, xpLevelCost, xpTotalToLevel, xpKill, threatOf, battleBudget, trainerCost, skillCost, SKILL_DEFS, GUILD_RANKS, skillDef, guildAtLeast, guildRankNumber, carryingRank, heroCarryingIds, CARRY_ORDER, GUILD_POINT_THRESHOLDS, GUILD_DISCOUNT_STEP, guildPointsNeeded, guildRankCost, SPELL_TIER_RANK, spellTierRank, CONTAINER_TIERS, CONTAINER_TIER_IDS, containerTier, SHOP_QUESTS, questDef, skillForWeapon, MONSTER_PROFILES, resolveProfile, MONSTER_VARIANTS, FIRST_CIRCLE_SPELLS, ARCHER_VARIANT, ARCHER_MISS_RANGE, MOUSE_VARIANT_IDS, LOOT_TABLES, lootTableFor, rollLoot, GRENADES, GRENADE_FF_RATIO, churchCost, LAIR_TEMPLATES, ASSET_STRUCTURE_PROPOSAL, migrateSave, defaultHeroProgression, defaultLootCounters, defaultQuestState, defaultJournal, RULES_SUMMARY } from './rules.js';
+import { spriteHash, spriteVariant } from './utils.js';
 import { createWeather } from './weather.js';
 import { TREES_SPECIES, TREES_STATE, TREE_SEASONS, loadTreeRegistry, treeFileFor, preloadTreeSprites, treeRegistryReport } from './trees.js';
 import { D28_DATA } from '../dungeon28/shared-data.js';
@@ -6473,14 +6474,6 @@ const SLOT_GLYPHS={
 };
 function slotGlyph(id){
   return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">'+(SLOT_GLYPHS[id]||SLOT_GLYPHS.body)+'</svg>';
-}
-function spriteHash(text){
-  let h=2166136261;
-  for(const ch of String(text||'')){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619)>>>0; }
-  return h>>>0;
-}
-function spriteVariant(it,total){
-  return (spriteHash((it.uid||'')+'|'+(it.id||'')+'|'+(it.name||''))%Math.max(1,total))+1;
 }
 function weaponSprite(it){
   if(!it) return null;
