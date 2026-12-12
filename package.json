@@ -1,6 +1,6 @@
 {
   "name": "dungeon-hub",
-  "version": "5.367",
+  "version": "5.368",
   "private": true,
   "scripts": {
     "build:manifest": "node scripts/build-manifest.js"

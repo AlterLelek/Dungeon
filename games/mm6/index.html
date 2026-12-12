@@ -8647,6 +8647,29 @@ function mapEnemyAtPoint(p){
     return p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h;
   });
 }
+/* Наведение до боя: имя и HP врага под курсором (панель или сама фигура). */
+function mapEnemyHoverAtPoint(p){
+  const panel=mapEnemyAtPoint(p);
+  if(panel) return panel;
+  return visibleMapEnemies().find(item=>{
+    const dx=p.x-item.sx, dy=p.y-(item.sy-24*item.sc), radius=34*item.sc;
+    return dx*dx+dy*dy<=radius*radius;
+  })||null;
+}
+function mapEnemyHoverHint(e){
+  if(!e) return null;
+  const name=e.name||(e.def&&e.def.name)||'Враг';
+  return {title:'Враг: '+name,desc:'HP '+mapEnemyHpText(e)};
+}
+function showMapEnemyHint(e){
+  const info=mapEnemyHoverHint(e); if(!info) return false;
+  mapHint={x:W/2,y:320,title:info.title,desc:info.desc,t:performance.now(),enemy:true};
+  return true;
+}
+function showMapEnemyHintAt(p){
+  const item=mapEnemyHoverAtPoint(p);
+  return item?showMapEnemyHint(item.e):false;
+}
 // Плашка не висит постоянно: долгое наведение или удержание показателя её.
 function trackEnemyPlate(p,hold){
   const item=mapEnemyAtPoint(p), now=performance.now();
@@ -9037,7 +9060,13 @@ cv.addEventListener('wheel',e=>{
 },{passive:false});
 cv.addEventListener('pointermove',e=>{
   if(!game||game.battle||game.invOpen||game.shopOpen) return;
-  const p=pointerCanvasPos(e); trackEnemyPlate(p,false); showMapHintAt(p.x,p.y);
+  const p=pointerCanvasPos(e);
+  // Враг под курсором: сразу показываем имя и HP в подсказке, плашку не дублируем.
+  if(showMapEnemyHintAt(p)){ clearEnemyPlate(); return; }
+  const found=showMapHintAt(p.x,p.y);
+  // Ушли с врага в пустую клетку — не оставляем чужую подсказку висеть до таймаута.
+  if(!found&&mapHint&&mapHint.enemy) mapHint=null;
+  trackEnemyPlate(p,false);
 });
 cv.addEventListener('pointerup',releaseEnemyPlate);
 cv.addEventListener('pointercancel',releaseEnemyPlate);
@@ -10243,6 +10272,14 @@ window.__mm6Debug={
   mapOverlayReport:()=>mapOverlayReport(),
   mapHintHudReport:()=>({hintW:MAP_HINT_W,warnW:MAP_WARN_W,hintRight:12+MAP_HINT_W,warnRight:12+MAP_WARN_W,
     heroLeft:MAP_HERO_LEFT,hint:mapHint?{title:mapHint.title,desc:mapHint.desc}:null}),
+  hoverMapEnemyAt:(x,y)=>{
+    const item=mapEnemyHoverAtPoint({x,y});
+    if(!item) return null;
+    showMapEnemyHint(item.e);
+    return {name:item.e.name||'Враг',hint:mapEnemyHoverHint(item.e),hintTitle:mapHint&&mapHint.title};
+  },
+  mapEnemyHoverGeometry:()=>visibleMapEnemies().map(item=>({name:item.e.name||'Враг',sx:item.sx,sy:item.sy,sc:item.sc,
+    panel:mapEnemyPanelRect(item)})),
   focusMapEnemy:(i,hold)=>{
     const item=visibleMapEnemies()[i]; if(!item) return false;
     const r=mapEnemyPanelRect(item);
