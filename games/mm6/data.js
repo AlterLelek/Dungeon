@@ -209,7 +209,7 @@ export const FOODS = [
 
 // Материалы для ремесла.
 export const MATERIALS = [
-  { id: 'ore', name: 'Руда', icon: '⛏', desc: 'Для ковки оружия и доспехов', cost: 4, sell: 2, weight: 0 },
+  { id: 'ore', name: 'Материал', icon: '⚙️', desc: 'Для ковки оружия и доспехов', cost: 4, sell: 2, weight: 0 },
   { id: 'cloth', name: 'Ткань', icon: '🧵', desc: 'Для пошива одежды', cost: 3, sell: 1, weight: 0 },
   { id: 'wood', name: 'Древесина', icon: '🌲', desc: 'Для древкового оружия', cost: 3, sell: 1, weight: 0 }
 ];
@@ -495,7 +495,7 @@ export const TREASURES = [
   { id: 'leather', name: 'Кожаная броня', icon: '🛡', kind: 'armor', level: 1 },
   { id: 'crystal', name: 'Кристалл', icon: '💎', kind: 'crystal' },
   { id: 'scroll', name: 'Свиток', icon: '📜', kind: 'scroll' },
-  { id: 'ore', name: 'Руда', icon: '⛏', kind: 'material', id2: 'ore' },
+  { id: 'ore', name: 'Материал', icon: '⚙️', kind: 'material', id2: 'ore' },
   { id: 'cloth', name: 'Ткань', icon: '🧵', kind: 'material', id2: 'cloth' },
   { id: 'wood', name: 'Древесина', icon: '🌲', kind: 'material', id2: 'wood' }
 ];
