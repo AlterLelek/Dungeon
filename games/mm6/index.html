@@ -5914,8 +5914,8 @@ function renderShop(){
       });
     }
     shopSec('Ягоды · только покупка');
-    shopRow('🫐','Ягода','Покупка за 2 монеты · продажа недоступна',[shopButton('🪙 2 купить',()=>buy(2,()=>{
-      addItem({id:'berry',type:'herb',name:'Ягода',icon:'🫐',desc:'+8 HP',effect:'hp',value:8,cost:2,sell:1});
+    shopRow('🍒','Ягода','Покупка за 2 монеты · продажа недоступна',[shopButton('🪙 2 купить',()=>buy(2,()=>{
+      addItem({id:'berry',type:'herb',name:'Ягода',icon:'🍒',desc:'+8 HP',effect:'hp',value:8,cost:2,sell:1});
     }),game.gold<2)],'ПОКУПКА');
     const herbList=(stock.herbs||HERBS.map(x=>x.id)).map(id=>herb(id)).filter(Boolean);
     const herbPrice=stock.herbPrice||2;
@@ -8191,7 +8191,7 @@ function drawChestArt(x,y,s,gold,opened){
 }
 const MAP_LOOT_ART={
   herb:{emoji:'🌿',label:'Трава'},
-  material:{emoji:'🪨',label:'Руда'},
+  material:{emoji:'⛏️',label:'Руда'},
   weapon:{emoji:'⚔️',label:'Оружие'},
   armor:{emoji:'🛡️',label:'Броня'}
 };

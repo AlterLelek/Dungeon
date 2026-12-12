@@ -184,8 +184,8 @@ export const HERBS = [
   { id: 'root', name: 'Корень', icon: '🥕', effect: 'hp', value: 24, desc: '+24 HP', weight: 0, role: 'food', found: 'поле, амбары, рынок' },
   { id: 'fern', name: 'Папоротник', icon: '🌿', effect: 'mana', value: 6, desc: '+6 MP', weight: 0, role: 'magic', found: 'лес, магия, рынок' },
   { id: 'bloom', name: 'Цветок света', icon: '🌼', effect: 'curse', value: 1, desc: 'снимает проклятие', weight: 0, role: 'magic', found: 'луга, рынок' },
-  { id: 'bark', name: 'Кора', icon: '🪵', effect: 'def', value: 5, desc: '+5 брони', weight: 0, role: 'alchemy', found: 'лес, рынок' },
-  { id: 'berry', name: 'Ягода', icon: '🫐', effect: 'hp', value: 8, desc: '+8 HP', weight: 0, role: 'food', found: 'кусты, таверна, рынок' },
+  { id: 'bark', name: 'Кора', icon: '🌲', effect: 'def', value: 5, desc: '+5 брони', weight: 0, role: 'alchemy', found: 'лес, рынок' },
+  { id: 'berry', name: 'Ягода', icon: '🍒', effect: 'hp', value: 8, desc: '+8 HP', weight: 0, role: 'food', found: 'кусты, таверна, рынок' },
   { id: 'crystalgrass', name: 'Кристалл-трава', icon: '💎', effect: 'crystal', value: 1, desc: '+1 кристалл', weight: 0, role: 'magic', found: 'горы, мышиные гнёзда, магия' },
   { id: 'firepetal', name: 'Огненный лепесток', icon: '🔥', effect: 'atk', value: 4, desc: '+4 атаки', weight: 0, role: 'magic', found: 'жаркие поля, магия' },
   { id: 'iceflower', name: 'Ледяной цветок', icon: '❄', effect: 'slow', value: 2, desc: 'замедление', weight: 0, role: 'magic', found: 'горы, магия' },
@@ -211,7 +211,7 @@ export const FOODS = [
 export const MATERIALS = [
   { id: 'ore', name: 'Руда', icon: '⛏', desc: 'Для ковки оружия и доспехов', cost: 4, sell: 2, weight: 0 },
   { id: 'cloth', name: 'Ткань', icon: '🧵', desc: 'Для пошива одежды', cost: 3, sell: 1, weight: 0 },
-  { id: 'wood', name: 'Древесина', icon: '🪵', desc: 'Для древкового оружия', cost: 3, sell: 1, weight: 0 }
+  { id: 'wood', name: 'Древесина', icon: '🌲', desc: 'Для древкового оружия', cost: 3, sell: 1, weight: 0 }
 ];
 
 export const RECIPES = [
@@ -497,7 +497,7 @@ export const TREASURES = [
   { id: 'scroll', name: 'Свиток', icon: '📜', kind: 'scroll' },
   { id: 'ore', name: 'Руда', icon: '⛏', kind: 'material', id2: 'ore' },
   { id: 'cloth', name: 'Ткань', icon: '🧵', kind: 'material', id2: 'cloth' },
-  { id: 'wood', name: 'Древесина', icon: '🪵', kind: 'material', id2: 'wood' }
+  { id: 'wood', name: 'Древесина', icon: '🌲', kind: 'material', id2: 'wood' }
 ];
 
 export const BOSS_BONUSES = [
