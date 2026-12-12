@@ -8656,10 +8656,15 @@ function mapEnemyHoverAtPoint(p){
     return dx*dx+dy*dy<=radius*radius;
   })||null;
 }
+/* Босс определяется флагом на самом враге или свойствами его прототипа. */
+function mapEnemyIsBoss(e){
+  if(!e) return false;
+  return !!(e.isBoss||e.boss||(e.def&&(e.def.isBoss||e.def.boss)));
+}
 function mapEnemyHoverHint(e){
   if(!e) return null;
-  const name=e.name||(e.def&&e.def.name)||'Враг';
-  return {title:'Враг: '+name,desc:'HP '+mapEnemyHpText(e)};
+  const name=e.name||(e.def&&e.def.name)||'Неизвестный';
+  return {title:(mapEnemyIsBoss(e)?'БОСС: ':'Враг: ')+name,desc:'HP '+mapEnemyHpText(e)};
 }
 function showMapEnemyHint(e){
   const info=mapEnemyHoverHint(e); if(!info) return false;
