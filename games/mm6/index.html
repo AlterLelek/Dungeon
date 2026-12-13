@@ -7675,44 +7675,67 @@ function useItem(uid){
   if(!game||!uid) return false;
   const it=game.bag.find(i=>i.uid===uid); if(!it) return false;
   const h=party()[game.invHero||0];
-  if(h&&h.hp<=0&&!it.healAll&&['potion','liquid','herb','food'].includes(it.type)){
+  const consumable=['potion','liquid','herb','food'].includes(it.type);
+  // Мёртвый герой ничего не пьёт и не ест: воскрешает только церковь.
+  if(h&&h.hp<=0&&consumable){
     toast('Герой без сознания — воскрешает только церковь.'); return false;
   }
+  const parts=[];
+  const logUse=prefix=>{
+    const text=prefix+': '+it.name+(parts.length?'. '+parts.join(' · '):'.');
+    if(game.battle) pushLog(text,C_HERO,'hero');
+    toast(text);
+  };
   if(it.type==='potion'){
-    if(it.healAll){ party().forEach(x=>{ if(x.hp>0) x.hp=Math.min(x.maxHp,x.hp+it.healAll); }); toast('Все живые герои лечатся.'); }
-    else if(it.heal){ h.hp=Math.min(h.maxHp,h.hp+it.heal); toast(heroName(h)+': +'+it.heal+' HP.'); }
-    if(it.mp&&h.hp>0) h.mp=Math.min(h.maxMp,h.mp+it.mp);
-    if(it.cure&&h.hp>0){ h.statuses=(h.statuses||[]).filter(s=>s.id!=='poison'); h.poison=0; h.poisonTurns=0; toast('Яд снят.'); }
-    if(it.def&&h.hp>0){ addStatus(h,'def',3,{def:it.def,icon:'🛡'}); toast('Защита +'+it.def+' на 3 хода.'); }
-    if(it.atk&&h.hp>0){ addStatus(h,'atk',3,{atk:it.atk,icon:'⚔'}); toast('Атака +'+it.atk+' на 3 хода.'); }
-    if(it.crystal) addItem({id:'crystal',type:'crystal',name:'Кристалл',icon:'💎',cost:7,sell:6});
-    if(it.frost&&game.battle){ game.battle.enemies.forEach(e=>{ if(e.alive){ e.hp=Math.max(0,e.hp-12); if(e.hp<=0) onEnemyKilled(game.battle,e); } }); toast('Мороз бьёт по врагам.'); }
+    if(it.healAll){
+      party().forEach(x=>{ if(x.hp>0) x.hp=Math.min(x.maxHp,x.hp+it.healAll); });
+      parts.push('все живые герои +'+it.healAll+' HP');
+    }else if(it.heal){
+      h.hp=Math.min(h.maxHp,h.hp+it.heal);
+      parts.push('+'+it.heal+' HP');
+    }
+    // heal и mp применяются независимо: одно не перекрывает другое.
+    if(it.mp){ h.mp=Math.min(h.maxMp,h.mp+it.mp); parts.push('+'+it.mp+' MP'); }
+    if(it.cure){ h.statuses=(h.statuses||[]).filter(s=>s.id!=='poison'); h.poison=0; h.poisonTurns=0; parts.push('яд снят'); }
+    if(it.def){ addStatus(h,'def',3,{def:it.def,icon:'🛡'}); parts.push('защита +'+it.def+' на 3 хода'); }
+    if(it.atk){ addStatus(h,'atk',3,{atk:it.atk,icon:'⚔'}); parts.push('атака +'+it.atk+' на 3 хода'); }
+    if(it.crystal){ addItem({id:'crystal',type:'crystal',name:'Кристалл',icon:'💎',cost:7,sell:6}); parts.push('+1 кристалл'); }
+    if(it.frost&&game.battle){
+      game.battle.enemies.forEach(e=>{ if(e.alive){ e.hp=Math.max(0,e.hp-12); if(e.hp<=0) onEnemyKilled(game.battle,e); } });
+      parts.push('мороз по врагам');
+    }
+    logUse('Выпито');
   }else if(it.type==='liquid'){
-    if(it.stat==='hp') h.hp=Math.min(h.maxHp,h.hp+it.value);
-    else if(it.stat==='mp') h.mp=Math.min(h.maxMp,h.mp+it.value);
-    else if(it.stat==='atk') addStatus(h,'atk',3,{atk:it.value,icon:'⚔'});
-    else if(it.stat==='def') addStatus(h,'def',3,{def:it.value,icon:'🛡'});
-    else if(it.stat==='poison'&&game.battle) game.battle.enemies.forEach(x=>{ if(x.alive) x.poison=(x.poison||0)+it.value; });
-    else if(it.stat==='light'&&game.battle) game.battle.enemies.forEach(x=>{ if(x.alive) x.defVal=Math.max(0,x.defVal-it.value); });
-    toast('Использовано: '+it.name);
+    if(it.stat==='hp'){ h.hp=Math.min(h.maxHp,h.hp+it.value); parts.push('+'+it.value+' HP'); }
+    else if(it.stat==='mp'){ h.mp=Math.min(h.maxMp,h.mp+it.value); parts.push('+'+it.value+' MP'); }
+    else if(it.stat==='atk'){ addStatus(h,'atk',3,{atk:it.value,icon:'⚔'}); parts.push('атака +'+it.value+' на 3 хода'); }
+    else if(it.stat==='def'){ addStatus(h,'def',3,{def:it.value,icon:'🛡'}); parts.push('защита +'+it.value+' на 3 хода'); }
+    else if(it.stat==='poison'&&game.battle){ game.battle.enemies.forEach(x=>{ if(x.alive) x.poison=(x.poison||0)+it.value; }); parts.push('яд по врагам'); }
+    else if(it.stat==='light'&&game.battle){ game.battle.enemies.forEach(x=>{ if(x.alive) x.defVal=Math.max(0,x.defVal-it.value); }); parts.push('враги ослаблены'); }
+    // Жидкость может нести и прямые heal/mp — применяем оба.
+    if(it.heal){ h.hp=Math.min(h.maxHp,h.hp+it.heal); parts.push('+'+it.heal+' HP'); }
+    if(it.mp){ h.mp=Math.min(h.maxMp,h.mp+it.mp); parts.push('+'+it.mp+' MP'); }
+    logUse('Выпито');
   }else if(it.type==='herb'){
     const e=it.effect;
-    if(e==='hp') h.hp=Math.min(h.maxHp,h.hp+it.value);
-    else if(e==='mana') h.mp=Math.min(h.maxMp,h.mp+it.value);
-    else if(e==='def') addStatus(h,'def',3,{def:it.value,icon:'🛡'});
-    else if(e==='atk') addStatus(h,'atk',3,{atk:it.value,icon:'⚔'});
-    else if(e==='poison'){ if(game.battle) game.battle.enemies.forEach(x=>{ if(x.alive) x.poison=(x.poison||0)+it.value; }); }
-    else if(e==='curse'){ h.statuses=(h.statuses||[]).filter(s=>s.id!=='poison'); h.poison=0; h.poisonTurns=0; if(game.battle) game.battle.enemies.forEach(x=>{ if(x.alive) x.defVal=Math.max(0,x.defVal-2); }); }
-    else if(e==='crystal') addItem({id:'crystal',type:'crystal',name:'Кристалл',icon:'💎',cost:7,sell:6});
-    else if(e==='slow'){ if(game.battle) game.battle.enemies.forEach(x=>{ if(x.alive) x.speed=Math.max(1,x.speed-1); }); }
-    toast('Использовано: '+it.name);
+    const heal=Number(it.heal)||((e==='hp'||e==='heal')?(Number(it.value)||0):0);
+    const mana=Number(it.mp)||((e==='mana'||e==='mp')?(Number(it.value)||0):0);
+    if(heal>0){ h.hp=Math.min(h.maxHp,h.hp+heal); parts.push('+'+heal+' HP'); }
+    if(mana>0){ h.mp=Math.min(h.maxMp,h.mp+mana); parts.push('+'+mana+' MP'); }
+    if(e==='def'){ addStatus(h,'def',3,{def:it.value,icon:'🛡'}); parts.push('защита +'+it.value+' на 3 хода'); }
+    else if(e==='atk'){ addStatus(h,'atk',3,{atk:it.value,icon:'⚔'}); parts.push('атака +'+it.value+' на 3 хода'); }
+    else if(e==='poison'){ if(game.battle) game.battle.enemies.forEach(x=>{ if(x.alive) x.poison=(x.poison||0)+it.value; }); parts.push('яд по врагам'); }
+    else if(e==='curse'){ h.statuses=(h.statuses||[]).filter(s=>s.id!=='poison'); h.poison=0; h.poisonTurns=0;
+      if(game.battle) game.battle.enemies.forEach(x=>{ if(x.alive) x.defVal=Math.max(0,x.defVal-2); }); parts.push('проклятие снято'); }
+    else if(e==='crystal'){ addItem({id:'crystal',type:'crystal',name:'Кристалл',icon:'💎',cost:7,sell:6}); parts.push('+1 кристалл'); }
+    else if(e==='slow'){ if(game.battle) game.battle.enemies.forEach(x=>{ if(x.alive) x.speed=Math.max(1,x.speed-1); }); parts.push('враги замедлены'); }
+    logUse('Съедено');
   }else if(it.type==='food'){
-    const gained=[];
-    if(it.hp){ h.hp=Math.min(h.maxHp,h.hp+it.hp); gained.push('+'+it.hp+' HP'); }
-    if(it.mp){ h.mp=Math.min(h.maxMp,h.mp+it.mp); gained.push('+'+it.mp+' MP'); }
-    if(!gained.length){ toast('У предмета нет эффекта.'); return false; }
+    if(it.hp){ h.hp=Math.min(h.maxHp,h.hp+it.hp); parts.push('+'+it.hp+' HP'); }
+    if(it.mp){ h.mp=Math.min(h.maxMp,h.mp+it.mp); parts.push('+'+it.mp+' MP'); }
+    if(!parts.length){ toast('У предмета нет эффекта.'); return false; }
     boostRegen(12);
-    toast(heroName(h)+': '+it.name+' · '+gained.join(' '));
+    logUse('Съедено');
   }else if(it.type==='grenade'){
     if(!throwGrenade(it.element,undefined,it.uid)) return false;
   }else if(it.type==='material'){ toast('Материал используется в ремесле.'); return false;
