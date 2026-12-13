@@ -267,13 +267,13 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
   text-transform:uppercase;border-bottom:1px dashed rgba(251,191,36,.22)}
 .foot{margin-top:10px;text-align:right;font-size:11px;color:#fbbf24}
 .invBody{display:flex;gap:12px;align-items:flex-start}
-#inventory .box{overflow-x:hidden}
+#inventory .box{overflow:hidden;max-height:95vh}
 .mannequin{flex:0 0 clamp(220px,37.4%,275px);min-width:0;border:1px solid rgba(251,191,36,.3);border-radius:12px;padding:6px;background:rgba(0,0,0,.25);text-align:center;overflow:hidden}
 .mq-heroPick{display:flex;gap:4px;justify-content:center;margin-bottom:4px;flex-wrap:wrap}
 .mq-heroPick .tab{min-height:30px;padding:3px 7px}
 .mq-portrait{font-size:40px;line-height:1.05}
 .mq-name{display:block;color:#ffe9b0;font-size:12px;margin:1px 0 2px}
-.mq-stage{position:relative;width:100%;max-width:220px;aspect-ratio:200/350;margin:6px auto 2px;border-radius:12px;overflow:hidden;
+.mq-stage{position:relative;width:100%;max-width:180px;aspect-ratio:200/350;margin:4px auto 2px;border-radius:12px;overflow:hidden;
   background:radial-gradient(ellipse at 50% 38%,rgba(96,116,165,.32),rgba(5,7,16,.9) 72%)}
 .mq-silhouette{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 /* Надетые вещи рисуются поверх силуэта теми же SVG, что и в ячейках; новых файлов нет. */
@@ -314,10 +314,8 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .loadbar.normal{border-color:rgba(74,222,128,.45)}.loadbar.encumbered{border-color:rgba(251,191,36,.5)}.loadbar.overload{border-color:rgba(239,68,68,.6);color:#fecaca}
 .loadbar .loadText{position:relative;white-space:nowrap}
 .invRight{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
-.petCompanion{margin-top:6px;padding:8px;border:1px dashed rgba(251,191,36,.3);border-radius:8px;background:rgba(0,0,0,.2);text-align:center}
-.petTitle{color:#ffe9b0;font-size:11px;font-weight:bold;margin-bottom:4px}
-.petEmpty{color:#8b94b2;font-size:10px;font-style:italic}
-.petCompanion.locked{opacity:.7}
+.petChip{display:flex;align-items:center;gap:6px;padding:4px 8px;margin:4px 0;background:rgba(255,255,255,.03);border:1px dashed rgba(251,191,36,.3);border-radius:6px;font-size:10px;color:#9fb0d8}
+.petChip.locked{opacity:.7}
 .invSlotStrip{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:2px}
 .invSlotChip{position:relative;flex:1 1 82px;min-width:78px;max-width:130px;padding:5px 6px;border:1px solid rgba(255,255,255,.12);border-radius:8px;
   background:rgba(255,255,255,.035);color:#9fb0d8;cursor:pointer;font-size:9px;line-height:1.2;text-align:left}
@@ -350,12 +348,12 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .bigMapInfo b{color:#ffe9b0}
 /* Фиксированная сетка 5×5 (жёсткий максимум 25 клеток, без скролла).
    Иконки в два раза крупнее прежних 32 px. */
-.invGrid{display:grid;grid-template-columns:repeat(5,minmax(0,70px));grid-template-rows:repeat(5,70px);gap:3px;justify-content:start;align-content:start;
+.invGrid{display:grid;grid-template-columns:repeat(5,minmax(0,56px));grid-template-rows:repeat(5,56px);gap:3px;justify-content:start;align-content:start;
   overflow:hidden;padding:6px;border:1px solid rgba(255,255,255,.1);border-radius:10px;
   background:rgba(0,0,0,.2);min-height:0}
 /* Заголовки семейств стоят над сеткой: 25 клеток и отсутствие прокрутки
    сохраняются на всех вкладках. */
-.invGrid.grouped{grid-template-rows:repeat(5,70px);grid-auto-rows:70px;overflow:hidden}
+.invGrid.grouped{grid-template-rows:repeat(5,56px);grid-auto-rows:56px;overflow:hidden}
 .invGroupHeads{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 4px}
 .invGroupSections{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 5px}
 .shopSec{margin:0;padding:2px 7px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transform:uppercase;
@@ -368,17 +366,16 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
   cursor:pointer;color:#c8d2f0}
 .invCell.empty{cursor:default;opacity:.35;background:rgba(0,0,0,.18)}
 .invCell.emptyNote{opacity:.7;color:#9fb0d8;font-size:8px;line-height:1.1;text-align:center;padding:2px;overflow:hidden}
-.itemStack{position:relative;display:block;width:64px;height:64px;flex:0 0 64px}
+.itemStack{position:relative;display:block;width:50px;height:50px;flex:0 0 50px}
 .itemStack img{position:absolute;inset:0;width:100%;height:100%;margin:0}
 .invCell:hover,.invCell:focus-visible{border-color:#fbbf24;box-shadow:0 0 10px rgba(251,191,36,.3);outline:none}
 .invCell.craftable{border-color:rgba(125,255,178,.45)}
 .invCell.blocked{border-color:rgba(248,113,113,.35)}
-.invCell img{display:block;flex:0 1 auto;width:64px;height:64px;max-width:64px;max-height:64px;object-fit:contain;image-rendering:pixelated;pointer-events:none}
-.itemStack img{width:64px;height:64px;max-width:64px;max-height:64px}
-.invCell .ph{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:8px;
-  background:rgba(12,18,30,.55);border:1px solid rgba(200,220,255,.25);color:#c8d2f0;font-size:30px;font-weight:800}
-.invCell .cnt{position:absolute;right:3px;bottom:0;font-size:15px;font-weight:800;color:#fff3c4;text-shadow:0 0 3px #000,0 0 3px #000}
-.invCell .spellRune{display:flex;align-items:center;justify-content:center;width:64px;height:64px;color:#e9d5ff;font-size:44px;font-weight:800}
+.invCell img{display:block;flex:0 1 auto;width:50px;height:50px;max-width:50px;max-height:50px;object-fit:contain;image-rendering:pixelated;pointer-events:none}
+.invCell .ph{display:flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:8px;
+  background:rgba(12,18,30,.55);border:1px solid rgba(200,220,255,.25);color:#c8d2f0;font-size:26px;font-weight:800}
+.invCell .cnt{position:absolute;right:3px;bottom:0;font-size:13px;font-weight:800;color:#fff3c4;text-shadow:0 0 3px #000,0 0 3px #000}
+.invCell .spellRune{display:flex;align-items:center;justify-content:center;width:50px;height:50px;color:#e9d5ff;font-size:36px;font-weight:800}
 .invDetail{padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);font-size:10px;line-height:1.4;color:#a8afc8;min-height:150px;max-height:150px;overflow-y:auto;overflow-wrap:anywhere}
 .invDetail b{color:#ffe9b0;display:block;font-size:11px;margin-bottom:1px}
 /* Карточка предмета: основные строки, школьный эффект, набор и прочность. */
@@ -849,12 +846,7 @@ body:has(#party.in-battle) #controls .leftDock{top:auto;bottom:120px}
 
 <div id="inventory" class="overlay hidden"><div class="box">
   <div class="head"><h2>🎒 Инвентарь</h2><button class="link" id="invClose">Закрыть [I]</button></div>
-  <div class="invBody"><div class="mannequin" id="mannequin"></div><div class="invRight"><div class="tabs" id="invTabs"></div><div id="invList"></div>
-    <div class="petCompanion" id="petCompanion">
-      <div class="petTitle">🐾 Питомец</div>
-      <div class="petEmpty">🔒 Откроется на 5 уровне</div>
-    </div>
-  </div></div>
+  <div class="invBody"><div class="mannequin" id="mannequin"></div><div class="invRight"><div class="tabs" id="invTabs"></div><div id="invList"></div></div></div>
   <div id="invContext" class="invContext hidden" aria-label="Действия с предметом"></div>
 </div></div>
 
@@ -6507,7 +6499,7 @@ const UI_SPRITE_BASE='../../assets/sprites/ui/';
 /* Слоты манекена не перекрываются: каждый можно нажать отдельно, включая
    вторую руку, пояс и ёмкости. Координаты — проценты арены 200/350. */
 const MANNEQUIN_SLOTS=[
-  {id:'body',label:'Торс',hint:'мантия или доспех',x:30,y:24,w:40,h:26},
+  {id:'body',label:'Торс',hint:'мантия или доспех',x:30,y:24,w:40,h:25.5},
   {id:'legs',label:'Поножи',hint:'поножи',x:35,y:55,w:30,h:19},
   {id:'feet',label:'Сапоги',hint:'сапоги',x:31,y:74,w:18,h:9},
   {id:'shield',label:'Щит',hint:'щит',x:4,y:27,w:17,h:27},
@@ -7527,6 +7519,15 @@ function renderInventory(){
     });
     list.appendChild(ctabs);
   }
+
+  // Компактная плашка питомца стоит над сеткой, рядом с кнопками ёмкостей.
+  list.insertAdjacentHTML('beforeend',`<div class="petChip locked" id="petChip">
+    <span>🐾 Питомец</span>
+    <span style="font-size:9px;opacity:0.6;">Закрыт до 5 ур.</span>
+    <span style="margin-left:auto;display:flex;gap:4px;font-size:10px;opacity:0.5;">
+      <span>🛡 0</span> <span>✨ 0</span>
+    </span>
+  </div>`);
 
   if(invTab==='Травы'||invTab==='Ремесло'){
     const table=document.createElement('div'); table.innerHTML=alchemyTablePanel();

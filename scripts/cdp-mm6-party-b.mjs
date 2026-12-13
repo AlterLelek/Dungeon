@@ -73,6 +73,7 @@ try {
     }
   };
   await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
+  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   async function ev(expr) {
     const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.text + ' ' + (r.exceptionDetails.exception?.description || ''));
@@ -119,21 +120,32 @@ try {
     inv.detail[0] === '150px' && inv.detail[1] === '150px' && inv.log === '97px',
     JSON.stringify({ stats: inv.stats, desc: inv.desc, detail: inv.detail, log: inv.log }));
   const invBox = await ev(`(()=>{const s=getComputedStyle(document.querySelector('#inventory>.box'));
-    return {max:parseFloat(s.maxHeight),expected:window.innerHeight*0.98,
+    return {max:parseFloat(s.maxHeight),expected:window.innerHeight*0.95,
       tabs:[...document.querySelectorAll('#invTabs [data-tab]')].map(b=>b.dataset.tab)};})()`);
-  check('окно инвентаря выше базового и без мёртвой вкладки «Сундуки»',
+  check('окно инвентаря 95vh и без мёртвой вкладки «Сундуки»',
     invBox.max >= invBox.expected - 2 && !invBox.tabs.includes('Сундуки'),
     JSON.stringify({ max: invBox.max, expected: invBox.expected, tabs: invBox.tabs }));
-  const chrome = await ev(`(()=>{const t=document.querySelector('#invTabs'),pet=document.querySelector('#petCompanion');
+  const chrome = await ev(`(()=>{const t=document.querySelector('#invTabs'),pet=document.querySelector('#petChip');
     const ts=t?getComputedStyle(t):null, ps=pet?getComputedStyle(pet):null;
     return {tabsTop:ts?ts.marginTop:null,pet:!!pet,
-      title:pet?pet.querySelector('.petTitle').textContent.trim():'',
-      empty:pet?pet.querySelector('.petEmpty').textContent.trim():'',
-      border:ps?ps.borderTopStyle:null};})()`);
-  check('вкладки прижаты к заголовку, блок питомца на месте',
-    chrome.tabsTop === '-4px' && chrome.pet && /Питомец/.test(chrome.title) &&
-    /5 уровне/.test(chrome.empty) && chrome.border === 'dashed',
+      text:pet?pet.textContent.replace(/\\s+/g,' ').trim():'',cls:pet?pet.className:'',
+      border:ps?ps.borderTopStyle:null,
+      petY:pet?+pet.getBoundingClientRect().top.toFixed(1):null,
+      gridY:+document.querySelector('.invGrid').getBoundingClientRect().top.toFixed(1),
+      oldPet:!!document.querySelector('#petCompanion')};})()`);
+  check('вкладки прижаты к заголовку, компактная плашка питомца над сеткой',
+    chrome.tabsTop === '-4px' && chrome.pet && !chrome.oldPet && chrome.cls.includes('locked') &&
+    /Питомец/.test(chrome.text) && /Закрыт до 5 ур\./.test(chrome.text) &&
+    /🛡 0/.test(chrome.text) && /✨ 0/.test(chrome.text) &&
+    chrome.border === 'dashed' && chrome.petY < chrome.gridY,
     JSON.stringify(chrome));
+  const fit = await ev(`(()=>{const box=document.querySelector('#inventory>.box'),s=getComputedStyle(box),b=box.getBoundingClientRect();
+    return {maxH:s.maxHeight,overflow:s.overflow,h:+b.height.toFixed(1),bottom:+b.bottom.toFixed(1),
+      scrollH:box.scrollHeight,clientH:box.clientHeight,vh:innerHeight};})()`);
+  check('инвентарь помещается на один экран без прокрутки',
+    fit.maxH === Math.round(fit.vh * .95) + 'px' && fit.overflow === 'hidden' &&
+    fit.scrollH <= fit.clientH + 1 && fit.bottom <= fit.vh,
+    JSON.stringify(fit));
 
   const capacity = await ev(`(()=>{const d=window.__mm6Debug,g=window.__mm6State(),start=g.bag.length,uids=[];
     for(let i=0;i<145;i++){

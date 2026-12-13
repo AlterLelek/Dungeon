@@ -29,8 +29,8 @@ runCdp('INVENTORY GRID 5x5 PART 4', async api => {
     state.overflow === 'hidden' && g.scroll.height === g.scroll.content,
     JSON.stringify({ expected: g.expected, cells: g.cells, columns: state.cols,
       rows: state.rows, overflow: state.overflow, scroll: g.scroll }));
-  api.check('иконки предметов 64 px — вдвое больше прежних 32 px',
-    state.stack === 64 && state.img === 64 && Math.abs(state.cell - 70) <= 1,
+  api.check('иконки предметов 50 px под ячейку 56 px',
+    state.stack === 50 && state.img === 50 && Math.abs(state.cell - 56) <= 1,
     JSON.stringify({ stack: state.stack, img: state.img, cell: state.cell }));
   api.check('окно инвентаря не перекрывает другие окна', state.overlaps.length === 0,
     JSON.stringify(state.overlaps));
