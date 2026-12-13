@@ -6485,21 +6485,21 @@ const UI_SPRITE_BASE='../../assets/sprites/ui/';
 /* Слоты манекена не перекрываются: каждый можно нажать отдельно, включая
    вторую руку, пояс и ёмкости. Координаты — проценты арены 200/350. */
 const MANNEQUIN_SLOTS=[
-  {id:'body',label:'Торс',hint:'мантия или доспех',x:33,y:26,w:34,h:24},
-  {id:'legs',label:'Поножи',hint:'поножи',x:33,y:52,w:34,h:14},
-  {id:'feet',label:'Сапоги',hint:'сапоги',x:33,y:86,w:34,h:10},
-  {id:'shield',label:'Щит',hint:'щит',x:2,y:20,w:24,h:24},
-  {id:'weapon',label:'Руки',hint:'оружие',x:74,y:16,w:24,h:40},
-  {id:'offhand',label:'Вторая рука',hint:'свободна',x:82,y:62,w:16,h:10},
-  {id:'hands',label:'Перчатки',hint:'перчатки',x:2,y:46,w:24,h:14},
-  {id:'helmet',label:'Голова',hint:'шлем',x:38,y:2,w:24,h:13},
-  {id:'amulet',label:'Амулет',hint:'амулет',x:42,y:16,w:16,h:7},
-  {id:'ring',label:'Кольцо',hint:'кольцо',x:68,y:62,w:12,h:8},
-  {id:'boots',label:'Ботинки',hint:'ботинки main',x:33,y:76,w:34,h:8},
-  {id:'belt',label:'Пояс',hint:'пояс',x:33,y:68,w:34,h:6},
-  {id:'pouch',label:'Мошна',hint:'сумка или мошна',x:74,y:86,w:24,h:10},
-  {id:'bracers',label:'Поручи',hint:'поручи',x:74,y:74,w:24,h:10},
-  {id:'cloak',label:'Плащ',hint:'плащ или роба',x:2,y:62,w:24,h:14}
+  {id:'body',label:'Торс',hint:'мантия или доспех',x:30,y:24,w:40,h:26},
+  {id:'legs',label:'Поножи',hint:'поножи',x:35,y:55,w:30,h:19},
+  {id:'feet',label:'Сапоги',hint:'сапоги',x:31,y:74,w:18,h:9},
+  {id:'shield',label:'Щит',hint:'щит',x:4,y:27,w:17,h:27},
+  {id:'weapon',label:'Руки',hint:'оружие',x:71,y:27,w:21,h:22},
+  {id:'offhand',label:'Вторая рука',hint:'свободна',x:71,y:64,w:18,h:8},
+  {id:'hands',label:'Перчатки',hint:'перчатки',x:71,y:50,w:18,h:6},
+  {id:'helmet',label:'Голова',hint:'шлем',x:40,y:4,w:20,h:10},
+  {id:'amulet',label:'Амулет',hint:'амулет',x:44,y:15,w:12,h:3},
+  {id:'ring',label:'Кольцо',hint:'кольцо',x:89,y:50,w:9,h:6},
+  {id:'boots',label:'Ботинки',hint:'ботинки main',x:51,y:74,w:18,h:9},
+  {id:'belt',label:'Пояс',hint:'пояс',x:30,y:50,w:40,h:4},
+  {id:'pouch',label:'Мошна',hint:'сумка или мошна',x:21,y:53,w:9,h:10},
+  {id:'bracers',label:'Поручи',hint:'поручи',x:71,y:57,w:18,h:6},
+  {id:'cloak',label:'Плащ',hint:'плащ или роба',x:30,y:19,w:40,h:4}
 ];
 const SLOT_GLYPHS={
   helmet:'<path d="M5 12a7 7 0 0 1 14 0v4h-4v-3H9v3H5z"/>',
@@ -7256,8 +7256,11 @@ function mannequinStage(){
     const layers=itemLayerSpecs(it);
     if(!layers.length) return '';
     const spread=slot.id==='weapon'||slot.id==='shield'?22:slot.id==='body'||slot.id==='cloak'?16:6;
-    const left=clamp(slot.x-spread/2,0,100-spread), top=clamp(slot.y-spread/2,0,100-spread);
-    return '<div class="mq-worn" data-worn-slot="'+slot.id+'" style="left:'+left+'%;top:'+top+'%;width:'+spread+'%;height:'+spread+'%">'+
+    // Надетый слой центрируется по центру своего слота, а не по его левому верхнему углу.
+    const cx=slot.x+slot.w/2, cy=slot.y+slot.h/2;
+    const left=clamp(cx-spread/2,0,100-spread), top=clamp(cy-spread/2,0,100-spread);
+    const z=slot.id==='cloak'?0:1; // плащ всегда за спиной, остальные вещи поверх него
+    return '<div class="mq-worn" data-worn-slot="'+slot.id+'" style="left:'+left+'%;top:'+top+'%;width:'+spread+'%;height:'+spread+'%;z-index:'+z+'">'+
       layers.map(l=>'<img '+layerAttrs(l)+' onerror="this.style.display=\'none\'">').join('')+'</div>';
   }).join('');
   return '<div class="mq-stage">'+silhouette+'<div class="mq-worn-layer">'+worn+'</div>'+MANNEQUIN_SLOTS.map(slot=>{
