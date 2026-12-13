@@ -113,9 +113,9 @@ try {
   check('инвентарь: сетка 5×5 без скролла, 25 ячеек',
     inv.cells === 25 && inv.columns === 5 && inv.overflow === 'hidden' && inv.scrollH === inv.clientH,
     JSON.stringify(inv));
-  check('стат-окна и описания увеличены на 10%',
-    inv.stats[0] === '141px' && inv.stats[1] === '141px' &&
-    inv.desc[0] === '53px' && inv.desc[1] === '53px' &&
+  check('статы без фиксированной высоты, описание 100–140px',
+    inv.stats[1] === 'none' &&
+    inv.desc[0] === '100px' && inv.desc[1] === '140px' &&
     inv.detail[0] === '150px' && inv.detail[1] === '150px' && inv.log === '97px',
     JSON.stringify({ stats: inv.stats, desc: inv.desc, detail: inv.detail, log: inv.log }));
   const invBox = await ev(`(()=>{const s=getComputedStyle(document.querySelector('#inventory>.box'));
@@ -152,19 +152,14 @@ try {
     containerUi.strips.length === 1 && /Сундук/i.test(containerUi.strips[0]) && /Мешок/i.test(containerUi.strips[0]),
     JSON.stringify({ bag: containerUi.bag, inGrid: containerUi.titles.filter(t => /Сундук|Мешок/i.test(t)), strips: containerUi.strips }));
 
-  // 2. Сводка отряда: по строке на героя, единообразные ячейки.
+  // 2. Дублирующая нижняя сводка отряда удалена вместе с разметкой.
   const summary = await ev(`window.__mm6Debug.partySummaryReport()`);
-  const summaryStyles = await ev(`(()=>{const rows=[...document.querySelectorAll('#partySummary .ps-row[data-hero]')];
-    return {names:rows.map(r=>getComputedStyle(r.querySelector('.ps-name')).fontSize),
-      values:rows.map(r=>getComputedStyle(r.querySelector('b')).fontSize)};})()`);
-  check('сводка отряда: по строке на героя', summary.rows.length === 3 &&
-    summary.rows.every((r, i) => r.hero === i && r.cells === 5) &&
-    summary.rows.every((r, i) => !i || r.y > summary.rows[i - 1].y),
-    JSON.stringify(summary.rows));
-  check('строки сводки оформлены одинаково',
-    new Set(summaryStyles.names).size === 1 && new Set(summaryStyles.values).size === 1 &&
-    new Set(summary.rows.map(r => r.color)).size === 3,
-    JSON.stringify({ styles: summaryStyles, colors: summary.rows.map(r => r.color) }));
+  const summaryDom = await ev(`({panel:!!document.querySelector('#partySummary'),
+    rows:document.querySelectorAll('#partySummary .ps-row').length})`);
+  check('дублирующая сводка отряда удалена',
+    summary.removed === true && summary.rows.length === 0 &&
+    !summaryDom.panel && summaryDom.rows === 0,
+    JSON.stringify({ summary, summaryDom }));
 
   // 3. Манекен: надетые вещи рисуются поверх силуэта теми же SVG.
   const doll = await ev(`window.__mm6Debug.paperDollReport()`);

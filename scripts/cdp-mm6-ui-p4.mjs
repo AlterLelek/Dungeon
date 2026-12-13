@@ -172,8 +172,8 @@ try {
   const grid = await ev(`(()=>{const e=document.querySelector('#mannequin .mq-stats'),s=getComputedStyle(e);
     const cells=[...e.children].map(c=>{const r=c.getBoundingClientRect();return {x:+r.x.toFixed(1),w:+r.width.toFixed(1)};});
     return {display:s.display,min:s.minHeight,max:s.maxHeight,count:cells.length,columns:new Set(cells.map(c=>c.x)).size,widths:cells.map(c=>c.w)};})()`);
-  check('сетка манекена не сломана: 6 ячеек, 2 колонки, фиксированная высота +10%',
-    grid.display === 'grid' && grid.min === '141px' && grid.max === '141px' &&
+  check('сетка манекена не сломана: 6 ячеек, 2 колонки, высота по содержимому',
+    grid.display === 'grid' && grid.max === 'none' &&
     grid.count === 6 && grid.columns === 2 && grid.widths.every(w => w > 80 && w < 160),
     JSON.stringify(grid));
 

@@ -126,9 +126,10 @@ try {
     return {x:+r.x.toFixed(2),y:+r.y.toFixed(2),w:+r.width.toFixed(2),h:+r.height.toFixed(2),min:c.minHeight,max:c.maxHeight,ov:c.overflowY};};
     return {detail:q('#invDetail'),desc:q('.mq-desc'),mannequin:q('#mannequin'),cells:document.querySelectorAll('.invCell').length};})()`;
   const g0 = await ev(geomExpr);
-  check('высота панелей описания жёстко фиксирована',
-    g0.detail && g0.desc && g0.detail.min === g0.detail.max && g0.desc.min === g0.desc.max &&
-    g0.detail.ov === 'auto' && g0.desc.ov === 'auto',
+  check('описание инвентаря 100–140px без внутреннего скролла, деталь фиксирована',
+    g0.detail && g0.desc && g0.detail.min === g0.detail.max &&
+    g0.desc.min === '100px' && g0.desc.max === '140px' &&
+    g0.detail.ov === 'auto' && g0.desc.ov === 'visible',
     JSON.stringify({ detail: [g0.detail?.min, g0.detail?.max, g0.detail?.ov], desc: [g0.desc?.min, g0.desc?.max, g0.desc?.ov] }));
   const cellPoint = await ev(`(()=>{const e=document.querySelector('.invCell');if(!e)return null;const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()`);
   check('в инвентаре есть предмет для наведения', !!cellPoint, JSON.stringify(g0.cells));

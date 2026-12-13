@@ -268,12 +268,12 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .foot{margin-top:10px;text-align:right;font-size:11px;color:#fbbf24}
 .invBody{display:flex;gap:12px;align-items:flex-start}
 #inventory .box{overflow-x:hidden}
-.mannequin{flex:0 0 clamp(220px,37.4%,275px);min-width:0;border:1px solid rgba(251,191,36,.3);border-radius:12px;padding:11px;background:rgba(0,0,0,.25);text-align:center;overflow:hidden}
+.mannequin{flex:0 0 clamp(220px,37.4%,275px);min-width:0;border:1px solid rgba(251,191,36,.3);border-radius:12px;padding:6px;background:rgba(0,0,0,.25);text-align:center;overflow:hidden}
 .mq-heroPick{display:flex;gap:4px;justify-content:center;margin-bottom:4px;flex-wrap:wrap}
 .mq-heroPick .tab{min-height:30px;padding:3px 7px}
 .mq-portrait{font-size:40px;line-height:1.05}
 .mq-name{display:block;color:#ffe9b0;font-size:12px;margin:1px 0 2px}
-.mq-stage{position:relative;width:100%;max-width:220px;aspect-ratio:200/350;margin:6px auto 8px;border-radius:12px;overflow:hidden;
+.mq-stage{position:relative;width:100%;max-width:220px;aspect-ratio:200/350;margin:6px auto 2px;border-radius:12px;overflow:hidden;
   background:radial-gradient(ellipse at 50% 38%,rgba(96,116,165,.32),rgba(5,7,16,.9) 72%)}
 .mq-silhouette{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 /* Надетые вещи рисуются поверх силуэта теми же SVG, что и в ячейках; новых файлов нет. */
@@ -295,11 +295,11 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .mq-slot img.rot-bow{transform:rotate(-4deg)}
 .mq-slot .mq-ph{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:7px;background:rgba(12,18,30,.55);border:1px solid rgba(200,220,255,.25);color:#c8d2f0;font-size:19px;font-weight:800}
 /* Высота блока стат тоже фиксирована: смена экипировки не сдвигает панели описания. */
-.mq-stats{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:2px;min-height:141px;max-height:141px;overflow-y:auto}
+.mq-stats{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:2px;min-height:auto;max-height:none;overflow-y:auto}
 .mq-stat{padding:5px 6px;border-radius:8px;background:rgba(255,255,255,.045);font-size:9px;color:#9fb0d8;text-align:left;line-height:1.25}
 .mq-stat b{display:block;color:#ffe9b0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Высота панелей описания фиксирована: длинные тексты прокручиваются внутри, внешняя геометрия не меняется. */
-.mq-desc{margin-top:7px;padding:7px 8px;border-radius:8px;border:1px solid rgba(251,191,36,.22);background:rgba(251,191,36,.06);font-size:10px;line-height:1.4;color:#c8cfe4;text-align:left;min-height:53px;max-height:53px;overflow-y:auto;overflow-wrap:anywhere}
+.mq-desc{margin-top:4px;padding:7px 8px;border-radius:8px;border:1px solid rgba(251,191,36,.22);background:rgba(251,191,36,.06);font-size:10px;line-height:1.4;color:#c8cfe4;text-align:left;min-height:100px;max-height:140px;overflow:visible;overflow-wrap:anywhere}
 .mq-desc b{color:#ffe9b0;display:block;font-size:11px;margin-bottom:1px}
 .mq-desc small{display:block;color:#9aa4c2;font-size:9px;margin-top:3px}
 .unequipBtn{margin-top:5px;min-height:30px;padding:5px 12px;border-radius:7px;border:1px solid rgba(251,191,36,.5);
@@ -434,16 +434,6 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .alchemyTable th{color:#9fb0d8;font-weight:700}
 .alchemyTable button{padding:2px 6px;border:1px solid rgba(251,191,36,.35);border-radius:5px;background:rgba(251,191,36,.1);color:#ffe9b0;cursor:pointer;font-size:9px}
 .alchemyTable button:disabled{opacity:.4;cursor:not-allowed}
-/* Сводка отряда сужена и закреплена под сеткой инвентаря: по строке на героя. */
-.partySummary{position:sticky;bottom:0;z-index:4;margin-top:8px;padding:6px 0 4px;
-  border-top:1px solid rgba(251,191,36,.28);background:linear-gradient(180deg,rgba(22,26,51,0),#161a33 22%)}
-.ps-row{display:grid;grid-template-columns:minmax(80px,1.15fr) repeat(4,minmax(54px,1fr));gap:3px;align-items:center;
-  margin-top:3px;padding:4px 6px;border-radius:7px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);
-  font-size:8px;color:#9fb0d8;text-align:left;line-height:1.2}
-.ps-row.head{margin-top:0;background:rgba(251,191,36,.08);border-color:rgba(251,191,36,.24);color:#ffe09a;text-transform:uppercase;letter-spacing:1px}
-.ps-row .ps-name{font-size:10px;font-weight:800;color:var(--ps-color,#ffe9b0);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ps-row b{display:block;color:#ffe9b0;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ps-row small{display:block;color:#8b94b2;font-size:7px}
 .tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;position:sticky;top:0;z-index:10;background:#161a33}
 .tab{min-height:36px;padding:6px 9px;border:1px solid rgba(255,255,255,.16);border-radius:8px;background:rgba(255,255,255,.04);color:#c8cfe4;cursor:pointer;font-size:10px}
 .tab.sel{border-color:#fbbf24;color:#ffe9b0;background:rgba(251,191,36,.14)}
@@ -851,7 +841,7 @@ body:has(#party.in-battle) #controls .leftDock{top:auto;bottom:120px}
 
 <div id="inventory" class="overlay hidden"><div class="box">
   <div class="head"><h2>🎒 Инвентарь</h2><button class="link" id="invClose">Закрыть [I]</button></div>
-  <div class="invBody"><div class="mannequin" id="mannequin"></div><div class="invRight"><div class="tabs" id="invTabs"></div><div id="invList"></div><div id="partySummary" class="partySummary" aria-label="Сводка отряда"></div></div></div>
+  <div class="invBody"><div class="mannequin" id="mannequin"></div><div class="invRight"><div class="tabs" id="invTabs"></div><div id="invList"></div></div></div>
   <div id="invContext" class="invContext hidden" aria-label="Действия с предметом"></div>
 </div></div>
 
@@ -7403,22 +7393,6 @@ function handleSlotTap(h,slotId){
 function statCell(label,value){
   return '<div class="mq-stat">'+esc(label)+'<b>'+esc(value)+'</b></div>';
 }
-// Сводка отряда: одна строка-статус на героя, те же показатели, что и в манекене.
-function renderPartySummary(){
-  const el=$('partySummary'); if(!el||!game) return;
-  const cell=(label,value)=>'<span><b>'+esc(value)+'</b><small>'+esc(label)+'</small></span>';
-  el.innerHTML='<div class="ps-row head"><span>Герой / класс</span><span>HP / MP</span><span>Атака / Защита</span>'+
-    '<span>Сила магии</span><span>Скорость / Сила</span></div>'+party().map((h,i)=>{
-      const label=heroClassLabel(i), li=loadInfo(h);
-      return '<div class="ps-row" data-hero="'+i+'" style="--ps-color:'+heroColor(i)+'">'+
-        '<span class="ps-name">'+esc(heroName(h))+' · '+esc(label)+'</span>'+
-        cell('HP / MP',Math.round(h.hp)+'/'+h.maxHp+' · '+Math.round(h.mp)+'/'+h.maxMp)+
-        cell('итог',heroAtk(h)+' / '+heroDef(h))+
-        cell('магия',magicText(h))+
-        cell('нагрузка '+li.percent+'%',heroSpeedValue(h)+' · '+heroStrength(h.def))+
-      '</div>';
-    }).join('');
-}
 function renderInventory(){
   if(!game) return;
   closeItemContext();
@@ -7427,7 +7401,6 @@ function renderInventory(){
   if(!h) return;
   if(invContainer&&!containerAvailable(invContainer)) invContainer=null;
   renderMannequin();
-  renderPartySummary();
   $('invTabs').innerHTML=INV_TABS.map(t=>'<button class="tab'+(t===invTab?' sel':'')+'" data-tab="'+t+'">'+t+'</button>').join('');
   $('invTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ invTab=b.dataset.tab; invArmedSlot=null; renderInventory(); });
   const list=$('invList'); list.innerHTML='';
@@ -7729,7 +7702,7 @@ function useItem(uid){
       if(game.battle) game.battle.enemies.forEach(x=>{ if(x.alive) x.defVal=Math.max(0,x.defVal-2); }); parts.push('проклятие снято'); }
     else if(e==='crystal'){ addItem({id:'crystal',type:'crystal',name:'Кристалл',icon:'💎',cost:7,sell:6}); parts.push('+1 кристалл'); }
     else if(e==='slow'){ if(game.battle) game.battle.enemies.forEach(x=>{ if(x.alive) x.speed=Math.max(1,x.speed-1); }); parts.push('враги замедлены'); }
-    logUse('Съедено');
+    logUse('Использовано');
   }else if(it.type==='food'){
     if(it.hp){ h.hp=Math.min(h.maxHp,h.hp+it.hp); parts.push('+'+it.hp+' HP'); }
     if(it.mp){ h.mp=Math.min(h.maxMp,h.mp+it.mp); parts.push('+'+it.mp+' MP'); }
@@ -10434,16 +10407,8 @@ window.__mm6Debug={
   battleEnemyCanvasPoint:(i)=>{const b=game&&game.battle;if(!b)return null;const p=battleEnemyPoint(b,i);return {x:p.x,y:p.y-34*BF.enemyScale};},
   craftReport:()=>craftReport(),
   equipmentReport:()=>equipmentReport(),
-  partySummaryReport:()=>{
-    const el=$('partySummary');
-    return {visible:!!el&&!el.classList.contains('hidden'),
-      rows:[...(el?el.querySelectorAll('.ps-row[data-hero]'):[])].map(r=>{
-        const s=getComputedStyle(r);
-        return {hero:+r.dataset.hero,name:r.querySelector('.ps-name').textContent,
-          cells:r.querySelectorAll('span').length,color:s.getPropertyValue('--ps-color').trim(),
-          y:+r.getBoundingClientRect().y.toFixed(1),h:+r.getBoundingClientRect().height.toFixed(1)};
-      }),classes:party().map((h,i)=>heroClassLabel(i))};
-  },
+  partySummaryReport:()=>({visible:false,removed:!$('partySummary'),rows:[],
+    classes:party().map((h,i)=>heroClassLabel(i))}),
   portraitReport:()=>({cards:[...document.querySelectorAll('#party .pcard')].map((card,i)=>{
     const img=card.querySelector('.pface'), status=card.querySelector('.pstatus');
     const h=party()[i];
