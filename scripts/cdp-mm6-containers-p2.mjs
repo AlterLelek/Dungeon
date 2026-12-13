@@ -109,9 +109,12 @@ try {
   check('пять контейнеров созданы', initial.containers.length === 5 &&
     ['pockets', 'belt', 'purse', 'bag', 'chest'].every(id => initial.containers.some(c => c.id === id)),
     JSON.stringify(initial.containers.map(c => c.id)));
-  check('вкладки контейнеров показывают X/Y',
-    JSON.stringify(initial.tabs) === JSON.stringify(await ev(`[...document.querySelectorAll('.containerTab')].map(b=>b.textContent)`)),
-    JSON.stringify(initial.tabs));
+  const domTabs = await ev(`[...document.querySelectorAll('.containerTab')].map(b=>({text:b.textContent.trim(),title:b.title,aria:b.getAttribute('aria-label')}))`);
+  check('вкладки контейнеров компактны: иконка и X/Y, полный текст в title',
+    domTabs.length === 5 && domTabs.every((t, i) =>
+      /^\S+\d+\/\d+/.test(t.text) && !/\s/.test(t.text.replace(/🔒/g, '')) &&
+      t.title.includes(initial.tabs[i]) && /\d+\/\d+/.test(t.title) && t.aria === t.title),
+    JSON.stringify(domTabs));
   check('вес контейнеров входит в общий вес',
     initial.weight === 0 && initial.totalWeight === initial.gearWeight && initial.ok,
     JSON.stringify({ weight: initial.weight, total: initial.totalWeight, gear: initial.gearWeight }));

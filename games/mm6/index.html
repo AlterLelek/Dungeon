@@ -331,9 +331,11 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .invSlotChip b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
 .invSlotChip small{display:block;color:#8b94b2;font-size:8px}
 .containerTabs{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 4px}
-.containerTab{display:flex;align-items:center;gap:4px;min-height:24px;padding:3px 7px;border:1px solid rgba(255,255,255,.14);
-  border-radius:7px;background:rgba(255,255,255,.035);color:#b9c4e0;cursor:pointer;font-size:9px;line-height:1.1}
-.containerTab .ctCount{color:#ffe09a;font-weight:800}
+.containerTab{display:inline-flex;align-items:center;gap:3px;width:auto;min-height:0;padding:4px 8px;border:1px solid rgba(255,255,255,.14);
+  border-radius:7px;background:rgba(255,255,255,.035);color:#b9c4e0;cursor:pointer;font-size:14px;line-height:1}
+.containerTab .ctIcon{font-size:14px;line-height:1}
+.containerTab .ctCount{color:#ffe09a;font-weight:800;font-size:10px;line-height:1}
+.containerTab .ctLock{margin-left:2px;font-size:10px;line-height:1}
 .containerTab.full{border-color:rgba(248,113,113,.45);color:#fca5a5}
 .containerTab.sel{border-color:#fbbf24;color:#ffe9b0;background:rgba(251,191,36,.14)}
 .containerTab.locked{opacity:.5;cursor:not-allowed}
@@ -6315,14 +6317,14 @@ function visibleShopIconSrcs(){
    мошна — монеты и драгоценности, пояс — зелья/травы/еда, сумка и сундук —
    только вместимость без веса. */
 const CONTAINER_DEFS=[
-  {id:'pockets',name:'Карманы',capacity:8,step:2,cost:4,weight:0,
+  {id:'pockets',name:'Карманы',icon:'🎒',capacity:8,step:2,cost:4,weight:0,
     accept:['potion','liquid','herb','food','scroll','material','crystal','grenade']},
-  {id:'belt',name:'Пояс',capacity:6,step:2,cost:5,weight:0,
+  {id:'belt',name:'Пояс',icon:'🧵',capacity:6,step:2,cost:5,weight:0,
     accept:['potion','liquid','herb','food','grenade']},
-  {id:'purse',name:'Мошна',capacity:1,step:1,cost:3,weight:0,accept:['crystal']},
-  {id:'bag',name:'Сумка',capacity:16,step:4,cost:8,weight:0,
+  {id:'purse',name:'Мошна',icon:'💰',capacity:1,step:1,cost:3,weight:0,accept:['crystal']},
+  {id:'bag',name:'Сумка',icon:'👜',capacity:16,step:4,cost:8,weight:0,
     accept:['weapon','armor','potion','liquid','herb','food','scroll','material','crystal','grenade','container','misc']},
-  {id:'chest',name:'Сундук',capacity:12,step:3,cost:10,weight:0,
+  {id:'chest',name:'Сундук',icon:'🧰',capacity:12,step:3,cost:10,weight:0,
     accept:['weapon','armor','scroll','material','crystal','grenade','container','misc']}
 ];
 const INV_TABS=['Общий','Оружие','Броня','Магия','Травы','Еда','Гранаты','Свитки','Ремесло'];
@@ -6421,6 +6423,12 @@ function containerTabLabel(def){
   const st=containerState(def.id), cls=containerMastery(st);
   return cls.name+' '+def.name+' '+(st?containerItems(def.id).length:0)+'/'+(st?st.capacity:def.capacity)+
     (containerAvailable(def.id)?'':' 🔒');
+}
+/* Кнопка ёмкости показывает только иконку и счётчик: полный текст живёт в title. */
+function containerTabStatus(def){
+  const st=containerState(def.id);
+  return {icon:def.icon||'🎒',used:st?containerItems(def.id).length:0,
+    capacity:st?st.capacity:def.capacity,locked:!containerAvailable(def.id)};
 }
 function containerReport(){
   const errors=[];
@@ -7377,6 +7385,18 @@ function mannequinStage(){
 }
 function mannequinDesc(h){
   const slot=MANNEQUIN_SLOTS.find(s=>s.id===invSlot);
+  // Выбранная ёмкость описывается здесь, пока не выбран слот манекена.
+  if(!slot&&invContainer){
+    const def=containerDef(invContainer);
+    if(def){
+      const st=containerState(def.id), cls=containerMastery(st);
+      const used=containerItems(def.id).length, cap=st?st.capacity:def.capacity;
+      return '<b>'+esc((def.icon||'🎒')+' '+def.name)+' · '+esc(cls.name)+'</b>'+
+        '<span>Занято '+used+'/'+cap+' · тир: '+esc(containerTier(st?st.tier:'rusty').name)+
+        ' · вмещает: '+esc(def.accept.length?def.accept.join(', '):'золото')+'</span>'+
+        '<small>Нажмите на ёмкость ещё раз, чтобы вернуться к общему инвентарю.</small>';
+    }
+  }
   if(!slot) return '<b>Манекен</b><span>Нажмите на слот, чтобы увидеть описание и надеть или снять предмет.</span>';
   const it=heroSlotItem(h,slot.id);
   if(!it) return '<b>'+esc(slot.label)+' · пусто</b><span>Сюда подходит: '+esc(slot.hint)+'. Нажмите на предмет в сетке справа, чтобы надеть.</span><small>Выбран пустой слот.</small>';
@@ -7492,14 +7512,17 @@ function renderInventory(){
     CONTAINER_DEFS.forEach(def=>{
       const b=document.createElement('button');
       b.type='button'; b.dataset.container=def.id;
-      const locked=!containerAvailable(def.id);
+      const locked=!containerAvailable(def.id), tabStatus=containerTabStatus(def);
       b.className='containerTab'+(invContainer===def.id?' sel':'')+(containerRoom(def.id)<=0?' full':'')+(locked?' locked':'');
-      b.title=def.name+': '+containerItems(def.id).length+'/'+((game.containers[def.id]||{}).capacity||def.capacity)+
-        ' · вмещает: '+(def.accept.length?def.accept.join(', '):'золото')+
+      const fullText=containerTabLabel(def);
+      b.title=fullText+' · вмещает: '+(def.accept.length?def.accept.join(', '):'золото')+
         ' · тир: '+containerTier((game.containers[def.id]||{}).tier).name+(locked?' · недоступна, нужна носка':'');
-      b.textContent=containerTabLabel(def);
+      b.setAttribute('aria-label',b.title);
+      b.innerHTML='<span class="ctIcon" aria-hidden="true">'+tabStatus.icon+'</span>'+
+        '<span class="ctCount">'+tabStatus.used+'/'+tabStatus.capacity+'</span>'+
+        (tabStatus.locked?'<span class="ctLock" aria-hidden="true">🔒</span>':'');
       b.disabled=locked;
-      if(!locked) b.onclick=()=>{ invContainer=invContainer===def.id?null:def.id; invArmedSlot=null; renderInventory(); };
+      if(!locked) b.onclick=()=>{ invContainer=invContainer===def.id?null:def.id; invArmedSlot=null; invSlot=null; renderInventory(); };
       ctabs.appendChild(b);
     });
     list.appendChild(ctabs);
