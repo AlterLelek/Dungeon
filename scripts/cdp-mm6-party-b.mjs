@@ -124,6 +124,16 @@ try {
   check('окно инвентаря выше базового и без мёртвой вкладки «Сундуки»',
     invBox.max >= invBox.expected - 2 && !invBox.tabs.includes('Сундуки'),
     JSON.stringify({ max: invBox.max, expected: invBox.expected, tabs: invBox.tabs }));
+  const chrome = await ev(`(()=>{const t=document.querySelector('#invTabs'),pet=document.querySelector('#petCompanion');
+    const ts=t?getComputedStyle(t):null, ps=pet?getComputedStyle(pet):null;
+    return {tabsTop:ts?ts.marginTop:null,pet:!!pet,
+      title:pet?pet.querySelector('.petTitle').textContent.trim():'',
+      empty:pet?pet.querySelector('.petEmpty').textContent.trim():'',
+      border:ps?ps.borderTopStyle:null};})()`);
+  check('вкладки прижаты к заголовку, блок питомца на месте',
+    chrome.tabsTop === '-4px' && chrome.pet && /Питомец/.test(chrome.title) &&
+    /5 уровне/.test(chrome.empty) && chrome.border === 'dashed',
+    JSON.stringify(chrome));
 
   const capacity = await ev(`(()=>{const d=window.__mm6Debug,g=window.__mm6State(),start=g.bag.length,uids=[];
     for(let i=0;i<145;i++){
@@ -172,6 +182,17 @@ try {
   check('слой экипировки не добавляет новые файлы',
     dollImages.length > 0 && dollImages.every(src => /^\.\.\/\.\.\/assets\//.test(src)),
     JSON.stringify(dollImages));
+  const legsUid = await ev(`(()=>{const d=window.__mm6Debug;
+    const uid=d.addItemBySpec({id:'b-legs',type:'armor',name:'Поножи',icon:'🛡',slot:'legs',
+      sprite:'../../assets/sprites/items/boots_1.svg',cost:1,sell:1});
+    return d.equipByUid(uid,'legs');})()`);
+  const pairedLegs = await ev(`(()=>[...document.querySelectorAll('#mannequin .mq-worn')]
+    .filter(e=>e.dataset.wornSlot==='legs')
+    .map(e=>({side:e.dataset.wornSide,left:parseFloat(e.style.left)})))()`);
+  check('поножи рисуются двумя слоями на обеих ногах со сдвигом ±10%',
+    legsUid && pairedLegs.length === 2 && new Set(pairedLegs.map(p => p.side)).size === 2 &&
+    Math.abs(Math.abs(pairedLegs[0].left - pairedLegs[1].left) - 20) < .6,
+    JSON.stringify({legsUid,pairedLegs}));
 
   const beltUid = await ev(`window.__mm6Debug.addCatalogItem('belt_plain')`);
   const pouchUid = await ev(`window.__mm6Debug.addCatalogItem('purse_plain')`);

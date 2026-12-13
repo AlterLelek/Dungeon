@@ -314,6 +314,10 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .loadbar.normal{border-color:rgba(74,222,128,.45)}.loadbar.encumbered{border-color:rgba(251,191,36,.5)}.loadbar.overload{border-color:rgba(239,68,68,.6);color:#fecaca}
 .loadbar .loadText{position:relative;white-space:nowrap}
 .invRight{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.petCompanion{margin-top:6px;padding:8px;border:1px dashed rgba(251,191,36,.3);border-radius:8px;background:rgba(0,0,0,.2);text-align:center}
+.petTitle{color:#ffe9b0;font-size:11px;font-weight:bold;margin-bottom:4px}
+.petEmpty{color:#8b94b2;font-size:10px;font-style:italic}
+.petCompanion.locked{opacity:.7}
 .invSlotStrip{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:2px}
 .invSlotChip{position:relative;flex:1 1 82px;min-width:78px;max-width:130px;padding:5px 6px;border:1px solid rgba(255,255,255,.12);border-radius:8px;
   background:rgba(255,255,255,.035);color:#9fb0d8;cursor:pointer;font-size:9px;line-height:1.2;text-align:left}
@@ -434,7 +438,9 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .alchemyTable th{color:#9fb0d8;font-weight:700}
 .alchemyTable button{padding:2px 6px;border:1px solid rgba(251,191,36,.35);border-radius:5px;background:rgba(251,191,36,.1);color:#ffe9b0;cursor:pointer;font-size:9px}
 .alchemyTable button:disabled{opacity:.4;cursor:not-allowed}
-.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;position:sticky;top:0;z-index:10;background:#161a33}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-top:0;margin-bottom:8px;position:sticky;top:0;z-index:10;background:#161a33}
+/* Вкладки инвентаря прижаты к заголовку, без пустой полосы сверху. */
+#invTabs{margin-top:-4px}
 .tab{min-height:36px;padding:6px 9px;border:1px solid rgba(255,255,255,.16);border-radius:8px;background:rgba(255,255,255,.04);color:#c8cfe4;cursor:pointer;font-size:10px}
 .tab.sel{border-color:#fbbf24;color:#ffe9b0;background:rgba(251,191,36,.14)}
 .rewardBtn{display:block;width:100%;margin:7px 0;padding:13px;border:1px solid rgba(251,191,36,.4);border-radius:10px;background:rgba(255,255,255,.05);color:#ffe9b0;cursor:pointer;font-size:14px;font-weight:800}
@@ -841,7 +847,12 @@ body:has(#party.in-battle) #controls .leftDock{top:auto;bottom:120px}
 
 <div id="inventory" class="overlay hidden"><div class="box">
   <div class="head"><h2>🎒 Инвентарь</h2><button class="link" id="invClose">Закрыть [I]</button></div>
-  <div class="invBody"><div class="mannequin" id="mannequin"></div><div class="invRight"><div class="tabs" id="invTabs"></div><div id="invList"></div></div></div>
+  <div class="invBody"><div class="mannequin" id="mannequin"></div><div class="invRight"><div class="tabs" id="invTabs"></div><div id="invList"></div>
+    <div class="petCompanion" id="petCompanion">
+      <div class="petTitle">🐾 Питомец</div>
+      <div class="petEmpty">🔒 Откроется на 5 уровне</div>
+    </div>
+  </div></div>
   <div id="invContext" class="invContext hidden" aria-label="Действия с предметом"></div>
 </div></div>
 
@@ -7275,8 +7286,8 @@ function pairedWornPositions(slot,kind,spread){
     // Слоты рук стоят справа, поэтому левая рука зеркалит правую.
     centers=[100-base,base];
   }else{
-    // Поножи: две голени вокруг центра широкого слота.
-    centers=[base-9,base+9];
+    // Поножи: две голени симметрично вокруг центра широкого слота.
+    centers=[base-10,base+10];
   }
   return centers.map((center,i)=>({side:i?'right':'left',
     left:clamp(center-spread/2,0,100-spread),top}));
