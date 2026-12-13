@@ -2390,6 +2390,8 @@ function equipKeysForSlot(slotId){
   if(slotId==='ring') return ['ring'];
   if(slotId==='belt') return ['belt'];
   if(slotId==='pouch') return ['pouch'];
+  // «feet» — старый слот, «boots» — новый: оба показывают одну и ту же обувь.
+  if(slotId==='feet'||slotId==='boots') return ['feet','boots'];
   return [slotId];
 }
 function clearEquipSlot(h,slotId){
@@ -2448,7 +2450,9 @@ function equipOnHero(h,slot,it){
   const target=requested===OFFHAND_SLOT&&isSecondHandItem(it)?OFFHAND_SLOT:mannequinSlotForItem(it);
   if(equipBlockReason(h,it,requested||target)) return false;
   if(!target) return false;
-  const compatible=requested===target||
+  // Слоты обуви взаимозаменяемы: «feet» из старых сейвов и «boots» из новых.
+  const sameFoot=(a,b)=>(a==='feet'||a==='boots')&&(b==='feet'||b==='boots');
+  const compatible=requested===target||sameFoot(requested,target)||
     ((target==='body'||target==='cloak')&&(requested==='body'||requested==='cloak'))||
     ((requested===OFFHAND_SLOT||requested==='weapon')&&['amulet','ring','belt','pouch'].includes(target));
   if(requested&&!compatible) return false;
@@ -5006,7 +5010,7 @@ function showBattleEndOverlay(kind,onDone){
   el.id='battleEndOverlay';
   el.textContent=win?'ПОБЕДА!':'ПОРАЖЕНИЕ';
   el.style.cssText='position:fixed;inset:0;background:'+
-    (win?'rgba(251,191,36,0.15)':'rgba(180,20,20,0.15)')+
+    (win?'rgba(251,191,36,0.07)':'rgba(180,20,20,0.07)')+
     ';z-index:9999;display:flex;align-items:center;justify-content:center;color:white;'+
     'font-size:48px;font-weight:bold;font-family:sans-serif;'+
     'text-shadow:2px 2px 5px rgba(0,0,0,0.95),0 0 14px rgba(0,0,0,0.9);'+
