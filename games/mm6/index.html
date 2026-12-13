@@ -351,6 +351,9 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
    сохраняются на всех вкладках. */
 .invGrid.grouped{grid-template-rows:repeat(5,70px);grid-auto-rows:70px;overflow:hidden}
 .invGroupHeads{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 4px}
+.invGroupSections{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 5px}
+.shopSec{margin:0;padding:2px 7px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transform:uppercase;
+  border:1px solid rgba(159,176,216,.28);border-radius:6px;background:rgba(22,26,51,.85)}
 .invGroupHead{padding:2px 6px;border:1px solid rgba(255,255,255,.12);border-radius:6px;
   background:rgba(255,255,255,.035);color:#9fb0d8;font-size:9px;letter-spacing:1.5px;
   text-transform:uppercase;line-height:1.2;white-space:nowrap}
@@ -441,7 +444,7 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .ps-row .ps-name{font-size:10px;font-weight:800;color:var(--ps-color,#ffe9b0);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ps-row b{display:block;color:#ffe9b0;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ps-row small{display:block;color:#8b94b2;font-size:7px}
-.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;position:sticky;top:0;z-index:10;background:#161a33}
 .tab{min-height:36px;padding:6px 9px;border:1px solid rgba(255,255,255,.16);border-radius:8px;background:rgba(255,255,255,.04);color:#c8cfe4;cursor:pointer;font-size:10px}
 .tab.sel{border-color:#fbbf24;color:#ffe9b0;background:rgba(251,191,36,.14)}
 .rewardBtn{display:block;width:100%;margin:7px 0;padding:13px;border:1px solid rgba(251,191,36,.4);border-radius:10px;background:rgba(255,255,255,.05);color:#ffe9b0;cursor:pointer;font-size:14px;font-weight:800}
@@ -5003,9 +5006,10 @@ function showBattleEndOverlay(kind,onDone){
   el.id='battleEndOverlay';
   el.textContent=win?'ПОБЕДА!':'ПОРАЖЕНИЕ';
   el.style.cssText='position:fixed;inset:0;background:'+
-    (win?'rgba(251,191,36,0.75)':'rgba(180,20,20,0.85)')+
+    (win?'rgba(251,191,36,0.15)':'rgba(180,20,20,0.15)')+
     ';z-index:9999;display:flex;align-items:center;justify-content:center;color:white;'+
-    'font-size:48px;font-weight:bold;font-family:sans-serif;text-shadow:2px 2px 4px black;'+
+    'font-size:48px;font-weight:bold;font-family:sans-serif;'+
+    'text-shadow:2px 2px 5px rgba(0,0,0,0.95),0 0 14px rgba(0,0,0,0.9);'+
     'pointer-events:none;transition:opacity 0.5s;';
   document.body.appendChild(el);
   let finished=false;
@@ -6579,17 +6583,17 @@ function placeholderEl(name, type){
     'amulet':'📿', 'herb':'🌿', 'scroll':'📜', 'food':'🍎', 'material':'⚙️', 
     'crystal':'💎', 'container':'🎒', 'gold':'🪙', 'coin':'🪙'
   };
-  
-  if (type && emojiMap[type]) {
-     span.textContent = emojiMap[type];
-     span.style.fontSize = '32px'; // Крупный эмодзи
-     span.style.background = 'transparent';
-     span.style.border = 'none';
-     span.style.width = 'auto';
-     span.style.height = 'auto';
-  } else {
-     span.textContent = firstLetter(name);
-  }
+  const n=String(name||'').trim().toLowerCase();
+  // Золото без типа coin/gold тоже получает монету, а не первую букву.
+  let emoji=(type&&emojiMap[type])||(/^золото$/.test(n)?'🪙':'');
+  // Неизвестный тип без эмодзи показываем посылкой, а не буквой названия.
+  if(!emoji) emoji='📦';
+  span.textContent=emoji;
+  span.style.fontSize='32px'; // Крупный эмодзи
+  span.style.background='transparent';
+  span.style.border='none';
+  span.style.width='auto';
+  span.style.height='auto';
   return span;
 }
 function armorSlotName(slot){
@@ -6915,6 +6919,38 @@ function familyCells(cells){
   });
   out.push(...rest);
   return out;
+}
+/* Порядок групп в «Общем» инвентаре: оружие → броня → расходники → материалы. */
+const INVENTORY_ROLE_GROUPS=[
+  {key:'weapon',title:'ОРУЖИЕ'},
+  {key:'armor',title:'БРОНЯ'},
+  {key:'consumable',title:'ЗЕЛЬЯ И ТРАВЫ'},
+  {key:'material',title:'МАТЕРИАЛЫ'},
+  {key:'other',title:'ПРОЧЕЕ'}
+];
+function inventoryRoleKey(type){
+  if(type==='weapon') return 'weapon';
+  if(type==='armor') return 'armor';
+  if(type==='potion'||type==='liquid'||type==='food'||type==='herb'||type==='scroll')
+    return 'consumable';
+  if(type==='material'||type==='crystal'||type==='container') return 'material';
+  return 'other';
+}
+function groupInventoryCells(cells){
+  const buckets=new Map();
+  cells.forEach(c=>{
+    const key=inventoryRoleKey(c&&c.card?c.card.type:'');
+    if(!buckets.has(key)) buckets.set(key,[]);
+    buckets.get(key).push(c);
+  });
+  const headers=[], out=[];
+  INVENTORY_ROLE_GROUPS.forEach(g=>{
+    const bucket=buckets.get(g.key);
+    if(!bucket||!bucket.length) return;
+    headers.push(g.title);
+    out.push(...bucket);
+  });
+  return {headers,cells:out};
 }
 function invTabItems(tab){
   const equipped=equippedUidSet();
@@ -7445,7 +7481,7 @@ function renderInventory(){
   }
 
   const grid=document.createElement('div'); grid.className='invGrid';
-  const cells=[];
+  let cells=[];
   if(invTab==='Магия'){
     h.spells.filter(id=>spellHasEffect(spell(id))).forEach(id=>{ const s=spell(id); if(s) cells.push(spellCell(s,h)); });
     invTabItems('Магия').forEach(it=>cells.push(itemCell(it,h)));
@@ -7503,6 +7539,22 @@ function renderInventory(){
         });
       }
     }
+  }
+  // «Общий» инвентарь сортируем по ролям: оружие → броня → расходники → материалы.
+  // Заголовки групп выносим над сеткой, чтобы фиксированная 5×5 не ломалась.
+  let roleGroupHeaders=[];
+  if(invTab==='Общий'){
+    const groupedInventory=groupInventoryCells(cells);
+    roleGroupHeaders=groupedInventory.headers;
+    cells=groupedInventory.cells;
+  }
+  if(roleGroupHeaders.length){
+    const bar=document.createElement('div'); bar.className='invGroupSections';
+    roleGroupHeaders.forEach(title=>{
+      const head=document.createElement('div'); head.className='shopSec'; head.textContent=title;
+      bar.appendChild(head);
+    });
+    list.appendChild(bar);
   }
   // Вкладки оружия и брони показывают иерархию семейств: заголовки выносятся
   // над сеткой, а сама сетка остаётся ровно 5×5 и не прокручивается.
