@@ -2486,7 +2486,9 @@ function equipOnHero(h,slot,it){
   return true;
 }
 function unequipSlot(h,slot){
-  if(!h||!h.equip||!h.equip[slot]) return false;
+  if(!h||!h.equip) return false;
+  // heroSlotItem учитывает слоты-синонимы: feet/boots, body/cloak/armor.
+  if(!heroSlotItem(h,slot)) return false;
   clearEquipSlot(h,slot);
   updateParty(); return true;
 }
@@ -7264,6 +7266,31 @@ function showInvDetail(cell,mode){
     (d.querySelector('.icard')||d).appendChild(hint);
   }
 }
+/* Парные доспехи рисуются на обеих конечностях: обувь, перчатки, поручи, поножи. */
+const PAIRED_ARMOR_KINDS={feet:'feet',boots:'feet',hands:'hands',gloves:'hands',
+  bracers:'bracers',legs:'legs',greaves:'legs'};
+function pairedArmorKind(it,slotId){
+  if(!it||it.type!=='armor') return '';
+  const raw=String(it.slot||slotId||'');
+  return PAIRED_ARMOR_KINDS[raw]||PAIRED_ARMOR_KINDS[slotId]||'';
+}
+function pairedWornPositions(slot,kind,spread){
+  const top=clamp(slot.y+slot.h/2-spread/2,0,100-spread);
+  const base=slot.x+slot.w/2;
+  let centers;
+  if(kind==='feet'){
+    // Левая нога — из слота, правая — на 15% правее.
+    centers=[base,base+15];
+  }else if(kind==='hands'||kind==='bracers'){
+    // Слоты рук стоят справа, поэтому левая рука зеркалит правую.
+    centers=[100-base,base];
+  }else{
+    // Поножи: две голени вокруг центра широкого слота.
+    centers=[base-9,base+9];
+  }
+  return centers.map((center,i)=>({side:i?'right':'left',
+    left:clamp(center-spread/2,0,100-spread),top}));
+}
 function mannequinStage(){
   const hero=party()[game.invHero||0];
   const silhouette='<svg class="mq-silhouette" viewBox="0 0 200 350" aria-hidden="true">'+
@@ -7293,18 +7320,37 @@ function mannequinStage(){
     '</g>'+
   '</svg>';
   // Надетые вещи повторно используют те же SVG, что и ячейки: новые файлы не нужны.
+  const renderedPairs=new Set();
   const worn=MANNEQUIN_SLOTS.map(slot=>{
     const it=heroSlotItem(hero,slot.id);
     if(!it||isOffhandMarker(hero,slot.id)) return '';
     const layers=itemLayerSpecs(it);
     if(!layers.length) return '';
     const spread=slot.id==='weapon'||slot.id==='shield'?22:slot.id==='body'||slot.id==='cloak'?16:6;
-    // Надетый слой центрируется по центру своего слота, а не по его левому верхнему углу.
-    const cx=slot.x+slot.w/2, cy=slot.y+slot.h/2;
-    const left=clamp(cx-spread/2,0,100-spread), top=clamp(cy-spread/2,0,100-spread);
     const z=slot.id==='cloak'?0:1; // плащ всегда за спиной, остальные вещи поверх него
-    return '<div class="mq-worn" data-worn-slot="'+slot.id+'" style="left:'+left+'%;top:'+top+'%;width:'+spread+'%;height:'+spread+'%;z-index:'+z+'">'+
-      layers.map(l=>'<img '+layerAttrs(l)+' onerror="this.style.display=\'none\'">').join('')+'</div>';
+    const kind=pairedArmorKind(it,slot.id);
+    // Обувь доступна из двух слотов (feet/boots): один предмет рисуем один раз.
+    if(kind){
+      if(renderedPairs.has(kind)) return '';
+      renderedPairs.add(kind);
+    }
+    let positions;
+    if(kind){
+      positions=pairedWornPositions(slot,kind,spread);
+    }else{
+      // Надетый слой центрируется по центру своего слота, а не по его левому верхнему углу.
+      const cx=slot.x+slot.w/2, cy=slot.y+slot.h/2;
+      positions=[{side:'',
+        left:clamp(cx-spread/2,0,100-spread),
+        top:clamp(cy-spread/2,0,100-spread)}];
+    }
+    const content=layers.map(l=>'<img '+layerAttrs(l)+' onerror="this.style.display=\'none\'">').join('');
+    return positions.map(p=>
+      '<div class="mq-worn" data-worn-slot="'+slot.id+'"'+
+        (p.side?' data-worn-side="'+p.side+'"':'')+
+        ' style="left:'+p.left+'%;top:'+p.top+'%;width:'+spread+'%;height:'+spread+'%;z-index:'+z+'">'+
+        content+'</div>'
+    ).join('');
   }).join('');
   return '<div class="mq-stage">'+silhouette+'<div class="mq-worn-layer">'+worn+'</div>'+MANNEQUIN_SLOTS.map(slot=>{
     const it=heroSlotItem(hero,slot.id);
