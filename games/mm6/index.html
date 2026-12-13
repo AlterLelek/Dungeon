@@ -123,6 +123,7 @@ body.controls-hidden #controls{display:none!important}
   flex:none;border-radius:4px;image-rendering:auto;object-fit:contain}
 #party.in-battle .pcard .pname,
 #enemyHud .ecard .pname{grid-area:1/1/2/3;flex:1;min-width:0;font-size:9px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#enemyHud .ecard .prole{flex:none;font-size:9px;line-height:1}
 #party.in-battle .pcard .pstatus,
 #enemyHud .ecard .pstatus{grid-area:2/1/3/2;display:block;font-size:7px;line-height:10px;margin:0}
 #party.in-battle .pcard .nums,
@@ -3997,9 +3998,11 @@ function updateEnemyHud(){
     const lvl=Math.max(1,Math.floor(Number(x.level)||1));
     const ratio=clamp(x.hp/Math.max(1,x.maxHp===undefined?x.hp:x.maxHp),0,1);
     const magic=Number(x.magicBonus)||0;
+    const roleIcon=monsterRoleEmoji(monsterRole(x));
     return '<div class="ecard'+(dead?' dead':'')+(b.targetIdx===i?' target':'')+'" data-enemy="'+i+'"'+
       ' title="'+esc(labels[i]||x.name||'Враг')+'">'+
-      '<div class="ptop"><span class="pname">'+esc(labels[i]||x.name||'Враг')+'</span></div>'+
+      '<div class="ptop">'+(roleIcon?'<span class="prole" aria-hidden="true">'+roleIcon+'</span>':'')+
+        '<span class="pname">'+esc(labels[i]||x.name||'Враг')+'</span></div>'+
       enemyPortraitMarkup(x)+
       '<div class="pstatus">'+esc(enemyStateLine(x))+'</div>'+
       '<div class="nums"><b>'+enemyHpText(x)+'</b><em>Ур '+lvl+'</em></div>'+
@@ -8235,12 +8238,41 @@ function applySpriteBreath(x,y,now,seed){
   return true;
 }
 function endSpriteBreath(active){ if(active) ctx.restore(); }
+/* Роль монстра: вариант из rules.js, а для старых сейвов — по имени. */
+function monsterRole(e){
+  const id=String((e&&(e.variantId||e.role))||'').toLowerCase();
+  const name=String((e&&(e.name||(e.def&&e.def.name)))||'');
+  if(id==='king'||(!id&&/король/i.test(name))) return 'king';
+  if(id==='archer'||(!id&&/лучник|арчер|стрелок/i.test(name))) return 'archer';
+  if(id==='wizard'||(!id&&/волшебниц|колдун|ведьм/i.test(name))) return 'wizard';
+  if(e&&e.magic) return 'wizard';
+  return 'soldier';
+}
+function monsterRoleEmoji(role){
+  return role==='king'?'👑':role==='archer'?'🏹':role==='wizard'?'✨':'';
+}
 function drawMonsterArt(x,y,s,m,now){
   ctx.save(); ctx.globalAlpha=.35; ctx.fillStyle='#000';
   ctx.beginPath(); ctx.ellipse(x,y+4,30*s,7*s,0,0,6.29); ctx.fill(); ctx.restore();
   
   const breath=applySpriteBreath(x,y,now,(m.x||0)*.7+(m.y||0)*.3);
   const def=m.def||{};
+  const role=monsterRole(m);
+  
+  // Лучник: колчан со стрелами за спиной, ниже зелёный прицел над головой.
+  if(role==='archer'){
+    ctx.save(); ctx.translate(x-18*s,y-44*s); ctx.rotate(-.28);
+    ctx.fillStyle='#7c4a1e'; ctx.fillRect(-4*s,-16*s,8*s,30*s);
+    ctx.strokeStyle='#c08457'; ctx.lineWidth=1.2*s; ctx.strokeRect(-4*s,-16*s,8*s,30*s);
+    ctx.strokeStyle='#e5e7eb'; ctx.lineWidth=1.4*s;
+    [-2,0,2].forEach(ax=>{
+      ctx.beginPath(); ctx.moveTo(ax*s,-16*s); ctx.lineTo(ax*s,-24*s); ctx.stroke();
+      ctx.fillStyle='#86efac'; ctx.beginPath();
+      ctx.moveTo(ax*s,-25*s); ctx.lineTo(ax*s-2*s,-21*s); ctx.lineTo(ax*s+2*s,-21*s);
+      ctx.closePath(); ctx.fill();
+    });
+    ctx.restore();
+  }
   
   // --- Страховка: Canvas-силуэт ---
   ctx.save(); 
@@ -8265,7 +8297,28 @@ function drawMonsterArt(x,y,s,m,now){
   
   // Эмодзи монстра
   setFont(Math.round(22*s)); ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.fillText(def.emoji||m.emoji||'👹',x,y-58*s); 
+  ctx.fillText(def.emoji||m.emoji||'👹',x,y-58*s);
+  // Маг: искры вокруг головы.
+  if(role==='wizard'){
+    const t=now/300;
+    for(let i=0;i<5;i++){
+      const a=t+i*Math.PI*2/5, r=16*s;
+      const px=x+Math.cos(a)*r, py=y-58*s+Math.sin(a)*r*.7;
+      ctx.fillStyle=i%2?'#fde68a':'#fef3c7';
+      ctx.beginPath(); ctx.arc(px,py,1.6*s,0,Math.PI*2); ctx.fill();
+    }
+  }
+  // Лучник: зелёный прицел над головой.
+  if(role==='archer'){
+    ctx.strokeStyle='#4ade80'; ctx.lineWidth=1.6*s;
+    ctx.beginPath(); ctx.arc(x,y-60*s,16*s,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x-22*s,y-60*s); ctx.lineTo(x-11*s,y-60*s);
+    ctx.moveTo(x+11*s,y-60*s); ctx.lineTo(x+22*s,y-60*s);
+    ctx.moveTo(x,y-78*s); ctx.lineTo(x,y-67*s);
+    ctx.moveTo(x,y-53*s); ctx.lineTo(x,y-42*s);
+    ctx.stroke();
+  }
   ctx.restore();
   
   endSpriteBreath(breath);
@@ -8275,6 +8328,17 @@ function drawMonsterArt(x,y,s,m,now){
   ctx.fillStyle='#3a1218'; ctx.fillRect(x-hpw/2,y-72*s,hpw,3*s);
   ctx.fillStyle='#ef4444'; ctx.fillRect(x-hpw/2,y-72*s,hpw*clamp(m.hp/m.maxHp,0,1),3*s);
   if(m.isBoss){ ctx.fillStyle='#fbbf24'; setFont(Math.max(8,9*s)); ctx.textAlign='center'; ctx.fillText('★ БОСС',x,y-79*s); }
+  // Король: золотая корона над головой (полигоны Canvas).
+  if(role==='king'){
+    const cy=y-77*s, w=9*s;
+    ctx.save(); ctx.fillStyle='#fbbf24'; ctx.strokeStyle='#b45309'; ctx.lineWidth=1*s;
+    ctx.beginPath();
+    ctx.moveTo(x-w,cy); ctx.lineTo(x-w,cy-7*s); ctx.lineTo(x-w/2,cy-3*s);
+    ctx.lineTo(x,cy-10*s); ctx.lineTo(x+w/2,cy-3*s); ctx.lineTo(x+w,cy-7*s); ctx.lineTo(x+w,cy);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#ef4444'; ctx.beginPath(); ctx.arc(x,cy-4*s,1.4*s,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
 }
 function drawHeroFigure(x,y,s,h,now){
   ctx.save(); ctx.globalAlpha=.35; ctx.fillStyle='#000'; ctx.beginPath(); ctx.ellipse(x,y+3,30*s,7*s,0,0,6.29); ctx.fill(); ctx.restore();
