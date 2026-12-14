@@ -446,8 +446,16 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .alchemyTable button{padding:2px 6px;border:1px solid rgba(251,191,36,.35);border-radius:5px;background:rgba(251,191,36,.1);color:#ffe9b0;cursor:pointer;font-size:9px}
 .alchemyTable button:disabled{opacity:.4;cursor:not-allowed}
 .tabs{display:flex;gap:4px;flex-wrap:wrap;margin-top:0;margin-bottom:8px;position:sticky;top:0;z-index:10;background:#161a33}
-/* Вкладки инвентаря прижаты к заголовку, без пустой полосы сверху. */
-#invTabs{margin-top:-4px}
+/* Инвентарь: заголовок, вкладки и «Закрыть» в одной строке, вкладки по центру. */
+#inventory .head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+#invTabs{flex:1;min-width:0;justify-content:center;margin:0;position:static}
+/* На узких экранах вкладки инвентаря переносятся под заголовок отдельной строкой. */
+@media (max-width:700px){
+  #inventory .head{flex-wrap:wrap;gap:6px}
+  #inventory .head h2{order:1}
+  #inventory .head #invClose{order:2;margin-left:auto}
+  #inventory .head #invTabs{order:3;flex:1 1 100%}
+}
 .tab{min-height:36px;padding:6px 9px;border:1px solid rgba(255,255,255,.16);border-radius:8px;background:rgba(255,255,255,.04);color:#c8cfe4;cursor:pointer;font-size:10px}
 .tab.sel{border-color:#fbbf24;color:#ffe9b0;background:rgba(251,191,36,.14)}
 .rewardBtn{display:block;width:100%;margin:7px 0;padding:13px;border:1px solid rgba(251,191,36,.4);border-radius:10px;background:rgba(255,255,255,.05);color:#ffe9b0;cursor:pointer;font-size:14px;font-weight:800}
@@ -853,8 +861,8 @@ body:has(#party.in-battle) #controls .leftDock{top:auto;bottom:120px}
 </div></div>
 
 <div id="inventory" class="overlay hidden"><div class="box">
-  <div class="head"><h2>🎒 Инвентарь</h2><button class="link" id="invClose">Закрыть [I]</button></div>
-  <div class="invBody"><div class="mannequin" id="mannequin"></div><div class="invRight"><div class="tabs" id="invTabs"></div><div id="invList"></div></div></div>
+  <div class="head"><h2>🎒 Инвентарь</h2><div class="tabs" id="invTabs"></div><button class="link" id="invClose">Закрыть [I]</button></div>
+  <div class="invBody"><div class="mannequin" id="mannequin"></div><div class="invRight"><div id="invList"></div></div></div>
   <div id="invContext" class="invContext hidden" aria-label="Действия с предметом"></div>
 </div></div>
 
