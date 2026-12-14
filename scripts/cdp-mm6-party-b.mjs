@@ -125,20 +125,27 @@ try {
   check('окно инвентаря 95vh и без мёртвой вкладки «Сундуки»',
     invBox.max >= invBox.expected - 2 && !invBox.tabs.includes('Сундуки'),
     JSON.stringify({ max: invBox.max, expected: invBox.expected, tabs: invBox.tabs }));
-  const chrome = await ev(`(()=>{const t=document.querySelector('#invTabs'),pet=document.querySelector('#petChip');
-    const ts=t?getComputedStyle(t):null, ps=pet?getComputedStyle(pet):null;
-    return {tabsTop:ts?ts.marginTop:null,pet:!!pet,
-      text:pet?pet.textContent.replace(/\\s+/g,' ').trim():'',cls:pet?pet.className:'',
-      border:ps?ps.borderTopStyle:null,
-      petY:pet?+pet.getBoundingClientRect().top.toFixed(1):null,
-      gridY:+document.querySelector('.invGrid').getBoundingClientRect().top.toFixed(1),
-      oldPet:!!document.querySelector('#petCompanion')};})()`);
-  check('вкладки прижаты к заголовку, компактная плашка питомца над сеткой',
-    chrome.tabsTop === '-4px' && chrome.pet && !chrome.oldPet && chrome.cls.includes('locked') &&
-    /Питомец/.test(chrome.text) && /Закрыт до 5 ур\./.test(chrome.text) &&
-    /🛡 0/.test(chrome.text) && /✨ 0/.test(chrome.text) &&
-    chrome.border === 'dashed' && chrome.petY < chrome.gridY,
+  const chrome = await ev(`(()=>{const t=document.querySelector('#invTabs');
+    return {tabsTop:getComputedStyle(t).marginTop,
+      tabs:[...t.querySelectorAll('[data-tab]')].map(b=>b.dataset.tab),
+      oldChip:!!document.querySelector('#petChip'),oldPet:!!document.querySelector('#petCompanion')};})()`);
+  check('вкладки прижаты к заголовку, питомец вынесен в отдельную вкладку',
+    chrome.tabsTop === '-4px' && !chrome.oldChip && !chrome.oldPet &&
+    chrome.tabs[chrome.tabs.length - 1] === '🐾 Питомец' && chrome.tabs.includes('Ремесло'),
     JSON.stringify(chrome));
+  const petTab = await ev(`(()=>{const b=[...document.querySelectorAll('#invTabs [data-tab]')]
+      .find(x=>x.textContent.includes('Питомец'));
+    if(!b) return {found:false}; b.click();
+    const panel=document.querySelector('#petTabPanel'), grid=document.querySelector('.invGrid');
+    const p=panel.getBoundingClientRect(), l=document.querySelector('#invList').getBoundingClientRect();
+    const res={found:true,text:panel.textContent.replace(/\\s+/g,' ').trim(),
+      icon:panel.querySelector('.petTabIcon').textContent,grid:getComputedStyle(grid).display,
+      offset:Math.round(Math.abs((p.left+p.width/2)-(l.left+l.width/2)))};
+    [...document.querySelectorAll('#invTabs [data-tab]')].find(x=>x.dataset.tab==='Общий').click();
+    return res;})()`);
+  check('вкладка «Питомец» прячет сетку и показывает заглушку по центру',
+    petTab.found && petTab.grid === 'none' && /Питомец откроется на 5 уровне/.test(petTab.text) &&
+    petTab.icon === '🐾' && petTab.offset <= 40, JSON.stringify(petTab));
   const fit = await ev(`(()=>{const box=document.querySelector('#inventory>.box'),s=getComputedStyle(box),b=box.getBoundingClientRect();
     return {maxH:s.maxHeight,overflow:s.overflow,h:+b.height.toFixed(1),bottom:+b.bottom.toFixed(1),
       scrollH:box.scrollHeight,clientH:box.clientHeight,vh:innerHeight};})()`);
@@ -237,6 +244,25 @@ try {
     offhandAmulet.ok && offhandAmulet.amulet === amuletOffUid &&
     offhandAmulet.offhand !== amuletOffUid && offhandAmulet.weapon !== amuletOffUid,
     JSON.stringify(offhandAmulet));
+
+  const coinFix = await ev(`(()=>{const d=window.__mm6Debug,g=window.__mm6State();
+    for(let i=0;i<2;i++) d.addItemBySpec({id:'coin',type:'coin',name:'Золото',icon:'🪙',count:12,cost:1,sell:1});
+    const sel=document.querySelector('.containerTab.sel'); if(sel) sel.click();
+    [...document.querySelectorAll('#invTabs [data-tab]')].find(b=>b.dataset.tab==='Общий').click();
+    const coins=g.bag.filter(i=>i.type==='coin');
+    const gridCoins=[...document.querySelectorAll('.invGrid .invCell')].filter(c=>/Золото/.test(c.title)).length;
+    const res={coins:coins.map(c=>({count:c.count,container:c.container,weight:c.weight})),
+      total:coins.reduce((s,c)=>s+(c.count||0),0),gridCoins};
+    for(let i=g.bag.length-1;i>=0;i--){ if(g.bag[i].type==='coin') g.bag.splice(i,1); }
+    d.toggleInventory(true);
+    return res;})()`);
+  check('золото весит 0, стакается по 10 и лежит в мошне или карманах',
+    coinFix.coins.length >= 3 && coinFix.total === 24 &&
+    coinFix.coins.every(c => c.weight === 0 && c.count <= 10 &&
+      (c.container === 'purse' || c.container === 'pockets')),
+    JSON.stringify(coinFix));
+  check('золото не занимает клетку сетки 5×5', coinFix.gridCoins === 0,
+    JSON.stringify(coinFix.gridCoins));
 
   await ev(`window.__mm6Debug.toggleInventory(false)`);
 

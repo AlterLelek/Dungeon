@@ -314,8 +314,10 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .loadbar.normal{border-color:rgba(74,222,128,.45)}.loadbar.encumbered{border-color:rgba(251,191,36,.5)}.loadbar.overload{border-color:rgba(239,68,68,.6);color:#fecaca}
 .loadbar .loadText{position:relative;white-space:nowrap}
 .invRight{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
-.petChip{display:flex;align-items:center;gap:6px;padding:4px 8px;margin:4px 0;background:rgba(255,255,255,.03);border:1px dashed rgba(251,191,36,.3);border-radius:6px;font-size:10px;color:#9fb0d8}
-.petChip.locked{opacity:.7}
+.petTabPanel{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:260px;padding:18px;border:1px dashed rgba(251,191,36,.3);border-radius:10px;background:rgba(0,0,0,.2);text-align:center;color:#9fb0d8}
+.petTabPanel .petTabIcon{font-size:46px;line-height:1}
+.petTabPanel b{color:#ffe9b0;font-size:14px}
+.petTabPanel small{font-size:10px;max-width:260px;line-height:1.4}
 .invSlotStrip{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:2px}
 .invSlotChip{position:relative;flex:1 1 82px;min-width:78px;max-width:130px;padding:5px 6px;border:1px solid rgba(255,255,255,.12);border-radius:8px;
   background:rgba(255,255,255,.035);color:#9fb0d8;cursor:pointer;font-size:9px;line-height:1.2;text-align:left}
@@ -3786,17 +3788,20 @@ function looseInventoryCount(){
 const COIN_STACK_MAX=10;
 function addItem(o){
   /* Монеты — предмет со стопкой до 10 в одной клетке: остаток уходит в следующую. */
-  if(o&&o.type==='coin'&&o.count!==undefined){
-    let left=Math.max(1,Math.floor(Number(o.count)||1)), first=null;
+  const coinLike=o&&(o.type==='coin'||o.type==='gold'||o.id==='coin'||o.id==='gold');
+  if(coinLike){
+    const spec=Object.assign({},o,{type:'coin',weight:0});
+    if(!Number.isFinite(Number(spec.count))||Number(spec.count)<1) spec.count=COIN_STACK_MAX;
+    let left=Math.max(1,Math.floor(Number(spec.count)||COIN_STACK_MAX)), first=null;
     while(left>0){
-      const found=game.bag.find(i=>i.id===o.id&&i.type==='coin'&&(i.count||1)<COIN_STACK_MAX);
+      const found=game.bag.find(i=>i.type==='coin'&&(i.count||1)<COIN_STACK_MAX);
       if(found){
         const add=Math.min(COIN_STACK_MAX-(found.count||1),left);
         found.count=(found.count||1)+add; left-=add; first=first||found;
         continue;
       }
       const part=Math.min(COIN_STACK_MAX,left);
-      const it=makeItem(Object.assign({},o,{count:part}));
+      const it=makeItem(Object.assign({},spec,{count:part}));
       const target=pickContainerFor(it);
       if(!target&&looseInventoryCount()>=INVENTORY_GRID.cells){
         lastAddBlocked=true;
@@ -6310,16 +6315,17 @@ function visibleShopIconSrcs(){
    только вместимость без веса. */
 const CONTAINER_DEFS=[
   {id:'pockets',name:'Карманы',icon:'🎒',capacity:8,step:2,cost:4,weight:0,
-    accept:['potion','liquid','herb','food','scroll','material','crystal','grenade']},
+    accept:['potion','liquid','herb','food','scroll','material','crystal','grenade','coin']},
   {id:'belt',name:'Пояс',icon:'🧵',capacity:6,step:2,cost:5,weight:0,
     accept:['potion','liquid','herb','food','grenade']},
-  {id:'purse',name:'Мошна',icon:'💰',capacity:1,step:1,cost:3,weight:0,accept:['crystal']},
+  {id:'purse',name:'Мошна',icon:'💰',capacity:1,step:1,cost:3,weight:0,accept:['crystal','coin']},
   {id:'bag',name:'Сумка',icon:'👜',capacity:16,step:4,cost:8,weight:0,
     accept:['weapon','armor','potion','liquid','herb','food','scroll','material','crystal','grenade','container','misc']},
   {id:'chest',name:'Сундук',icon:'🧰',capacity:12,step:3,cost:10,weight:0,
     accept:['weapon','armor','scroll','material','crystal','grenade','container','misc']}
 ];
-const INV_TABS=['Общий','Оружие','Броня','Магия','Травы','Еда','Гранаты','Свитки','Ремесло'];
+const PET_TAB='🐾 Питомец';
+const INV_TABS=['Общий','Оружие','Броня','Магия','Травы','Еда','Гранаты','Свитки','Ремесло',PET_TAB];
 function ensureContainers(snap){
   const out={};
   CONTAINER_DEFS.forEach(def=>{
@@ -6394,6 +6400,7 @@ function pickContainerFor(it){
   if(!it) return null;
   const type=it.type;
   const order=type==='weapon'||type==='armor'?['bag','chest','pockets']
+    :type==='coin'?['purse','pockets','bag','chest']
     :type==='scroll'||type==='material'||type==='crystal'?['pockets','chest','bag']
     :type==='grenade'?['belt','pockets','bag']
     :type==='potion'||type==='liquid'||type==='herb'||type==='food'?['belt','pockets','bag']
@@ -6964,6 +6971,9 @@ function invTabItems(tab){
   // Сундуки и сумки — только в секции экипировки; в сетке предметов их нет.
   let bag=game.bag.filter(i=>!equipped.has(i.uid)&&i.type!=='container');
   if(invContainer) bag=bag.filter(i=>i.container===invContainer);
+  /* Монеты лежат в мошне или карманах и не занимают клетку общей сетки 5×5.
+     Исключение — монеты без ёмкости: их показываем, чтобы они не пропали с глаз. */
+  else bag=bag.filter(i=>i.type!=='coin'||!i.container);
   if(tab==='Общий') return bag;
   if(tab==='Оружие') return bag.filter(i=>i.type==='weapon');
   if(tab==='Броня') return bag.filter(i=>i.type==='armor');
@@ -6972,6 +6982,7 @@ function invTabItems(tab){
   if(tab==='Еда') return bag.filter(i=>i.type==='food');
   if(tab==='Гранаты') return bag.filter(i=>i.type==='grenade');
   if(tab==='Свитки') return bag.filter(i=>i.type==='scroll');
+  if(tab===PET_TAB) return [];
   return bag;
 }
 function moveContainerItem(uid,target){
@@ -7532,14 +7543,6 @@ function renderInventory(){
     list.appendChild(ctabs);
   }
 
-  // Компактная плашка питомца стоит над сеткой, рядом с кнопками ёмкостей.
-  list.insertAdjacentHTML('beforeend',`<div class="petChip locked" id="petChip">
-    <span>🐾 Питомец</span>
-    <span style="font-size:9px;opacity:0.6;">Закрыт до 5 ур.</span>
-    <span style="margin-left:auto;display:flex;gap:4px;font-size:10px;opacity:0.5;">
-      <span>🛡 0</span> <span>✨ 0</span>
-    </span>
-  </div>`);
 
   if(invTab==='Травы'||invTab==='Ремесло'){
     const table=document.createElement('div'); table.innerHTML=alchemyTablePanel();
@@ -7660,6 +7663,17 @@ function renderInventory(){
   detail.className='invDetail'; detail.id='invDetail';
   detail.innerHTML='<span>Наведите или нажмите на предмет: описание появится здесь. Наведение — краткая карточка, нажатие — полная.</span>';
   list.appendChild(detail);
+  // Вкладка питомца: сетка и карточка предмета скрыты, вместо них заглушка по центру.
+  if(invTab===PET_TAB){
+    grid.style.display='none';
+    detail.style.display='none';
+    const panel=document.createElement('div');
+    panel.className='petTabPanel'; panel.id='petTabPanel';
+    panel.innerHTML='<span class="petTabIcon" aria-hidden="true">🐾</span>'+
+      '<b>Питомец откроется на 5 уровне</b>'+
+      '<small>Здесь появится спутник героя: уход, кормление и снаряжение.</small>';
+    list.appendChild(panel);
+  }
 }
 function renderMannequin(){
   const h=party()[game.invHero||0];
