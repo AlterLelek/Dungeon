@@ -126,11 +126,11 @@ try {
     invBox.max >= invBox.expected - 2 && !invBox.tabs.includes('Сундуки'),
     JSON.stringify({ max: invBox.max, expected: invBox.expected, tabs: invBox.tabs }));
   const chrome = await ev(`(()=>{const t=document.querySelector('#invTabs');
-    return {tabsTop:getComputedStyle(t).marginTop,
+    return {inHead:!!t.closest('.head'),
       tabs:[...t.querySelectorAll('[data-tab]')].map(b=>b.dataset.tab),
       oldChip:!!document.querySelector('#petChip'),oldPet:!!document.querySelector('#petCompanion')};})()`);
-  check('вкладки прижаты к заголовку, питомец вынесен в отдельную вкладку',
-    chrome.tabsTop === '-4px' && !chrome.oldChip && !chrome.oldPet &&
+  check('вкладки в одной строке с заголовком, питомец в общем ряду',
+    chrome.inHead && !chrome.oldChip && !chrome.oldPet &&
     chrome.tabs[chrome.tabs.length - 1] === '🐾 Питомец' && chrome.tabs.includes('Ремесло'),
     JSON.stringify(chrome));
   const petTab = await ev(`(()=>{const b=[...document.querySelectorAll('#invTabs [data-tab]')]
