@@ -47,11 +47,26 @@ runCdp('INVENTORY PART 7', async api => {
 
   await api.ev(`document.querySelector('.containerTab[data-container="pockets"]').click()`);
   await api.sleep(80);
-  const upgradeCard = await api.ev(`(()=>{const c=[...document.querySelectorAll('.invCell')].find(x=>/Улучшить Карманы/.test(x.title));
-    return c?c.title:null;})()`);
-  api.check('карточка улучшения показывает переход мастерства и x/y',
-    !!upgradeCard && /Изысканный → Волшебный/.test(upgradeCard) && /\d+\/\d+ → \d+/.test(upgradeCard),
-    upgradeCard || 'нет карточки');
+  const upgradeButton = await api.ev(`(()=>{const b=document.querySelector('#mannequin .mq-desc [data-upgrade="pockets"]');
+    const cell=[...document.querySelectorAll('.invCell')].find(x=>/Улучшить/.test(x.title));
+    return {text:b?b.textContent.trim():null,disabled:b?b.disabled:null,cell:!!cell};})()`);
+  api.check('кнопка «Улучшить за N 🪙» стоит под описанием ёмкости, а не в сетке',
+    !!upgradeButton.text && /⬆️ Улучшить за 8 🪙/.test(upgradeButton.text) && !upgradeButton.disabled &&
+    !upgradeButton.cell, JSON.stringify(upgradeButton));
+  const containerGrid = await api.ev(`(()=>{const cells=()=>document.querySelectorAll('.invGrid .invCell').length;
+    const caps=()=>window.__mm6Debug.inventoryPart7Report().containers;
+    const pockets={cells:cells(),cap:caps().find(c=>c.id==='pockets').capacity};
+    document.querySelector('.containerTab[data-container="purse"]').click();
+    const purse={cells:cells(),cap:caps().find(c=>c.id==='purse').capacity};
+    document.querySelector('.containerTab[data-container="purse"]').click();
+    const general=cells();
+    document.querySelector('.containerTab[data-container="pockets"]').click();
+    return {pockets,purse,general};})()`);
+  api.check('открытая ёмкость рисует ровно capacity ячеек, общий вид — 25',
+    containerGrid.pockets.cells === containerGrid.pockets.cap &&
+    containerGrid.pockets.cap > 1 &&
+    containerGrid.purse.cells === 1 && containerGrid.purse.cap === 1 &&
+    containerGrid.general === 25, JSON.stringify(containerGrid));
 
   await api.ev(`(()=>{const g=window.__mm6State();g.party.forEach((h,i)=>window.__mm6Debug.setGuildRank(i,'expert'));return true;})()`);
   const up2 = await api.ev(`(()=>{const g=window.__mm6State(),before=g.containers.pockets.capacity;
@@ -64,7 +79,9 @@ runCdp('INVENTORY PART 7', async api => {
     up3 === false && /Волшебный Карманы \d+\/\d+/.test(pockets.label),
     JSON.stringify({ up2, up3, label: pockets.label }));
 
-  await api.ev(`document.querySelector('.containerTab[data-container="pockets"]').click()`);
+  await api.ev(`(()=>{const t=document.querySelector('.containerTab.sel'); if(t) t.click();
+    [...document.querySelectorAll('#invTabs [data-tab]')].find(b=>b.dataset.tab==='Общий').click();
+    return true;})()`);
   const herbUid = await api.ev(`window.__mm6Debug.addItemBySpec({id:'sage',type:'herb',name:'Шалфей',icon:'🌿',effect:'hp',value:12,cost:1,sell:1})`);
   const scrollUid = await api.ev(`window.__mm6Debug.addItemBySpec({id:'scroll_fire',type:'scroll',name:'Свиток огня',icon:'📜',spell:'fire',cost:12,sell:6})`);
   const ctxButtons = await api.ev(`[...document.querySelectorAll('.invCell .ctxBtn')].map(b=>b.dataset.context)`);
@@ -119,10 +136,16 @@ runCdp('INVENTORY PART 7', async api => {
   api.check('свиток через меню изучает заклинание и расходуется',
     learned.spells.includes('fire') && !learned.exists, JSON.stringify(learned));
 
-  const finalGrid = await api.ev(`window.__mm6Debug.inventoryGridReport()`);
+  const finalView = await api.ev(`(()=>{const t=document.querySelector('.containerTab.sel');
+    const id=t?t.dataset.container:null;
+    const report=window.__mm6Debug.inventoryGridReport();
+    const cap=id?window.__mm6Debug.inventoryPart7Report().containers.find(c=>c.id===id).capacity:25;
+    return {id,cap,report,domCells:document.querySelectorAll('.invGrid .invCell').length};})()`);
   const finalDoll = await api.ev(`window.__mm6Debug.paperDollLayoutReport()`);
   api.check('после всех действий сетка и манекен остаются целыми',
-    finalGrid.columns === 5 && finalGrid.rows === 5 && finalGrid.scroll.content <= finalGrid.scroll.height &&
+    finalView.cap === finalView.domCells && finalView.report.cells === finalView.cap &&
+    finalView.report.columns === 5 && finalView.report.rows === Math.ceil(finalView.cap/5) &&
+    finalView.report.scroll.content <= finalView.report.scroll.height &&
     finalDoll.overlaps.length === 0,
-    JSON.stringify({ grid: finalGrid, overlaps: finalDoll.overlaps }));
+    JSON.stringify({view:finalView, overlaps:finalDoll.overlaps}));
 });

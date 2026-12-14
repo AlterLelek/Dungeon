@@ -246,7 +246,7 @@ try {
     JSON.stringify(offhandAmulet));
 
   const coinFix = await ev(`(()=>{const d=window.__mm6Debug,g=window.__mm6State();
-    for(let i=0;i<2;i++) d.addItemBySpec({id:'coin',type:'coin',name:'Золото',icon:'🪙',count:12,cost:1,sell:1});
+    d.addItemBySpec({id:'coin',type:'coin',name:'Золото',icon:'🪙',count:12,cost:1,sell:1});
     const sel=document.querySelector('.containerTab.sel'); if(sel) sel.click();
     [...document.querySelectorAll('#invTabs [data-tab]')].find(b=>b.dataset.tab==='Общий').click();
     const coins=g.bag.filter(i=>i.type==='coin');
@@ -256,10 +256,11 @@ try {
     for(let i=g.bag.length-1;i>=0;i--){ if(g.bag[i].type==='coin') g.bag.splice(i,1); }
     d.toggleInventory(true);
     return res;})()`);
-  check('золото весит 0, стакается по 10 и лежит в мошне или карманах',
-    coinFix.coins.length >= 3 && coinFix.total === 24 &&
-    coinFix.coins.every(c => c.weight === 0 && c.count <= 10 &&
-      (c.container === 'purse' || c.container === 'pockets')),
+  check('12 монет весят 0, стакаются по 10 и уходят в мошну и карманы',
+    coinFix.total === 12 && coinFix.coins.every(c => c.weight === 0 && c.count <= 10 &&
+      (c.container === 'purse' || c.container === 'pockets')) &&
+    coinFix.coins.some(c => c.container === 'purse' && c.count === 10) &&
+    coinFix.coins.some(c => c.container === 'pockets' && c.count === 2),
     JSON.stringify(coinFix));
   check('золото не занимает клетку сетки 5×5', coinFix.gridCoins === 0,
     JSON.stringify(coinFix.gridCoins));

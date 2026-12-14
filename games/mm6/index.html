@@ -308,6 +308,11 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .mannequin .bad{color:#fca5a5;font-size:10px;margin-top:6px;line-height:1.35}
 .unequipBtn{display:inline-block;margin-top:6px;padding:4px 10px;border:1px solid rgba(248,113,113,.5);border-radius:6px;background:rgba(248,113,113,.15);color:#fca5a5;font-size:10px;font-weight:700;cursor:pointer;transition:all .12s}
 .unequipBtn:hover{background:rgba(248,113,113,.3);border-color:#fca5a5;color:#fecaca}
+.containerUpgradeBtn{display:block;width:100%;margin-top:6px;padding:6px 10px;border:1px solid rgba(74,222,128,.5);border-radius:7px;background:rgba(74,222,128,.14);color:#bbf7d0;font-size:10px;font-weight:700;cursor:pointer;transition:all .12s}
+.containerUpgradeBtn:hover:not(:disabled){border-color:#4ade80;background:rgba(74,222,128,.26);color:#dcfce7}
+.containerUpgradeBtn:disabled{opacity:.55;cursor:not-allowed;border-color:rgba(148,163,184,.35);background:rgba(148,163,184,.08);color:#9aa4c2}
+.containerActionBtn{display:block;width:100%;margin-top:4px;padding:4px 10px;border:1px solid rgba(251,191,36,.4);border-radius:7px;background:rgba(251,191,36,.1);color:#ffe9b0;font-size:9px;font-weight:700;cursor:pointer;transition:all .12s}
+.containerActionBtn:hover{border-color:#fbbf24;background:rgba(251,191,36,.2)}
 .loadbar{position:relative;margin:6px 0;padding:6px 8px;border:1px solid rgba(255,255,255,.16);border-radius:8px;background:rgba(0,0,0,.35);font-size:10px;color:#d7dcf0;overflow:hidden}
 .loadbar .loadFill{position:absolute;left:0;top:0;bottom:0;opacity:.28}
 .loadbar.normal .loadFill{background:#4ade80}.loadbar.encumbered .loadFill{background:#fbbf24}.loadbar.overload .loadFill{background:#ef4444}
@@ -7394,9 +7399,17 @@ function mannequinDesc(h){
     if(def){
       const st=containerState(def.id), cls=containerMastery(st);
       const used=containerItems(def.id).length, cap=st?st.capacity:def.capacity;
+      const upgrade=st?st.upgrade:0, cost=def.cost*(upgrade+1);
+      const over=!st||upgrade>=CONTAINER_CLASSES.length-1, poor=game.gold<cost;
+      const upgradeTitle=over?'Достигнуто предельное мастерство':
+        poor?'Не хватает золота: нужно '+cost+' монет':'Улучшить ёмкость';
+      const beltItem=def.id==='belt'?game.bag.find(i=>i.type==='container'&&i.containerKind==='belt'&&!equippedUidSet().has(i.uid)):null;
       return '<b>'+esc((def.icon||'🎒')+' '+def.name)+' · '+esc(cls.name)+'</b>'+
         '<span>Занято '+used+'/'+cap+' · тир: '+esc(containerTier(st?st.tier:'rusty').name)+
         ' · вмещает: '+esc(def.accept.length?def.accept.join(', '):'золото')+'</span>'+
+        '<button type="button" class="containerUpgradeBtn" data-upgrade="'+esc(def.id)+'"'+
+          (over||poor?' disabled':'')+' title="'+esc(upgradeTitle)+'">⬆️ Улучшить за '+cost+' 🪙</button>'+
+        (beltItem?'<button type="button" class="containerActionBtn" data-replace-belt="'+esc(beltItem.uid)+'">🔁 Заменить пояс: '+esc(beltItem.name||'пояс')+'</button>':'')+
         '<small>Нажмите на ёмкость ещё раз, чтобы вернуться к общему инвентарю.</small>';
     }
   }
@@ -7591,27 +7604,6 @@ function renderInventory(){
     });
   }else{
     invTabItems(invTab).forEach(it=>cells.push(itemCell(it,h)));
-    if(invContainer){
-      const def=containerDef(invContainer), st=containerState(invContainer);
-      if(def&&st){
-        const cls=containerMastery(st), next=CONTAINER_CLASSES[Math.min(st.upgrade+1,CONTAINER_CLASSES.length-1)];
-        const cost=def.cost*(st.upgrade+1), over=st.upgrade>=CONTAINER_CLASSES.length-1, poor=game.gold<cost;
-        cells.push({
-          name:'Улучшить '+def.name+' · '+cls.name+' → '+next.name,
-          desc:'Слотов: '+containerItems(def.id).length+'/'+st.capacity+' → '+nextContainerCapacity(def,st)+
-            ' · цена: '+cost+' монет'+(over?' · предел мастерства':poor?' · не хватает золота':''),
-          blocked:over||poor,
-          action:()=>upgradeContainer(def.id)
-        });
-        const beltItem=invContainer==='belt'?game.bag.find(i=>i.type==='container'&&i.containerKind==='belt'):null;
-        if(beltItem) cells.push({
-          name:'Заменить пояс',
-          desc:'Новый пояс: '+(beltItem.capacity||6)+' слотов · вес '+(beltItem.weight||0)+
-            ' · содержимое сохранится',
-          action:()=>replaceBelt(beltItem.uid)
-        });
-      }
-    }
   }
   // «Общий» инвентарь сортируем по ролям: оружие → броня → расходники → материалы.
   // Заголовки групп выносим над сеткой, чтобы фиксированная 5×5 не ломалась.
@@ -7643,9 +7635,14 @@ function renderInventory(){
       list.appendChild(bar);
     }
   }
-  const visible=gridCells.slice(0,INVENTORY_GRID.cells);
+  /* Открытая ёмкость показывает ровно свои слоты, а не всю сетку 5×5. */
+  const containerView=!!invContainer&&invTab!==PET_TAB&&invTab!=='Магия'&&invTab!=='Ремесло';
+  const containerCap=containerView?(containerState(invContainer)||{}).capacity||0:0;
+  const cellLimit=containerView?Math.max(1,containerCap):INVENTORY_GRID.cells;
+  if(containerView) grid.style.gridTemplateRows='repeat('+Math.ceil(cellLimit/INVENTORY_GRID.cols)+',56px)';
+  const visible=gridCells.slice(0,cellLimit);
   visible.forEach(c=>grid.appendChild(makeInvCell(c)));
-  for(let i=visible.length;i<INVENTORY_GRID.cells;i++){
+  for(let i=visible.length;i<cellLimit;i++){
     const empty=document.createElement('div'); empty.className='invCell empty'; empty.title='Пустая клетка';
     if(!gridCells.length&&i===0){
       empty.classList.add('emptyNote');
@@ -7653,9 +7650,11 @@ function renderInventory(){
     }
     grid.appendChild(empty);
   }
-  if(gridCells.length>INVENTORY_GRID.cells){
+  if(gridCells.length>cellLimit){
     const over=document.createElement('div'); over.className='invNote';
-    over.textContent='Сетка '+INVENTORY_GRID.cols+'×'+INVENTORY_GRID.rows+' заполнена: ещё '+(gridCells.length-INVENTORY_GRID.cells)+' предметов не показаны.';
+    over.textContent=containerView?
+      'Сетка ёмкости заполнена: ещё '+(gridCells.length-cellLimit)+' предметов не показаны.':
+      'Сетка '+INVENTORY_GRID.cols+'×'+INVENTORY_GRID.rows+' заполнена: ещё '+(gridCells.length-cellLimit)+' предметов не показаны.';
     list.appendChild(over);
   }
   list.appendChild(grid);
@@ -7702,6 +7701,15 @@ function renderMannequin(){
     invArmedSlot=null; invSlot=b.dataset.unequip;
     if(removed) toast('Снято: '+removed.name);
     renderInventory(); updateParty();
+  });
+  $('mannequin').querySelectorAll('[data-upgrade]').forEach(b=>b.onclick=e=>{
+    e.stopPropagation();
+    if(b.disabled) return;
+    if(upgradeContainer(b.dataset.upgrade)) renderInventory();
+  });
+  $('mannequin').querySelectorAll('[data-replace-belt]').forEach(b=>b.onclick=e=>{
+    e.stopPropagation();
+    if(replaceBelt(b.dataset.replaceBelt)) renderInventory();
   });
 }
 
