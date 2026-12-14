@@ -7335,6 +7335,11 @@ function pairedWornPositions(slot,kind,spread){
   return centers.map((center,i)=>({side:i?'right':'left',
     left:clamp(center-spread/2,0,100-spread),top}));
 }
+const STARTER_ROBE_SVG='<svg class="mq-robe" data-worn-slot="body" data-robe="starter" viewBox="0 0 200 350" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0">'+
+  '<path d="M70 70 Q100 60 130 70 L135 180 Q135 200 125 200 L120 300 Q120 310 110 310 L90 310 Q80 310 80 300 L75 200 Q65 200 65 180 Z" fill="#5a3d2b" stroke="#3e2a1c" stroke-width="3"/>'+
+  '<path d="M70 70 Q100 60 130 70 L135 120 Q100 110 65 120 Z" fill="#7a5a3f" stroke="#3e2a1c" stroke-width="2"/>'+
+  '<path d="M80 200 L120 200 L125 290 L75 290 Z" fill="#4a2f1f" opacity="0.4"/>'+
+'</svg>';
 function mannequinStage(){
   const hero=party()[game.invHero||0];
   const silhouette='<svg class="mq-silhouette" viewBox="0 0 200 350" aria-hidden="true">'+
@@ -7375,6 +7380,12 @@ function mannequinStage(){
     if(!it||isOffhandMarker(hero,slot.id)) return '';
     const layers=itemLayerSpecs(it);
     if(!layers.length) return '';
+    // Стартовое тряпьё рисуется длинной робой от шеи до ступней и уходит под броню.
+    if(slot.id==='body'&&isStartingRags(it)){
+      const hidden=layers.map(l=>'<img '+layerAttrs(l)+' style="display:none" aria-hidden="true">').join('');
+      return '<div class="mq-worn" data-worn-slot="body" data-starting-robe="1"'+
+        ' style="left:0;top:0;width:100%;height:100%;z-index:0">'+hidden+STARTER_ROBE_SVG+'</div>';
+    }
     const spread=slot.id==='weapon'||slot.id==='shield'?22:slot.id==='body'||slot.id==='cloak'?16:6;
     const z=slot.id==='cloak'?0:1; // плащ всегда за спиной, остальные вещи поверх него
     const kind=pairedArmorKind(it,slot.id);
@@ -10590,6 +10601,9 @@ window.__mm6Debug={
         slot:el.dataset.wornSlot,left:el.style.left,top:el.style.top,w:el.style.width,h:el.style.height,
         images:el.querySelectorAll('img').length})),
       slotsInDom:[...(stage?stage.querySelectorAll('.mq-slot[data-slot]'):[])].map(el=>el.dataset.slot),
+      robe:(()=>{const el=stage?stage.querySelector('.mq-worn-layer .mq-robe'):null;
+        return el?{slot:el.dataset.wornSlot||'body',z:el.style.zIndex,
+          paths:el.querySelectorAll('path').length}:null;})(),
       containerSection:!!document.querySelector('#invList .invSlotStrip[data-section="containers"]')};
   },
   paperDollLayoutReport:()=>{
