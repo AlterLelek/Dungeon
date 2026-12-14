@@ -278,7 +278,8 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .mq-silhouette{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 /* Надетые вещи рисуются поверх силуэта теми же SVG, что и в ячейках; новых файлов нет. */
 .mq-worn-layer{position:absolute;inset:0;pointer-events:none;z-index:1}
-.mq-worn{position:absolute;overflow:visible;filter:drop-shadow(0 3px 4px rgba(0,0,0,.75))}
+.mq-worn{position:absolute;overflow:visible;filter:drop-shadow(0 3px 4px rgba(0,0,0,.75));z-index:1}
+.mq-worn[data-worn-slot="cloak"]{z-index:0}
 .mq-worn img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
 .mq-slot{position:absolute;z-index:2;border:1px dashed rgba(186,200,235,.28);border-radius:7px;background:rgba(255,255,255,.012);padding:1px;margin:0;cursor:pointer;color:#c8d2f0;
   display:flex;align-items:center;justify-content:center;overflow:hidden;transition:border-color .12s,box-shadow .12s,background .12s}
@@ -2386,7 +2387,7 @@ function mannequinSlotForItem(it){
   return null;
 }
 function equipKeysForSlot(slotId){
-  if(slotId==='body') return ['body','cloak','armor'];
+  if(slotId==='body') return ['body','armor'];
   if(slotId==='weapon') return ['weapon'];
   if(slotId==='amulet') return ['amulet'];
   if(slotId==='ring') return ['ring'];
@@ -7303,29 +7304,34 @@ function pairedWornPositions(slot,kind,spread){
 function mannequinStage(){
   const hero=party()[game.invHero||0];
   const silhouette='<svg class="mq-silhouette" viewBox="0 0 200 350" aria-hidden="true">'+
-    '<g fill="#26304d" stroke="#3e4b70" stroke-width="2">'+
-      '<rect x="82" y="16" width="36" height="40" rx="9"/>'+
-      '<rect x="92" y="54" width="16" height="14"/>'+
-      '<rect x="61" y="66" width="78" height="108" rx="12"/>'+
-      '<rect x="41" y="72" width="20" height="98" rx="9"/>'+
-      '<rect x="139" y="72" width="20" height="98" rx="9"/>'+
-      '<rect x="37" y="166" width="24" height="26" rx="8"/>'+
-      '<rect x="139" y="166" width="24" height="26" rx="8"/>'+
-      '<rect x="69" y="170" width="26" height="98" rx="9"/>'+
-      '<rect x="105" y="170" width="26" height="98" rx="9"/>'+
-      '<rect x="63" y="266" width="36" height="22" rx="7"/>'+
-      '<rect x="101" y="266" width="36" height="22" rx="7"/>'+
+    '<g fill="#26304d" stroke="#3e4b70" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">'+
+      '<ellipse cx="100" cy="36" rx="24" ry="30"/>'+
+      '<rect x="90" y="60" width="20" height="16" rx="4"/>'+
+      '<polygon points="64,76 136,76 127,122 120,178 80,178 73,122"/>'+
+      '<polygon points="80,176 120,176 124,198 76,198"/>'+
+      '<rect x="47" y="80" width="17" height="100" rx="8.5" transform="rotate(5 55.5 130)"/>'+
+      '<rect x="136" y="80" width="17" height="100" rx="8.5" transform="rotate(-5 144.5 130)"/>'+
+      '<ellipse cx="53" cy="190" rx="10" ry="12"/>'+
+      '<ellipse cx="147" cy="190" rx="10" ry="12"/>'+
+      '<rect x="70" y="194" width="24" height="98" rx="10"/>'+
+      '<rect x="106" y="194" width="24" height="98" rx="10"/>'+
+      '<rect x="62" y="284" width="38" height="20" rx="8"/>'+
+      '<rect x="100" y="284" width="38" height="20" rx="8"/>'+
     '</g>'+
     '<g fill="#33405f">'+
-      '<rect x="89" y="24" width="22" height="6" rx="3"/>'+
-      '<rect x="72" y="74" width="56" height="8" rx="4"/>'+
-      '<rect x="75" y="180" width="50" height="6" rx="3"/>'+
+      '<ellipse cx="100" cy="32" rx="14" ry="10"/>'+
+      '<path d="M72 80 H128 L124 90 H76 Z"/>'+
+      '<ellipse cx="100" cy="194" rx="16" ry="8"/>'+
     '</g>'+
-    '<g fill="none" stroke="rgba(186,200,235,.22)" stroke-width="1">'+
-      '<rect x="82" y="16" width="36" height="40" rx="9"/>'+
-      '<rect x="61" y="66" width="78" height="108" rx="12"/>'+
-      '<rect x="69" y="170" width="26" height="98" rx="9"/>'+
-      '<rect x="105" y="170" width="26" height="98" rx="9"/>'+
+    '<g fill="none" stroke="rgba(186,200,235,.22)" stroke-width="1.3" stroke-linecap="round">'+
+      '<path d="M84 70 Q100 80 116 70"/>'+
+      '<path d="M100 86 V170"/>'+
+      '<path d="M88 132 H112"/>'+
+      '<path d="M55 96 V168"/>'+
+      '<path d="M145 96 V168"/>'+
+      '<path d="M82 214 V272"/>'+
+      '<path d="M118 214 V272"/>'+
+      '<path d="M74 284 Q100 292 126 284"/>'+
     '</g>'+
   '</svg>';
   // Надетые вещи повторно используют те же SVG, что и ячейки: новые файлы не нужны.
