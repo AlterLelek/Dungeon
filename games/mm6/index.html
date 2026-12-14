@@ -2379,7 +2379,7 @@ function mannequinSlotForItem(it){
   }
   if(it.type==='amulet') return 'amulet';
   if(it.type==='container'){
-    if(it.containerKind==='belt') return 'belt';
+    if(it.containerKind==='belt'||it.containerKind==='belt_potions'||it.containerKind==='belt_scrolls') return 'belt';
     if(it.containerKind==='purse') return 'pouch';
     // Сундук и мешок надеваются только как ёмкости в секции экипировки.
     return null;
@@ -2752,6 +2752,7 @@ function loadWorldState(){
      оставляет предмет в сумке, ничего не удаляя. */
   game.containers=ensureContainers(game.containers);
   game.bag.forEach(it=>{
+    if(it.container==='belt') it.container=it.type==='scroll'?'belt_scrolls':'belt_potions';
     if(!it.container) it.container=pickContainerFor(it);
     if(it.container&&!containerAccepts(containerDef(it.container),it)) it.container=null;
   });
@@ -6307,8 +6308,8 @@ function visibleShopIconSrcs(){
    Вес самих контейнеров добавляется к общей нагрузке героя; содержимое остаётся
    в game.bag, поэтому экипировка, лавка и ремесло работают с тем же списком. */
 /* Роли ёмкостей совпадают с CONTAINER_PURPOSES в items.js:
-   мошна — монеты и драгоценности, пояс — зелья/травы/еда, сумка и сундук —
-   только вместимость без веса. */
+   мошна — монеты и драгоценности, пояса — зелья/жидкости и свитки,
+   сумка и сундук — только вместимость без веса. */
 const CONTAINER_DEFS=[
   {id:'pockets',name:'Карманы',icon:'🎒',capacity:8,step:2,cost:4,weight:0,
     accept:['coin']},
@@ -6318,8 +6319,10 @@ const CONTAINER_DEFS=[
     accept:['weapon']},
   {id:'chest',name:'Сундук',icon:'🧰',capacity:12,step:3,cost:10,weight:0,
     accept:['armor']},
-  {id:'belt',name:'Пояс',icon:'🧵',capacity:6,step:2,cost:5,weight:0,
-    accept:['potion','liquid','scroll']},
+  {id:'belt_potions',name:'Пояс зелий',icon:'🧪',capacity:6,step:2,cost:5,weight:0,
+    accept:['potion','liquid']},
+  {id:'belt_scrolls',name:'Пояс свитков',icon:'📜',capacity:6,step:2,cost:5,weight:0,
+    accept:['scroll']},
   {id:'basket',name:'Корзина',icon:'🧺',capacity:8,step:2,cost:4,weight:0,
     accept:['food','material','grenade','misc']}
 ];
@@ -6327,8 +6330,10 @@ const PET_TAB='🐾 Питомец';
 const INV_TABS=['Общий','Оружие','Броня','Магия','Травы','Еда','Гранаты','Свитки','Ремесло',PET_TAB];
 function ensureContainers(snap){
   const out={};
+  const legacyBelt=snap&&snap.belt;
   CONTAINER_DEFS.forEach(def=>{
-    const old=snap&&snap[def.id]||{};
+    /* Старый единый пояс переносим в оба новых, чтобы не потерять улучшения. */
+    const old=snap&&snap[def.id]||((def.id==='belt_potions'||def.id==='belt_scrolls')&&legacyBelt?legacyBelt:{});
     const upgrade=Number.isFinite(old.upgrade)?Math.max(0,Math.floor(old.upgrade)):0;
     const tier=CONTAINER_TIER_IDS.includes(old.tier)?old.tier:'rusty';
     const bonus=containerTier(tier).slots;
@@ -6340,8 +6345,9 @@ function ensureContainers(snap){
   });
   return out;
 }
-function containerDef(id){ return CONTAINER_DEFS.find(d=>d.id===id)||null; }
-function containerState(id){ return game&&game.containers?game.containers[id]:null; }
+function normalizeContainerId(id){ return id==='belt'?'belt_potions':id; }
+function containerDef(id){ const key=normalizeContainerId(id); return CONTAINER_DEFS.find(d=>d.id===key)||null; }
+function containerState(id){ const key=normalizeContainerId(id); return game&&game.containers?game.containers[key]:null; }
 /* Мастерство ёмкости: простой → изысканный → волшебный. Классы задают и имя,
    и требуемый ранг гильдии; старые сейвы с upgrade=0 остаются простыми. */
 function containerMastery(st){
@@ -6353,21 +6359,35 @@ function nextContainerCapacity(def,st){
   const cur=containerMastery(st), next=CONTAINER_CLASSES[Math.min(st.upgrade+1,CONTAINER_CLASSES.length-1)];
   return st.capacity+def.step+Math.max(0,next.slots-cur.slots);
 }
-/* Ёмкости отряда открываются ноской: карманы и мошна всегда, сумка/сундук/пояс —
+/* Ёмкости отряда открываются ноской: карманы и мошна всегда, сумка/сундук/пояса —
    по максимальному рангу гильдии в отряде, чтобы общая сумка не ломалась. */
 function partyCarryingIds(){
   const ids=new Set(['pockets','purse']);
-  if(game) party().forEach(h=>heroCarryingIds(h).forEach(id=>ids.add(id)));
+  if(game) party().forEach(h=>heroCarryingIds(h).forEach(id=>{
+    /* Старый ранг «belt» открывает сразу оба новых пояса. */
+    if(id==='belt'){ ids.add('belt_potions'); ids.add('belt_scrolls'); }
+    else ids.add(normalizeContainerId(id));
+  }));
   return ids;
 }
 function containerAvailable(id){
-  return id==='pockets'||id==='purse'||id==='basket'||partyCarryingIds().has(id);
+  const key=normalizeContainerId(id);
+  return key==='pockets'||key==='purse'||key==='basket'||partyCarryingIds().has(key);
 }
 function containerItems(id){
   if(!game||!id) return [];
-  const worn=equippedUidSet();
-  return game.bag.filter(it=>it&&it.container===id&&!worn.has(it.uid));
+  const key=normalizeContainerId(id), worn=equippedUidSet();
+  return game.bag.filter(it=>it&&(it.container===key||(key==='belt_potions'&&it.container==='belt'))&&!worn.has(it.uid));
 }
+/* Виртуальное золото рисуется стопками по COIN_STACK_MAX в карманах и мошне.
+   Счётчик должен учитывать эти стопки, хотя предметов в сумке нет. */
+function containerGoldUsed(id){
+  const key=normalizeContainerId(id);
+  if(!game||(key!=='pockets'&&key!=='purse')) return 0;
+  const gold=Math.max(0,Math.floor(Number(game.gold)||0));
+  return Math.ceil(gold/COIN_STACK_MAX);
+}
+function containerUsedCount(id){ return containerItems(id).length+containerGoldUsed(id); }
 function containerRoom(id){
   const def=containerDef(id), st=containerState(id);
   if(!def||!st||!containerAvailable(id)) return 0;
@@ -6397,6 +6417,14 @@ function nextContainerFor(it,from){
 }
 function pickContainerFor(it){
   if(!it) return null;
+  /* Зелья и жидкости идут только в пояс зелий, свитки — только в пояс свитков.
+     Если подходящий пояс полон или недоступен, предмет остаётся в инвентаре. */
+  const beltId=(it.type==='potion'||it.type==='liquid')?'belt_potions':
+    (it.type==='scroll'?'belt_scrolls':null);
+  if(beltId){
+    const belt=containerDef(beltId);
+    return containerAccepts(belt,it)&&containerRoom(beltId)>0?beltId:null;
+  }
   /* Строгие правила владельца: подходит только ёмкость, где тип есть в accept.
      Порядок — порядок CONTAINER_DEFS; если всё занято или типа нет — null. */
   for(const def of CONTAINER_DEFS){
@@ -6406,20 +6434,20 @@ function pickContainerFor(it){
 }
 // Нагрузка считается по надетым вещам и снаряжённым ёмкостям.
 // Сумка и сундук живут в инвентаре и веса не добавляют.
-const WORN_CONTAINER_IDS=['belt','purse'];
+const WORN_CONTAINER_IDS=['belt_potions','belt_scrolls','purse'];
 function containerWeight(){
   if(!game||!game.containers) return 0;
   return round1(WORN_CONTAINER_IDS.reduce((sum,id)=>sum+(Number((game.containers[id]||{}).weight)||0),0));
 }
 function containerTabLabel(def){
   const st=containerState(def.id), cls=containerMastery(st);
-  return cls.name+' '+def.name+' '+(st?containerItems(def.id).length:0)+'/'+(st?st.capacity:def.capacity)+
+  return cls.name+' '+def.name+' '+containerUsedCount(def.id)+'/'+(st?st.capacity:def.capacity)+
     (containerAvailable(def.id)?'':' 🔒');
 }
 /* Кнопка ёмкости показывает только иконку и счётчик: полный текст живёт в title. */
 function containerTabStatus(def){
   const st=containerState(def.id);
-  return {icon:def.icon||'🎒',used:st?containerItems(def.id).length:0,
+  return {icon:def.icon||'🎒',used:containerUsedCount(def.id),
     capacity:st?st.capacity:def.capacity,locked:!containerAvailable(def.id)};
 }
 function containerReport(){
@@ -6434,7 +6462,7 @@ function containerReport(){
     if(st&&items.length>st.capacity) errors.push(def.name+' переполнена');
     if(st&&!CONTAINER_TIER_IDS.includes(st.tier)) errors.push(def.name+' имеет неизвестный тир');
     const cls=containerMastery(st);
-    return {id:def.id,name:def.name,used:items.length,capacity:st?st.capacity:def.capacity,
+    return {id:def.id,name:def.name,used:containerUsedCount(def.id),capacity:st?st.capacity:def.capacity,
       upgrade:st?st.upgrade:0,tier:st?st.tier:'rusty',mastery:cls.name,rank:cls.rank,classNumber:cls.number,
       magic:st?Object.assign({},st.magic||{}):{},
       available:containerAvailable(def.id),weight:st?st.weight:0,accept:def.accept.slice(),tab:containerTabLabel(def)};
@@ -7029,6 +7057,12 @@ function installContainerItem(uid){
     it.containerKind=def.containerKind; it.accept=def.accept.slice(); it.worn=def.worn;
     it.mastery=def.mastery; it.classNumber=def.classNumber;
   }
+  /* Старые пояса из каталога делим по содержимому: свитки — в пояс свитков,
+     всё остальное — в пояс зелий. */
+  if(it.containerKind==='belt'){
+    const acc=Array.isArray(it.accept)?it.accept.join(','):String(it.accept||'');
+    it.containerKind=/scroll/.test(acc)&&!/potion|liquid|herb|food/.test(acc)?'belt_scrolls':'belt_potions';
+  }
   const id=it.containerKind, st=containerState(id);
   if(!st||!containerAvailable(id)) return false;
   st.capacity=Math.max(st.capacity,Number(it.capacity)||st.capacity);
@@ -7396,12 +7430,13 @@ function mannequinDesc(h){
     const def=containerDef(invContainer);
     if(def){
       const st=containerState(def.id), cls=containerMastery(st);
-      const used=containerItems(def.id).length, cap=st?st.capacity:def.capacity;
+      const used=containerUsedCount(def.id), cap=st?st.capacity:def.capacity;
       const upgrade=st?st.upgrade:0, cost=def.cost*(upgrade+1);
       const over=!st||upgrade>=CONTAINER_CLASSES.length-1, poor=game.gold<cost;
       const upgradeTitle=over?'Достигнуто предельное мастерство':
         poor?'Не хватает золота: нужно '+cost+' монет':'Улучшить ёмкость';
-      const beltItem=def.id==='belt'?game.bag.find(i=>i.type==='container'&&i.containerKind==='belt'&&!equippedUidSet().has(i.uid)):null;
+      const beltItem=(def.id==='belt_potions'||def.id==='belt_scrolls')?game.bag.find(i=>i.type==='container'&&
+        (i.containerKind===def.id||i.containerKind==='belt')&&!equippedUidSet().has(i.uid)):null;
       return '<b>'+esc((def.icon||'🎒')+' '+def.name)+' · '+esc(cls.name)+'</b>'+
         '<span>Занято '+used+'/'+cap+' · тир: '+esc(containerTier(st?st.tier:'rusty').name)+
         ' · вмещает: '+esc(def.accept.length?def.accept.join(', '):'золото')+'</span>'+
@@ -10575,7 +10610,7 @@ window.__mm6Debug={
     const ctx=$('invContext'), table=$('alchemyTable');
     const containers=game&&game.containers?CONTAINER_DEFS.map(def=>{
       const st=containerState(def.id), cls=containerMastery(st);
-      return {id:def.id,mastery:cls.name,rank:cls.rank,used:containerItems(def.id).length,
+      return {id:def.id,mastery:cls.name,rank:cls.rank,used:containerUsedCount(def.id),
         capacity:st?st.capacity:def.capacity,label:containerTabLabel(def)};
     }):[];
     return {
