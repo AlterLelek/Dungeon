@@ -27,8 +27,9 @@ runCdp('WINDOW PERSISTENCE PART 1.5', async api => {
   await api.ev(`window.__mm6Debug.setPartyGold(5000); window.__mm6Debug.forceShop('weapons'); true`);
   const buyBefore = await api.ev(report);
   const buyLenBefore = await api.ev(`document.getElementById('shopList').textContent.length`);
+  // Кнопка покупки рисует цену SVG-монетой (.coinVal), а не эмодзи 🪙.
   const bought = await api.ev(`(()=>{const b=[...document.querySelectorAll('#shopList button.act')]
-    .find(x=>!x.disabled&&/🪙/.test(x.textContent||'')); if(!b) return false; b.click(); return true;})()`);
+    .find(x=>!x.disabled&&x.querySelector('.coinVal,.coin')); if(!b) return false; b.click(); return true;})()`);
   await api.sleep(120);
   const buyAfter = await api.ev(report);
   const buyLenAfter = await api.ev(`document.getElementById('shopList').textContent.length`);

@@ -134,8 +134,8 @@ try {
     cardStyle.level === 'none' && parseFloat(cardStyle.face) >= 18 && !!cardStyle.cardClass,
     JSON.stringify(cardStyle));
   const stageBottom = await ev(`document.getElementById('stage').getBoundingClientRect().bottom`);
-  check('три компактных портрета героев остаются внизу',
-    hud.party.length === 3 && hud.party.every(c => c.h >= 64 && c.h <= 76) &&
+  check('три компактных портрета героев 110×84 остаются внизу',
+    hud.party.length === 3 && hud.party.every(c => c.h >= 82 && c.h <= 86) &&
     hud.party.every(c => Math.abs(c.bottom - stageBottom) <= 10),
     JSON.stringify({ heights: hud.party.map(c => c.h), bottom: hud.party[0]?.bottom, stageBottom }));
   const queue = await ev(`window.__mm6Debug.turnQueueReport()`);

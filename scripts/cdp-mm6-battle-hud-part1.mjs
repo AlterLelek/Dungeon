@@ -26,7 +26,7 @@ runCdp('BATTLE HUD PART 1', async api => {
 
   api.check('карточки врагов — по одной на монстра, слева от бейджа хода',
     hud.enemyCards.length === 3 &&
-    hud.enemyCards.every(c => c.w >= 64 && c.w <= 76 && c.h >= 64 && c.h <= 76 &&
+    hud.enemyCards.every(c => c.w >= 108 && c.w <= 112 && c.h >= 82 && c.h <= 86 &&
       !!c.name && c.face) &&
     hud.panel.x + hud.panel.w < hud.badge.x && hud.enemyRect.w > 0,
     JSON.stringify({ cards: hud.enemyCards.map(c => [c.w, c.h, c.name]), panel: hud.panel,
@@ -47,8 +47,8 @@ runCdp('BATTLE HUD PART 1', async api => {
       !!r.name && /^\d+\/\d+$/.test(String(r.hp + '/' + r.maxHp)) && r.atk > 0 && r.def >= 0),
     JSON.stringify(hud.enemyRows));
   api.check('три компактных портрета героев стоят внизу, лицо справа',
-    hud.party.length === 3 && hud.party.every(c => c.w >= 64 && c.w <= 76 &&
-      c.h >= 64 && c.h <= 76 && !!c.name) &&
+    hud.party.length === 3 && hud.party.every(c => c.w >= 108 && c.w <= 112 &&
+      c.h >= 82 && c.h <= 86 && !!c.name) &&
     ids.heroes.every(h => h.bars === 2 && h.faceRight && h.faceW >= 18 && h.hp && h.mp),
     JSON.stringify({ party: hud.party.map(c => [c.w, c.h]), heroes: ids.heroes }));
   api.check('очередь — компактный вертикальный список до пяти строк под панелью',

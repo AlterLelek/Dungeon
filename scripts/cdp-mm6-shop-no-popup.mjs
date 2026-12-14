@@ -20,8 +20,9 @@ runCdp('SHOP NO POPUP PART 3', async api => {
   // Стартовое сообщение живёт 2.3 с: ждём его исчезновения, чтобы мерить только покупку.
   await api.sleep(2500);
   const before = await api.ev(shopState);
+  // Кнопка покупки рисует цену SVG-монетой (.coinVal), а не эмодзи 🪙.
   const bought = await api.ev(`(()=>{const b=[...document.querySelectorAll('#shopList button.act')]
-    .find(x=>!x.disabled&&/🪙/.test(x.textContent||'')); if(!b) return false; b.click(); return true;})()`);
+    .find(x=>!x.disabled&&x.querySelector('.coinVal,.coin')); if(!b) return false; b.click(); return true;})()`);
   await api.sleep(150);
   const after = await api.ev(shopState);
   api.check('покупка не открывает диалог и тост поверх лавки',
