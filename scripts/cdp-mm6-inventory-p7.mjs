@@ -32,9 +32,26 @@ runCdp('INVENTORY PART 7', async api => {
 
   const p7 = await api.ev(`window.__mm6Debug.inventoryPart7Report()`);
   api.check('вкладки ёмкостей показывают мастерство и занято x/y',
-    p7.containers.length === 6 && p7.containers.every(c =>
+    p7.containers.length === 7 && p7.containers.every(c =>
       /Простой|Изысканный|Волшебный/.test(c.label) && /\d+\/\d+/.test(c.label)),
     JSON.stringify(p7.containers.map(c => c.label)));
+
+  const goldSplit = await api.ev(`(()=>{const d=window.__mm6Debug;
+    d.setPartyGold(12);
+    document.querySelector('.containerTab[data-container="pockets"]').click();
+    const pockets=window.__mm6Debug.inventoryPart7Report().containers.find(c=>c.id==='pockets');
+    const pocketsCells=document.querySelectorAll('.invGrid .invCell').length;
+    document.querySelector('.containerTab[data-container="purse"]').click();
+    const purse=window.__mm6Debug.inventoryPart7Report().containers.find(c=>c.id==='purse');
+    const purseCells=document.querySelectorAll('.invGrid .invCell').length;
+    document.querySelector('.containerTab[data-container="purse"]').click();
+    d.setPartyGold(500);
+    return {pockets,purse,pocketsCells,purseCells};})()`);
+  api.check('12 монет: карманы 2/8, мошна 0/1 без дублирования',
+    goldSplit.pockets.used === 2 && goldSplit.pockets.capacity === 8 &&
+    goldSplit.purse.used === 0 && goldSplit.purse.capacity === 1 &&
+    goldSplit.pocketsCells === 8 && goldSplit.purseCells === 1,
+    JSON.stringify(goldSplit));
 
   await api.ev(`(()=>{const g=window.__mm6State();g.party.forEach((h,i)=>window.__mm6Debug.setGuildRank(i,'leading'));return true;})()`);
   const up1 = await api.ev(`(()=>{const g=window.__mm6State(),before={gold:g.gold,cap:g.containers.pockets.capacity};
@@ -54,20 +71,25 @@ runCdp('INVENTORY PART 7', async api => {
     !!upgradeButton.text && /🔨 Улучшить за 8 🪙/.test(upgradeButton.text) && !upgradeButton.disabled &&
     !upgradeButton.cell, JSON.stringify(upgradeButton));
   const containerGrid = await api.ev(`(()=>{const cells=()=>document.querySelectorAll('.invGrid .invCell').length;
-    const caps=()=>window.__mm6Debug.inventoryPart7Report().containers;
+    const rows=()=>window.__mm6Debug.inventoryPart7Report().containers;
     const g=window.__mm6State(),stacks=Math.ceil(g.gold/10);
-    const pockets={cells:cells(),cap:caps().find(c=>c.id==='pockets').capacity,stacks};
+    const pRow=rows().find(c=>c.id==='pockets');
+    const pockets={cells:cells(),cap:pRow.capacity,used:pRow.used,stacks};
     document.querySelector('.containerTab[data-container="purse"]').click();
-    const purse={cells:cells(),cap:caps().find(c=>c.id==='purse').capacity,stacks};
+    const uRow=rows().find(c=>c.id==='purse');
+    const purse={cells:cells(),cap:uRow.capacity,used:uRow.used,stacks};
     document.querySelector('.containerTab[data-container="purse"]').click();
     const general=cells();
     document.querySelector('.containerTab[data-container="pockets"]').click();
     return {pockets,purse,general};})()`);
-  api.check('ёмкость рисует capacity ячеек плюс виртуальные стопки золота, общий вид — 25',
-    containerGrid.pockets.cells === Math.max(containerGrid.pockets.cap, containerGrid.pockets.stacks) &&
+  api.check('золото не дублируется: карманы вмещают capacity, мошна — только остаток',
     containerGrid.pockets.cap > 1 && containerGrid.pockets.stacks > 1 &&
-    containerGrid.purse.cells === Math.max(1, containerGrid.purse.stacks) &&
-    containerGrid.purse.stacks === containerGrid.pockets.stacks &&
+    containerGrid.pockets.cells === containerGrid.pockets.cap &&
+    containerGrid.pockets.used === Math.min(containerGrid.pockets.cap, containerGrid.pockets.stacks) &&
+    containerGrid.purse.cells === Math.max(1, Math.min(containerGrid.purse.cap,
+      Math.max(0, containerGrid.pockets.stacks - containerGrid.pockets.cap))) &&
+    containerGrid.purse.used === Math.min(containerGrid.purse.cap,
+      Math.max(0, containerGrid.pockets.stacks - containerGrid.pockets.cap)) &&
     containerGrid.general === 25, JSON.stringify(containerGrid));
 
   await api.ev(`(()=>{const g=window.__mm6State();g.party.forEach((h,i)=>window.__mm6Debug.setGuildRank(i,'expert'));return true;})()`);
