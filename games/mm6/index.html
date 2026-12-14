@@ -6387,13 +6387,39 @@ function containerItems(id){
   const key=normalizeContainerId(id), worn=equippedUidSet();
   return game.bag.filter(it=>it&&(it.container===key||(key==='belt_potions'&&it.container==='belt'))&&!worn.has(it.uid));
 }
-/* Виртуальное золото рисуется стопками по COIN_STACK_MAX в карманах и мошне.
-   Счётчик должен учитывать эти стопки, хотя предметов в сумке нет. */
+/* Виртуальное золото рисуется стопками по COIN_STACK_MAX и живёт только в одной
+   ёмкости: сначала карманы (не больше capacity), остаток — мошна. Счётчик
+   учитывает эти стопки, хотя предметов в сумке нет. */
+function goldStackTotal(){
+  const gold=Math.max(0,Math.floor(Number(game&&game.gold)||0));
+  return Math.ceil(gold/COIN_STACK_MAX);
+}
+function goldStackCapacity(id){
+  const st=containerState(id), def=containerDef(id);
+  const value=st?st.capacity:(def?def.capacity:0);
+  return Math.max(0,Math.floor(Number(value)||0));
+}
 function containerGoldUsed(id){
   const key=normalizeContainerId(id);
   if(!game||(key!=='pockets'&&key!=='purse')) return 0;
-  const gold=Math.max(0,Math.floor(Number(game.gold)||0));
-  return Math.ceil(gold/COIN_STACK_MAX);
+  const total=goldStackTotal(), cap=goldStackCapacity(key);
+  if(key==='pockets') return Math.min(cap,total);
+  const pocketsCap=goldStackCapacity('pockets');
+  return Math.min(cap,Math.max(0,total-pocketsCap));
+}
+/* Стопки конкретной ёмкости: карманы берут золото с начала, мошна — остаток. */
+function goldStacksFor(id){
+  const key=normalizeContainerId(id);
+  if(key!=='pockets'&&key!=='purse') return [];
+  const total=goldStackTotal(), gold=Math.max(0,Math.floor(Number(game&&game.gold)||0));
+  const start=key==='purse'?Math.min(total,goldStackCapacity('pockets')):0;
+  const counts=[];
+  for(let i=0;i<containerGoldUsed(key);i++){
+    const left=gold-(start+i)*COIN_STACK_MAX;
+    if(left<=0) break;
+    counts.push(Math.min(COIN_STACK_MAX,left));
+  }
+  return counts;
 }
 function containerUsedCount(id){ return containerItems(id).length+containerGoldUsed(id); }
 function containerRoom(id){
@@ -7690,13 +7716,10 @@ function renderInventory(){
   /* Открытая ёмкость показывает ровно свои слоты, а не всю сетку 5×5. */
   const containerView=!!invContainer&&invTab!==PET_TAB&&invTab!=='Магия'&&invTab!=='Ремесло';
   const containerCap=containerView?(containerState(invContainer)||{}).capacity||0:0;
-  /* Золото хранится числом game.gold; в карманах и мошне показываем его
-     виртуальными стопками по 10 монет, не добавляя предметов в сумку. */
+  /* Золото хранится числом game.gold; виртуальные стопки показывает только
+     одна ёмкость: карманы забирают всё, что влезает, мошна — лишь остаток. */
   if(containerView&&(invContainer==='pockets'||invContainer==='purse')){
-    const total=Math.max(0,Math.floor(Number(game.gold)||0));
-    for(let left=total;left>0;left-=COIN_STACK_MAX){
-      gridCells.push(goldCell(Math.min(COIN_STACK_MAX,left)));
-    }
+    goldStacksFor(invContainer).forEach(count=>gridCells.push(goldCell(count)));
   }
   const cellLimit=containerView?Math.max(1,containerCap,gridCells.length):INVENTORY_GRID.cells;
   if(containerView) grid.style.gridTemplateRows='repeat('+Math.ceil(cellLimit/INVENTORY_GRID.cols)+',56px)';

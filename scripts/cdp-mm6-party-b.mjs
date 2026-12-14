@@ -254,19 +254,24 @@ try {
     [...document.querySelectorAll('#invTabs [data-tab]')].find(b=>b.dataset.tab==='Общий').click();
     const coinItems=g.bag.filter(i=>i.type==='coin').length;
     const gridCoins=[...document.querySelectorAll('.invGrid .invCell')].filter(c=>/Золото/.test(c.title)).length;
+    document.querySelector('.containerTab[data-container="pockets"]').click();
+    const pocketCells=document.querySelectorAll('.invGrid .invCell').length;
+    const pocketStacks=[...document.querySelectorAll('.invGrid .invCell .cnt')].map(c=>c.textContent);
     document.querySelector('.containerTab[data-container="purse"]').click();
     const purseCells=document.querySelectorAll('.invGrid .invCell').length;
-    const stacks=[...document.querySelectorAll('.invGrid .invCell .cnt')].map(c=>c.textContent);
+    const purseStacks=[...document.querySelectorAll('.invGrid .invCell .cnt')].map(c=>c.textContent);
     const sel2=document.querySelector('.containerTab.sel'); if(sel2) sel2.click();
     d.toggleInventory(true);
     d.setPartyGold(before);
-    return {coinItems,total,gridCoins,purseCells,stacks};})()`);
+    return {coinItems,total,gridCoins,pocketCells,pocketStacks,purseCells,purseStacks};})()`);
   check('12 монет сразу попадают в казну и не создают предметов',
     coinFix.coinItems === 0 && coinFix.total === 12 && coinFix.gridCoins === 0,
     JSON.stringify(coinFix));
-  check('мошна показывает золото стопками ×10 и ×2 двумя ячейками',
-    coinFix.purseCells === 2 && coinFix.stacks.join('|') === '×10|×2',
-    JSON.stringify({ purseCells: coinFix.purseCells, stacks: coinFix.stacks }));
+  check('12 монет: карманы показывают стопки ×10 и ×2, мошна пуста',
+    coinFix.pocketCells === 8 && coinFix.pocketStacks.join('|') === '×10|×2' &&
+    coinFix.purseCells === 1 && coinFix.purseStacks.length === 0,
+    JSON.stringify({ pockets: [coinFix.pocketCells, coinFix.pocketStacks],
+      purse: [coinFix.purseCells, coinFix.purseStacks] }));
   check('золото не занимает клетку сетки 5×5', coinFix.gridCoins === 0,
     JSON.stringify(coinFix.gridCoins));
 
