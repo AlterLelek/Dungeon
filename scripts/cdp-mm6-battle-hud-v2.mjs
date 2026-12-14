@@ -30,7 +30,8 @@ runCdp('BATTLE HUD PART 2', async api => {
   const queueWidth = await api.ev(`document.getElementById('turnQueue').getBoundingClientRect().width`);
   api.check('карточки врагов слева не заходят на бейдж и показывают каждую группу',
     hud.enemyCards.length === 3 && hud.panel.x + hud.panel.w < hud.badge.x &&
-    hud.enemyCards.every(c => c.w >= 64 && c.h >= 64 && !!c.name && c.face) &&
+    hud.enemyCards.every(c => c.w >= 108 && c.w <= 112 && c.h >= 82 && c.h <= 86 &&
+      !!c.name && c.face) &&
     hud.enemyRows.length === 3 &&
     hud.enemyRows.every(r => !!r.name && /^\d+\/\d+$/.test(String(r.hp + '/' + r.maxHp))),
     JSON.stringify({ rows: hud.enemyRows, cards: hud.enemyCards.map(c => [c.w, c.h]),
@@ -52,8 +53,8 @@ runCdp('BATTLE HUD PART 2', async api => {
       c.face.w >= 18 && !!c.badge && !!c.name && /^\d+\/\d+\d+\/\d+$/.test(c.nums.replace(/\s/g,'')) &&
       c.bars === 2 && !!c.class),
     JSON.stringify(cards.map(c => ({ hero: c.hero, face: c.face, badge: c.badge, bars: c.bars, class: c.class }))));
-  api.check('плашки героев компактные 64-76px и прижаты к низу',
-    cards.every(c => c.h >= 64 && c.h <= 76 && Math.abs(c.bottom - hud.party[0].bottom) <= 1),
+  api.check('плашки героев 110×84px и прижаты к низу',
+    cards.every(c => c.h >= 82 && c.h <= 86 && Math.abs(c.bottom - hud.party[0].bottom) <= 1),
     JSON.stringify(cards.map(c => ({ h: c.h, bottom: c.bottom }))));
 
   const statuses = await api.ev(`window.__mm6Debug.portraitReport().cards.map(c=>c.status)`);

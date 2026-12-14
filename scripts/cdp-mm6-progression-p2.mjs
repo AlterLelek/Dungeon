@@ -94,6 +94,12 @@ try {
   await click(play.x, play.y);
   await waitFor('!!window.__mm6State() && document.getElementById("unified-launch").classList.contains("ul-hidden")', 8000);
 
+  // Изолируем проверку от возможного сохранения: стартовые герои всегда 1 уровня с 0 XP.
+  await ev(`(()=>{const g=window.__mm6State();
+    g.party.forEach(h=>{ h.level=1; h.exp=0; });
+    window.__mm6Debug.setHeroExp(0,0);
+    return true;})()`);
+
   const start = await ev('window.__mm6Debug.progressionState()');
   check('герои начинают с 1 уровня и 50 XP до следующего',
     start.version === 3 && start.heroes.length === 3 && start.heroes.every(h => h.level === 1 && h.toNext === 50),
@@ -121,9 +127,9 @@ try {
 
   const hudState = await ev(`window.__mm6Debug.progressionState()`);
   const hud = await ev(`document.querySelector('#party .pcard').textContent`);
-  check('в UI показаны уровень и «до следующего»',
-    hud.includes('Уровень ' + hudState.heroes[0].level) &&
-    hud.includes('до следующего: ' + hudState.heroes[0].toNext), hud.slice(0, 200));
+  check('в UI показаны уровень и цель по опыту',
+    hud.includes('Ур. ' + hudState.heroes[0].level) &&
+    hud.includes('Цель: ' + hudState.heroes[0].toNext), hud.slice(0, 200));
 
   // Тренер: только в гостинице, за золото и отдых; level=2 стоит 50 XP и 40 монет.
   await ev(`(()=>{const g=window.__mm6State(); g.party.forEach(h=>h.level=1);

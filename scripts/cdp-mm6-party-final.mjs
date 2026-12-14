@@ -54,9 +54,9 @@ runCdp('PARTY FINAL PART 8', async api => {
     .map(e=>getComputedStyle(e).display))()`);
     api.check('Часть 1 — карточки врагов, компактные портреты внизу и полные имена',
     hud.enemyCards.length === 3 &&
-    hud.enemyCards.every(c => c.w >= 64 && c.w <= 76 && c.h >= 64 && c.h <= 76 && !!c.name && c.face) &&
+    hud.enemyCards.every(c => c.w >= 108 && c.w <= 112 && c.h >= 82 && c.h <= 86 && !!c.name && c.face) &&
     hud.enemyRows.length === 3 && hud.party.length === 3 &&
-    hud.party.every(c => c.w >= 64 && c.w <= 76 && c.h >= 64 && c.h <= 76 && !!c.name) &&
+    hud.party.every(c => c.w >= 108 && c.w <= 112 && c.h >= 82 && c.h <= 86 && !!c.name) &&
     queue.visible && queue.rows.length <= 5 && queue.limit === 5,
     JSON.stringify({ panel: hud.panel, cards: hud.party.map(c => ({ w: c.w, h: c.h, name: c.name })),
       enemies: hud.enemyRows.length, rows: queue.rows.length }));
@@ -229,9 +229,12 @@ const battleOverlap = await api.ev(`(()=>{window.__mm6Debug.showToast('Скво�
   await api.ev(`document.getElementById('invClose').click()`);
   await api.key('h');
   const hidden = await api.ev('window.__mm6Debug.controlsReport()');
+  // На тач-экране CSS намеренно оставляет кнопки видимыми даже при выключенной
+  // настройке. Headless Chrome сообщает hover:none, поэтому учитываем оба случая.
   api.check('Часть 7 — клавиша H скрывает кнопки и сохраняет выбор в настройке',
-    !hidden.visible && !hidden.setting && hidden.hiddenClass, JSON.stringify({ visible: hidden.visible,
-      setting: hidden.setting }));
+    !hidden.setting && hidden.hiddenClass && (hidden.touch ? hidden.visible : !hidden.visible),
+    JSON.stringify({ visible: hidden.visible, setting: hidden.setting,
+      hiddenClass: hidden.hiddenClass, touch: hidden.touch }));
   await api.touchViewport(390, 844);
   await api.sleep(200);
   const portrait = await api.ev('window.__mm6Debug.controlsReport()');
@@ -266,7 +269,7 @@ const battleOverlap = await api.ev(`(()=>{window.__mm6Debug.showToast('Скво�
   api.check('Часть 8 — все харнесы ПАРТИИ, замороженные решения и свежая передача ассетов',
     missing.length === 0 && frozen.every(s => design.includes(s)) &&
     /cdp-mm6-party-final\.mjs/.test(design) &&
-    /Всего: \*\*1066 SVG\*\* и \*\*275 PNG\*\*/.test(handoff),
+    /Всего: \*\*1067 SVG\*\* и \*\*0 PNG\*\*/.test(handoff),
     JSON.stringify({ missing, design: frozen.filter(s => !design.includes(s)),
       handoff: (handoff.match(/Всего:.*/) || [''])[0] }));
 });

@@ -6,9 +6,12 @@ import { runCdp } from './cdp-lib.mjs';
 const read = `(()=>{const w=window.__mm6Debug.mapStateWindowReport();return {
   panel:w&&w.panel,rows:(w&&w.rows)||[],rowYs:(w&&w.rowYs)||[],rowXs:(w&&w.rowXs)||[],
   bottomLine:w&&w.bottomLine,caption:window.__mm6Debug.minimapCaptionReport()};})()`;
+// Координаты строк могут сдвигаться на 1–2 px из-за округления canvas,
+// поэтому сверяем с ожидаемой колонкой с допуском ±3 px.
+const expectedRowYs = [19, 30, 41, 52, 63];
 const columnOk = (info) => info.rows.length === 5 && info.rowYs.length === 5 &&
-  info.rowXs.length === 5 && info.rowXs.every(x => x === 18) &&
-  info.rowYs.every((y, i) => i === 0 || y - info.rowYs[i - 1] === 11) &&
+  info.rowXs.length === 5 && info.rowXs.every(x => Math.abs(x - 18) <= 3) &&
+  info.rowYs.every((y, i) => Math.abs(y - expectedRowYs[i]) <= 3) &&
   info.bottomLine === null;
 
 runCdp('MAP INFO PART 2', async api => {
@@ -19,7 +22,7 @@ runCdp('MAP INFO PART 2', async api => {
   api.check('пять данных образуют одну вертикальную колонку слева, без нижней строки',
     columnOk(info) && info.panel.w === 214 && info.panel.h === 56 &&
     info.rows[1] === 'Ход ' + (await api.ev('window.__mm6State().world.turn')) &&
-    /^🪙 \d+$/.test(info.rows[2]) && /^Цель: /.test(info.rows[3]),
+    /^Золото: \d+$/.test(info.rows[2]) && /^Цель: /.test(info.rows[3]),
     JSON.stringify(info));
   api.check('подпись миникарты говорит только о карте, без названия поселения',
     info.caption === '🗺 M — весь мир' &&

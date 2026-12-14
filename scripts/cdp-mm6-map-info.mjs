@@ -17,7 +17,7 @@ runCdp('MAP INFO PART 2', async api => {
     info.rows.length === 5 && info.rowYs.length === 5 &&
     info.rowYs.every((y, i) => i === 0 || y > info.rowYs[i - 1]) &&
     info.rows[0].includes(' · ') && /^Ход \d+$/.test(info.rows[1]) &&
-    /^🪙 \d+$/.test(info.rows[2]) && /^Цель: /.test(info.rows[3]) &&
+    /^Золото: \d+$/.test(info.rows[2]) && /^Цель: /.test(info.rows[3]) &&
     /(Весна|Лето|Осень|Зима)/.test(info.rows[4]) &&
     /(Ясно|Морось|Дождь|Ливень|Снег|Снегопад)/.test(info.rows[4]),
     JSON.stringify(info));

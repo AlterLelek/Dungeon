@@ -95,11 +95,11 @@ runCdp('FINAL PART 10', async api => {
   await api.sleep(100);
   const hud = await api.ev(`window.__mm6Debug.battleHudReport()`);
   const queue = await api.ev(`window.__mm6Debug.turnQueueReport()`);
-  api.check('Часть 5 — карточки врагов, компактные портреты 64-76px и очередь не более пяти строк',
+  api.check('Часть 5 — карточки врагов, портреты 110×84 и очередь не более пяти строк',
     !!hud && hud.enemyCards.length === 6 &&
-    hud.enemyCards.every(c => c.w >= 64 && c.w <= 76 && c.h >= 64 && c.h <= 76 && c.face) &&
+    hud.enemyCards.every(c => c.w >= 108 && c.w <= 112 && c.h >= 82 && c.h <= 86 && c.face) &&
     hud.enemyRows.length >= 3 && hud.party.length === 3 &&
-    hud.party.every(c => c.w >= 64 && c.w <= 76 && c.h >= 64 && c.h <= 76) &&
+    hud.party.every(c => c.w >= 108 && c.w <= 112 && c.h >= 82 && c.h <= 86) &&
     queue.visible && queue.limit === 5 && queue.rows.length === 5 &&
     queue.total > queue.limit && queue.more,
     JSON.stringify({ panel: hud && hud.panel, cards: hud && hud.party.map(c => [c.w, c.h]),
