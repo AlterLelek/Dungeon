@@ -2727,6 +2727,16 @@ function loadWorldState(){
   const shell=freshGameShell(migrated.difficulty||selDiff);
   Object.assign(shell,migrated);
   game=shell;
+  /* Старые сейвы хранили монеты предметами: переводим их в число game.gold. */
+  if(Array.isArray(game.bag)){
+    const oldCoins=game.bag.filter(it=>it&&(it.type==='coin'||it.type==='gold'||it.id==='coin'||it.id==='gold'));
+    if(oldCoins.length){
+      let sum=0;
+      oldCoins.forEach(it=>{ sum+=Math.max(1,Math.floor(Number(it.count)||1)); });
+      game.gold=(Number(game.gold)||0)+sum;
+      game.bag=game.bag.filter(it=>oldCoins.indexOf(it)<0);
+    }
+  }
   if(Array.isArray(game.bag)) game.bag.forEach(it=>{
     if(it&&(it.type==='weapon'||it.type==='armor')) initDurability(it);
   });
@@ -3792,32 +3802,12 @@ function looseInventoryCount(){
 }
 const COIN_STACK_MAX=10;
 function addItem(o){
-  /* Монеты — предмет со стопкой до 10 в одной клетке: остаток уходит в следующую. */
+  /* Золото — число game.gold, а не предмет. Любые «монеты» сразу идут в казну. */
   const coinLike=o&&(o.type==='coin'||o.type==='gold'||o.id==='coin'||o.id==='gold');
   if(coinLike){
-    const spec=Object.assign({},o,{type:'coin',weight:0});
-    if(!Number.isFinite(Number(spec.count))||Number(spec.count)<1) spec.count=COIN_STACK_MAX;
-    let left=Math.max(1,Math.floor(Number(spec.count)||COIN_STACK_MAX)), first=null;
-    while(left>0){
-      const found=game.bag.find(i=>i.type==='coin'&&(i.count||1)<COIN_STACK_MAX);
-      if(found){
-        const add=Math.min(COIN_STACK_MAX-(found.count||1),left);
-        found.count=(found.count||1)+add; left-=add; first=first||found;
-        continue;
-      }
-      const part=Math.min(COIN_STACK_MAX,left);
-      const it=makeItem(Object.assign({},spec,{count:part}));
-      const target=pickContainerFor(it);
-      if(!target&&looseInventoryCount()>=INVENTORY_GRID.cells){
-        lastAddBlocked=true;
-        toast('Инвентарь полон: сетка '+INVENTORY_GRID.cols+'×'+INVENTORY_GRID.rows+' занята.');
-        return first;
-      }
-      it.container=target||null;
-      if(!target) toast('Контейнер переполнен: предмет остался в инвентаре.');
-      game.bag.push(it); first=first||it; left-=part;
-    }
-    return first;
+    const n=Math.max(1,Math.floor(Number(o.count)||COIN_STACK_MAX));
+    if(game) game.gold=(Number(game.gold)||0)+n;
+    return null;
   }
   const found=game.bag.find(i=>i.id&&i.id===o.id&&i.type===o.type);
   if(found&&o.count!==undefined){ found.count+=o.count||1; return found; }
@@ -6320,14 +6310,17 @@ function visibleShopIconSrcs(){
    только вместимость без веса. */
 const CONTAINER_DEFS=[
   {id:'pockets',name:'Карманы',icon:'🎒',capacity:8,step:2,cost:4,weight:0,
-    accept:['potion','liquid','herb','food','scroll','material','crystal','grenade','coin']},
-  {id:'belt',name:'Пояс',icon:'🧵',capacity:6,step:2,cost:5,weight:0,
-    accept:['potion','liquid','herb','food','grenade']},
-  {id:'purse',name:'Мошна',icon:'💰',capacity:1,step:1,cost:3,weight:0,accept:['crystal','coin']},
-  {id:'bag',name:'Сумка',icon:'👜',capacity:16,step:4,cost:8,weight:0,
-    accept:['weapon','armor','potion','liquid','herb','food','scroll','material','crystal','grenade','container','misc']},
+    accept:['coin']},
+  {id:'purse',name:'Мошна',icon:'💰',capacity:1,step:1,cost:3,weight:0,
+    accept:['herb','coin','crystal']},
+  {id:'bag',name:'Мешок',icon:'👜',capacity:16,step:4,cost:8,weight:0,
+    accept:['weapon']},
   {id:'chest',name:'Сундук',icon:'🧰',capacity:12,step:3,cost:10,weight:0,
-    accept:['weapon','armor','scroll','material','crystal','grenade','container','misc']}
+    accept:['armor']},
+  {id:'belt',name:'Пояс',icon:'🧵',capacity:6,step:2,cost:5,weight:0,
+    accept:['potion','liquid','scroll']},
+  {id:'basket',name:'Корзина',icon:'🧺',capacity:8,step:2,cost:4,weight:0,
+    accept:['food','material','grenade','misc']}
 ];
 const PET_TAB='🐾 Питомец';
 const INV_TABS=['Общий','Оружие','Броня','Магия','Травы','Еда','Гранаты','Свитки','Ремесло',PET_TAB];
@@ -6367,7 +6360,7 @@ function partyCarryingIds(){
   return ids;
 }
 function containerAvailable(id){
-  return id==='pockets'||id==='purse'||partyCarryingIds().has(id);
+  return id==='pockets'||id==='purse'||id==='basket'||partyCarryingIds().has(id);
 }
 function containerItems(id){
   if(!game||!id) return [];
@@ -6403,16 +6396,10 @@ function nextContainerFor(it,from){
 }
 function pickContainerFor(it){
   if(!it) return null;
-  const type=it.type;
-  const order=type==='weapon'||type==='armor'?['bag','chest','pockets']
-    :type==='coin'?['purse','pockets','bag','chest']
-    :type==='scroll'||type==='material'||type==='crystal'?['pockets','chest','bag']
-    :type==='grenade'?['belt','pockets','bag']
-    :type==='potion'||type==='liquid'||type==='herb'||type==='food'?['belt','pockets','bag']
-    :['bag','chest','pockets'];
-  for(const id of order){
-    const def=containerDef(id);
-    if(containerAccepts(def,it)&&containerRoom(id)>0) return id;
+  /* Строгие правила владельца: подходит только ёмкость, где тип есть в accept.
+     Порядок — порядок CONTAINER_DEFS; если всё занято или типа нет — null. */
+  for(const def of CONTAINER_DEFS){
+    if(containerAccepts(def,it)&&containerRoom(def.id)>0) return def.id;
   }
   return null;
 }
@@ -6976,9 +6963,9 @@ function invTabItems(tab){
   // Сундуки и сумки — только в секции экипировки; в сетке предметов их нет.
   let bag=game.bag.filter(i=>!equipped.has(i.uid)&&i.type!=='container');
   if(invContainer) bag=bag.filter(i=>i.container===invContainer);
-  /* Монеты лежат в мошне или карманах и не занимают клетку общей сетки 5×5.
-     Исключение — монеты без ёмкости: их показываем, чтобы они не пропали с глаз. */
-  else bag=bag.filter(i=>i.type!=='coin'||!i.container);
+  /* Золото живёт числом game.gold: предметы coin из старых сейвов не занимают
+     общую сетку, но в открытой ёмкости остаются видны и перекладываемы. */
+  else bag=bag.filter(i=>i.type!=='coin');
   if(tab==='Общий') return bag;
   if(tab==='Оружие') return bag.filter(i=>i.type==='weapon');
   if(tab==='Броня') return bag.filter(i=>i.type==='armor');
@@ -7132,6 +7119,11 @@ function itemCell(it,h){
     blocked:!!block&&(it.type==='weapon'||it.type==='armor'),blockReason:block,
     moveFrom:invContainer?it.uid:null,moveTo:invContainer?nextContainerFor(it,invContainer):null};
 }
+/* Виртуальная ячейка золота: в сумке монет нет — рисуем стопки из game.gold. */
+function goldCell(count){
+  return {name:'Золото',desc:'Монеты: '+count+' · всего в кошельке: '+(game?game.gold:0),
+    sprite:UI_SPRITE_BASE+'coin.svg',count,showCount:true,card:{type:'coin'}};
+}
 function spellCell(s,h){
   const tier=(SPELL_TIERS.find(t=>t.id===s.tier)||{}).name||'';
   return {name:s.name,desc:(s.desc||'')+' · '+tier+' · '+s.mp+' MP',symbol:'✦',action:null};
@@ -7202,7 +7194,7 @@ function makeInvCell(cell){
   }else{
     b.appendChild(placeholderEl(cell.name, cell.card?.type));
   }
-  if(cell.count>1){
+  if(cell.count>1||cell.showCount){
     const c=document.createElement('span');
     c.className='cnt';
     c.textContent='×'+cell.count;
@@ -7408,7 +7400,7 @@ function mannequinDesc(h){
         '<span>Занято '+used+'/'+cap+' · тир: '+esc(containerTier(st?st.tier:'rusty').name)+
         ' · вмещает: '+esc(def.accept.length?def.accept.join(', '):'золото')+'</span>'+
         '<button type="button" class="containerUpgradeBtn" data-upgrade="'+esc(def.id)+'"'+
-          (over||poor?' disabled':'')+' title="'+esc(upgradeTitle)+'">⬆️ Улучшить за '+cost+' 🪙</button>'+
+          (over||poor?' disabled':'')+' title="'+esc(upgradeTitle)+'">🔨 Улучшить за '+cost+' 🪙</button>'+
         (beltItem?'<button type="button" class="containerActionBtn" data-replace-belt="'+esc(beltItem.uid)+'">🔁 Заменить пояс: '+esc(beltItem.name||'пояс')+'</button>':'')+
         '<small>Нажмите на ёмкость ещё раз, чтобы вернуться к общему инвентарю.</small>';
     }
@@ -7638,7 +7630,15 @@ function renderInventory(){
   /* Открытая ёмкость показывает ровно свои слоты, а не всю сетку 5×5. */
   const containerView=!!invContainer&&invTab!==PET_TAB&&invTab!=='Магия'&&invTab!=='Ремесло';
   const containerCap=containerView?(containerState(invContainer)||{}).capacity||0:0;
-  const cellLimit=containerView?Math.max(1,containerCap):INVENTORY_GRID.cells;
+  /* Золото хранится числом game.gold; в карманах и мошне показываем его
+     виртуальными стопками по 10 монет, не добавляя предметов в сумку. */
+  if(containerView&&(invContainer==='pockets'||invContainer==='purse')){
+    const total=Math.max(0,Math.floor(Number(game.gold)||0));
+    for(let left=total;left>0;left-=COIN_STACK_MAX){
+      gridCells.push(goldCell(Math.min(COIN_STACK_MAX,left)));
+    }
+  }
+  const cellLimit=containerView?Math.max(1,containerCap,gridCells.length):INVENTORY_GRID.cells;
   if(containerView) grid.style.gridTemplateRows='repeat('+Math.ceil(cellLimit/INVENTORY_GRID.cols)+',56px)';
   const visible=gridCells.slice(0,cellLimit);
   visible.forEach(c=>grid.appendChild(makeInvCell(c)));

@@ -106,12 +106,18 @@ try {
   await sleep(150);
 
   const initial = await report();
-  check('пять контейнеров созданы', initial.containers.length === 5 &&
-    ['pockets', 'belt', 'purse', 'bag', 'chest'].every(id => initial.containers.some(c => c.id === id)),
+  check('шесть контейнеров созданы', initial.containers.length === 6 &&
+    ['pockets','belt','purse','bag','chest','basket'].every(id => initial.containers.some(c => c.id === id)),
     JSON.stringify(initial.containers.map(c => c.id)));
+  const acceptMap=Object.fromEntries(initial.containers.map(c=>[c.id,c.accept.join(',')]));
+  check('строгие правила accept для каждой ёмкости',
+    acceptMap.pockets === 'coin' && acceptMap.purse === 'herb,coin,crystal' &&
+    acceptMap.bag === 'weapon' && acceptMap.chest === 'armor' &&
+    acceptMap.belt === 'potion,liquid,scroll' && acceptMap.basket === 'food,material,grenade,misc',
+    JSON.stringify(acceptMap));
   const domTabs = await ev(`[...document.querySelectorAll('.containerTab')].map(b=>({text:b.textContent.trim(),title:b.title,aria:b.getAttribute('aria-label')}))`);
   check('вкладки контейнеров компактны: иконка и X/Y, полный текст в title',
-    domTabs.length === 5 && domTabs.every((t, i) =>
+    domTabs.length === 6 && domTabs.every((t, i) =>
       /^\S+\d+\/\d+/.test(t.text) && !/\s/.test(t.text.replace(/🔒/g, '')) &&
       t.title.includes(initial.tabs[i]) && /\d+\/\d+/.test(t.title) && t.aria === t.title),
     JSON.stringify(domTabs));
@@ -159,6 +165,7 @@ try {
   // Переполнение: все подходящие контейнеры закрыты, предмет обязан остаться в инвентаре.
   await ev(`(()=>{window.__mm6Debug.setContainerCapacity('belt',0);
     window.__mm6Debug.setContainerCapacity('pockets',0);
+    window.__mm6Debug.setContainerCapacity('purse',0);
     window.__mm6Debug.setContainerCapacity('bag',0);return true;})()`);
   const overflowUid = await ev(`window.__mm6Debug.addItemBySpec({id:'c2-overflow',type:'herb',name:'Переполненная трава',icon:'🌿',effect:'hp',value:1,cost:1,sell:1})`);
   const overflow = await ev(`(()=>{const it=window.__mm6State().bag.find(x=>x.uid==='${overflowUid}');
@@ -168,18 +175,24 @@ try {
     overflow.r.loose.includes('Переполненная трава'), JSON.stringify({ found: overflow.found, container: overflow.container }));
   await ev(`(()=>{window.__mm6Debug.setContainerCapacity('belt',6);
     window.__mm6Debug.setContainerCapacity('pockets',8);
+    window.__mm6Debug.setContainerCapacity('purse',1);
     window.__mm6Debug.setContainerCapacity('bag',16);return true;})()`);
   await ev(`(()=>{const g=window.__mm6State(),it=g.bag.find(x=>x.uid==='${overflowUid}');
     it.container=null;return true;})()`);
 
-  // Авто-подбор по категориям.
+  // Авто-подбор строго по правилам: у каждого типа своя ёмкость.
   const herbUid = await ev(`window.__mm6Debug.addItemBySpec({id:'c2-herb',type:'herb',name:'Поясная трава',icon:'🌿',effect:'hp',value:2,cost:1,sell:1})`);
   const scrollUid = await ev(`window.__mm6Debug.addItemBySpec({id:'c2-scroll',type:'scroll',name:'Карманный свиток',icon:'📜',spell:'fire',cost:4,sell:2})`);
   const weaponUid = await ev(`window.__mm6Debug.addItemBySpec({type:'weapon',name:'Сумковый меч',dmg:2,baseDmg:2,wkind:'sword',quality:1,set:'any',cost:3,sell:1,icon:'⚔'})`);
+  const armorUid = await ev(`window.__mm6Debug.addItemBySpec({id:'c2-armor',type:'armor',name:'Сундучный доспех',icon:'🛡',slot:'body',armorDef:3,set:'any',cost:5,sell:2})`);
+  const foodUid = await ev(`window.__mm6Debug.addItemBySpec({id:'c2-food',type:'food',name:'Хлеб',icon:'🍞',effect:'hp',value:3,cost:1,sell:1})`);
   const placed = await ev(`(()=>{const g=window.__mm6State(),get=u=>g.bag.find(x=>x.uid===u);
-    return {herb:get('${herbUid}').container,scroll:get('${scrollUid}').container,weapon:get('${weaponUid}').container};})()`);
-  check('авто-подбор раскладывает по категориям',
-    placed.herb === 'belt' && placed.scroll === 'pockets' && placed.weapon === 'bag', JSON.stringify(placed));
+    return {herb:get('${herbUid}').container,scroll:get('${scrollUid}').container,
+      weapon:get('${weaponUid}').container,armor:get('${armorUid}').container,
+      food:get('${foodUid}').container};})()`);
+  check('авто-подбор раскладывает строго по категориям',
+    placed.herb === 'purse' && placed.scroll === 'belt' && placed.weapon === 'bag' &&
+    placed.armor === 'chest' && placed.food === 'basket', JSON.stringify(placed));
 
   // Вес снаряжённого контейнера (пояс/мошна) увеличивает общий вес.
   await ev(`(()=>{window.__mm6State().containers.belt.weight=3;return true;})()`);
@@ -189,29 +202,42 @@ try {
     JSON.stringify({ weight: weighted.weight, gear: weighted.gearWeight, total: weighted.totalWeight }));
   await ev(`(()=>{window.__mm6State().containers.belt.weight=0;return true;})()`);
 
-  // Ручное перекладывание через API и через кнопку на ячейке.
-  check('ручное перекладывание в другой контейнер',
-    await ev(`window.__mm6Debug.moveToContainer('${weaponUid}','chest')`) &&
-    await ev(`window.__mm6State().bag.find(x=>x.uid==='${weaponUid}').container==='chest'`), await toast());
-  await ev(`(()=>{document.querySelector('.containerTab[data-container="belt"]').click();return true;})()`);
+  // Ручное перекладывание: монета — единственный тип с двумя ёмкостями.
+  await ev(`(()=>{window.__mm6Debug.setContainerCapacity('purse',5);
+    const g=window.__mm6State();
+    g.bag.push({uid:'c2-coin',type:'coin',name:'Монета',count:5,weight:0,cost:1,sell:1,container:'pockets'});
+    return true;})()`);
+  const coinMove = await ev(`(()=>{const g=window.__mm6State(),it=g.bag.find(x=>x.uid==='c2-coin');
+    const ok=window.__mm6Debug.moveToContainer('c2-coin','purse');
+    return {ok,container:it&&it.container};})()`);
+  check('ручное перекладывание монеты в мошну',
+    coinMove.ok && coinMove.container === 'purse', JSON.stringify(coinMove));
+  await ev(`(()=>{window.__mm6Debug.moveToContainer('c2-coin','pockets');
+    document.querySelector('.containerTab[data-container="pockets"]').click();return true;})()`);
   await sleep(100);
   const moveUi = await ev(`(()=>{const b=document.querySelector('.invCell .moveBtn');if(!b) return null;
-    b.click();const g=window.__mm6State(),it=g.bag.find(x=>x.uid==='${herbUid}');
+    b.click();const g=window.__mm6State(),it=g.bag.find(x=>x.uid==='c2-coin');
     return {target:b.dataset.move,container:it&&it.container||null};})()`);
   check('кнопка перекладывания в сетке работает',
-    !!moveUi && moveUi.container !== 'belt' && moveUi.container !== 'purse' && moveUi.container === moveUi.target, JSON.stringify(moveUi));
+    !!moveUi && moveUi.target === 'purse' && moveUi.container === 'purse', JSON.stringify(moveUi));
+  await ev(`(()=>{const g=window.__mm6State(),i=g.bag.findIndex(x=>x.uid==='c2-coin');
+    if(i>=0) g.bag.splice(i,1);
+    const sel=document.querySelector('.containerTab.sel'); if(sel) sel.click();
+    window.__mm6Debug.setContainerCapacity('purse',1);
+    const herb=g.bag.find(x=>x.uid==='${herbUid}'); if(herb) herb.container='purse';
+    window.__mm6Debug.toggleInventory(true); return true;})()`);
 
   // Переполнение при ручном перекладывании: предмет остаётся на месте.
-  await ev(`(()=>{window.__mm6Debug.setContainerCapacity('belt',1);
-    const g=window.__mm6State(),it=g.bag.find(x=>x.uid==='${herbUid}');it.container='belt';return true;})()`);
+  await ev(`(()=>{window.__mm6Debug.setContainerCapacity('purse',1);
+    const g=window.__mm6State(),it=g.bag.find(x=>x.uid==='${herbUid}');it.container='purse';return true;})()`);
   const secondHerb = await ev(`window.__mm6Debug.addItemBySpec({id:'c2-herb2',type:'herb',name:'Вторая трава',icon:'🌿',effect:'hp',value:2,cost:1,sell:1})`);
-  const manualOverflow = await ev(`(()=>{const ok=window.__mm6Debug.moveToContainer('${secondHerb}','belt');
+  const manualOverflow = await ev(`(()=>{const ok=window.__mm6Debug.moveToContainer('${secondHerb}','purse');
     const g=window.__mm6State(),it=g.bag.find(x=>x.uid==='${secondHerb}');
     return {ok,container:it&&it.container||null,stillThere:!!it};})()`);
   check('ручное перекладывание в полный контейнер не теряет предмет',
-    manualOverflow.ok === false && manualOverflow.stillThere && manualOverflow.container !== 'belt' &&
+    manualOverflow.ok === false && manualOverflow.stillThere && manualOverflow.container !== 'purse' &&
     (await toast()).includes('полон'), JSON.stringify(manualOverflow));
-  await ev(`(()=>{window.__mm6Debug.setContainerCapacity('belt',6);return true;})()`);
+  await ev(`(()=>{window.__mm6Debug.setContainerCapacity('purse',1);return true;})()`);
 
   // Апгрейд контейнера увеличивает число слотов и списывает золото.
   const beforeUpgrade = await ev(`({gold:window.__mm6State().gold,cap:window.__mm6State().containers.pockets.capacity})`);
@@ -254,8 +280,8 @@ try {
   check('старый сейв загружается', savedCount && loaded && stripped.bags === afterCount,
     JSON.stringify({ savedCount, loaded, before: stripped.bags, after: afterCount }));
   check('миграция восстанавливает контейнеры и не теряет предметы',
-    migrated.ok && migrated.containers.length === 5 && migrated.containers.every(c => c.accept.length >= 0) &&
-    migrated.tabs.length === 5 && migrated.loose.length === 0,
+    migrated.ok && migrated.containers.length === 6 && migrated.containers.every(c => c.accept.length >= 0) &&
+    migrated.tabs.length === 6 && stripped.bags === afterCount,
     JSON.stringify({ ok: migrated.ok, errors: migrated.errors, loose: migrated.loose }));
 
   check('консоль без ошибок', consoleErrors.length === 0, JSON.stringify(consoleErrors));

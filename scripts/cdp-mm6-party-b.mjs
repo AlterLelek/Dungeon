@@ -246,22 +246,27 @@ try {
     JSON.stringify(offhandAmulet));
 
   const coinFix = await ev(`(()=>{const d=window.__mm6Debug,g=window.__mm6State();
+    const before=Number(g.gold)||0;
+    d.setPartyGold(0);
     d.addItemBySpec({id:'coin',type:'coin',name:'Золото',icon:'🪙',count:12,cost:1,sell:1});
+    const total=Number(g.gold)||0;
     const sel=document.querySelector('.containerTab.sel'); if(sel) sel.click();
     [...document.querySelectorAll('#invTabs [data-tab]')].find(b=>b.dataset.tab==='Общий').click();
-    const coins=g.bag.filter(i=>i.type==='coin');
+    const coinItems=g.bag.filter(i=>i.type==='coin').length;
     const gridCoins=[...document.querySelectorAll('.invGrid .invCell')].filter(c=>/Золото/.test(c.title)).length;
-    const res={coins:coins.map(c=>({count:c.count,container:c.container,weight:c.weight})),
-      total:coins.reduce((s,c)=>s+(c.count||0),0),gridCoins};
-    for(let i=g.bag.length-1;i>=0;i--){ if(g.bag[i].type==='coin') g.bag.splice(i,1); }
+    document.querySelector('.containerTab[data-container="purse"]').click();
+    const purseCells=document.querySelectorAll('.invGrid .invCell').length;
+    const stacks=[...document.querySelectorAll('.invGrid .invCell .cnt')].map(c=>c.textContent);
+    const sel2=document.querySelector('.containerTab.sel'); if(sel2) sel2.click();
     d.toggleInventory(true);
-    return res;})()`);
-  check('12 монет весят 0, стакаются по 10 и уходят в мошну и карманы',
-    coinFix.total === 12 && coinFix.coins.every(c => c.weight === 0 && c.count <= 10 &&
-      (c.container === 'purse' || c.container === 'pockets')) &&
-    coinFix.coins.some(c => c.container === 'purse' && c.count === 10) &&
-    coinFix.coins.some(c => c.container === 'pockets' && c.count === 2),
+    d.setPartyGold(before);
+    return {coinItems,total,gridCoins,purseCells,stacks};})()`);
+  check('12 монет сразу попадают в казну и не создают предметов',
+    coinFix.coinItems === 0 && coinFix.total === 12 && coinFix.gridCoins === 0,
     JSON.stringify(coinFix));
+  check('мошна показывает золото стопками ×10 и ×2 двумя ячейками',
+    coinFix.purseCells === 2 && coinFix.stacks.join('|') === '×10|×2',
+    JSON.stringify({ purseCells: coinFix.purseCells, stacks: coinFix.stacks }));
   check('золото не занимает клетку сетки 5×5', coinFix.gridCoins === 0,
     JSON.stringify(coinFix.gridCoins));
 

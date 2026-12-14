@@ -32,7 +32,7 @@ runCdp('INVENTORY PART 7', async api => {
 
   const p7 = await api.ev(`window.__mm6Debug.inventoryPart7Report()`);
   api.check('вкладки ёмкостей показывают мастерство и занято x/y',
-    p7.containers.length === 5 && p7.containers.every(c =>
+    p7.containers.length === 6 && p7.containers.every(c =>
       /Простой|Изысканный|Волшебный/.test(c.label) && /\d+\/\d+/.test(c.label)),
     JSON.stringify(p7.containers.map(c => c.label)));
 
@@ -51,21 +51,23 @@ runCdp('INVENTORY PART 7', async api => {
     const cell=[...document.querySelectorAll('.invCell')].find(x=>/Улучшить/.test(x.title));
     return {text:b?b.textContent.trim():null,disabled:b?b.disabled:null,cell:!!cell};})()`);
   api.check('кнопка «Улучшить за N 🪙» стоит под описанием ёмкости, а не в сетке',
-    !!upgradeButton.text && /⬆️ Улучшить за 8 🪙/.test(upgradeButton.text) && !upgradeButton.disabled &&
+    !!upgradeButton.text && /🔨 Улучшить за 8 🪙/.test(upgradeButton.text) && !upgradeButton.disabled &&
     !upgradeButton.cell, JSON.stringify(upgradeButton));
   const containerGrid = await api.ev(`(()=>{const cells=()=>document.querySelectorAll('.invGrid .invCell').length;
     const caps=()=>window.__mm6Debug.inventoryPart7Report().containers;
-    const pockets={cells:cells(),cap:caps().find(c=>c.id==='pockets').capacity};
+    const g=window.__mm6State(),stacks=Math.ceil(g.gold/10);
+    const pockets={cells:cells(),cap:caps().find(c=>c.id==='pockets').capacity,stacks};
     document.querySelector('.containerTab[data-container="purse"]').click();
-    const purse={cells:cells(),cap:caps().find(c=>c.id==='purse').capacity};
+    const purse={cells:cells(),cap:caps().find(c=>c.id==='purse').capacity,stacks};
     document.querySelector('.containerTab[data-container="purse"]').click();
     const general=cells();
     document.querySelector('.containerTab[data-container="pockets"]').click();
     return {pockets,purse,general};})()`);
-  api.check('открытая ёмкость рисует ровно capacity ячеек, общий вид — 25',
-    containerGrid.pockets.cells === containerGrid.pockets.cap &&
-    containerGrid.pockets.cap > 1 &&
-    containerGrid.purse.cells === 1 && containerGrid.purse.cap === 1 &&
+  api.check('ёмкость рисует capacity ячеек плюс виртуальные стопки золота, общий вид — 25',
+    containerGrid.pockets.cells === Math.max(containerGrid.pockets.cap, containerGrid.pockets.stacks) &&
+    containerGrid.pockets.cap > 1 && containerGrid.pockets.stacks > 1 &&
+    containerGrid.purse.cells === Math.max(1, containerGrid.purse.stacks) &&
+    containerGrid.purse.stacks === containerGrid.pockets.stacks &&
     containerGrid.general === 25, JSON.stringify(containerGrid));
 
   await api.ev(`(()=>{const g=window.__mm6State();g.party.forEach((h,i)=>window.__mm6Debug.setGuildRank(i,'expert'));return true;})()`);
