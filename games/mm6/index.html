@@ -6500,19 +6500,19 @@ const UI_SPRITE_BASE='../../assets/sprites/ui/';
    вторую руку, пояс и ёмкости. Координаты — проценты арены 200/350. */
 const MANNEQUIN_SLOTS=[
   {id:'body',label:'Торс',hint:'мантия или доспех',x:30,y:24,w:40,h:25.5},
-  {id:'legs',label:'Поножи',hint:'поножи',x:35,y:55,w:30,h:19},
+  {id:'legs',label:'Поножи',hint:'поножи',x:35,y:55,w:30,h:18.5},
   {id:'feet',label:'Сапоги',hint:'сапоги',x:31,y:74,w:18,h:9},
   {id:'shield',label:'Щит',hint:'щит',x:4,y:27,w:17,h:27},
   {id:'weapon',label:'Руки',hint:'оружие',x:71,y:27,w:21,h:22},
-  {id:'offhand',label:'Вторая рука',hint:'свободна',x:71,y:64,w:18,h:8},
-  {id:'hands',label:'Перчатки',hint:'перчатки',x:71,y:50,w:18,h:6},
+  {id:'offhand',label:'Вторая рука',hint:'свободна',x:71,y:66,w:18,h:7},
+  {id:'hands',label:'Перчатки',hint:'перчатки',x:71,y:60,w:18,h:5},
   {id:'helmet',label:'Голова',hint:'шлем',x:40,y:4,w:20,h:10},
   {id:'amulet',label:'Амулет',hint:'амулет',x:44,y:15,w:12,h:3},
   {id:'ring',label:'Кольцо',hint:'кольцо',x:89,y:50,w:9,h:6},
   {id:'boots',label:'Ботинки',hint:'ботинки main',x:51,y:74,w:18,h:9},
   {id:'belt',label:'Пояс',hint:'пояс',x:30,y:50,w:40,h:4},
   {id:'pouch',label:'Мошна',hint:'сумка или мошна',x:21,y:53,w:9,h:10},
-  {id:'bracers',label:'Поручи',hint:'поручи',x:71,y:57,w:18,h:6},
+  {id:'bracers',label:'Поручи',hint:'поручи',x:71,y:52,w:18,h:5},
   {id:'cloak',label:'Плащ',hint:'плащ или роба',x:30,y:19,w:40,h:4}
 ];
 const SLOT_GLYPHS={
@@ -7396,22 +7396,34 @@ function mannequinDesc(h){
     '<button type="button" class="unequipBtn" data-unequip="'+esc(slot.id)+'">Снять</button>'+
     '<small>Снятая вещь вернётся в сетку. Чтобы передать её другому герою: снимите здесь, выберите героя сверху и нажмите «Надеть» на предмете.</small>';
 }
+/* Карточка внизу следует за выбранным слотом, а не за прошлым кликом. */
+function showSlotDetail(h,slotId){
+  const slot=MANNEQUIN_SLOTS.find(s=>s.id===slotId); if(!slot) return;
+  const it=heroSlotItem(h,slotId);
+  if(!it){
+    showInvDetail({name:slot.label+' · пусто',
+      desc:'Сюда подходит: '+slot.hint+'. Нажмите на предмет в сетке справа, чтобы надеть.'},'full');
+    return;
+  }
+  showInvDetail({name:it.name,desc:'Слот: '+slot.label+' · '+itemStatsText(it,h)},'full');
+}
 function handleSlotTap(h,slotId){
+  invCardUid=null; invContextUid=null;
   const it=heroSlotItem(h,slotId);
   if(isOffhandMarker(h,slotId)){
     invSlot=slotId; invArmedSlot=null;
     toast('Руки заняты: снимите двуручное оружие, чтобы освободить вторую руку.');
-    renderInventory(); return;
+    renderInventory(); showSlotDetail(h,slotId); return;
   }
-  if(!it){ invSlot=slotId; invArmedSlot=null; renderInventory(); return; }
+  if(!it){ invSlot=slotId; invArmedSlot=null; renderInventory(); showSlotDetail(h,slotId); return; }
   if(invArmedSlot===slotId){
     const removed=unequipMannequinSlot(h,slotId);
     invArmedSlot=null; invSlot=slotId;
     if(removed) toast('Снято: '+removed.name);
-    renderInventory(); updateParty(); return;
+    renderInventory(); updateParty(); showSlotDetail(h,slotId); return;
   }
   invSlot=slotId; invArmedSlot=slotId;
-  renderInventory();
+  renderInventory(); showSlotDetail(h,slotId);
 }
 function statCell(label,value){
   return '<div class="mq-stat">'+esc(label)+'<b>'+esc(value)+'</b></div>';

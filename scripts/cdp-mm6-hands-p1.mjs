@@ -181,6 +181,37 @@ try {
     migrated.twoHanded && migrated.marker && migrated.ok && !!migrated.dom && migrated.dom.cls.includes('busy'),
     JSON.stringify(migrated));
 
+  const slotLayout = await ev(`window.__mm6Debug.paperDollLayoutReport()`);
+  const brSlot = slotLayout.slots.find(s => s.id === 'bracers');
+  const hdSlot = slotLayout.slots.find(s => s.id === 'hands');
+  check('поручи выше перчаток: предплечье и кисть не перекрываются',
+    brSlot && hdSlot && brSlot.y + brSlot.h <= hdSlot.y &&
+    !slotLayout.overlaps.some(o => o.includes('bracers') && o.includes('hands')),
+    JSON.stringify({ bracers: brSlot, hands: hdSlot, overlaps: slotLayout.overlaps }));
+  check('после разведения слоты манекена не перекрываются',
+    slotLayout.overlaps.length === 0, JSON.stringify(slotLayout.overlaps));
+
+  const cardItems = await ev(`(()=>{const d=window.__mm6Debug;
+    const b=d.addItemBySpec({id:'hands-bracers',type:'armor',name:'Тестовые поручи',icon:'🛡',slot:'bracers',
+      sprite:'../../assets/sprites/items/boots_1.svg',cost:1,sell:1});
+    const g=d.addItemBySpec({id:'hands-gloves',type:'armor',name:'Тестовые перчатки',icon:'🛡',slot:'hands',
+      sprite:'../../assets/sprites/items/boots_1.svg',cost:1,sell:1});
+    return {b,g,okB:d.equipByUid(b,'bracers'),okG:d.equipByUid(g,'hands')};})()`);
+  await sleep(100);
+  const brCard = await ev(`(()=>{const el=document.querySelector('#mannequin .mq-slot[data-slot="bracers"]');
+    if(!el) return null; el.click();
+    return document.getElementById('invDetail').textContent.replace(/\\s+/g,' ').trim();})()`);
+  check('клик по поручам показывает в карточке именно поручи',
+    cardItems.okB && cardItems.okG && /Тестовые поручи/.test(brCard || '') &&
+    /Слот: Поручи/.test(brCard || '') && !/Тестовые перчатки/.test(brCard || ''),
+    JSON.stringify({ cardItems, card: brCard }));
+  const hdCard = await ev(`(()=>{const el=document.querySelector('#mannequin .mq-slot[data-slot="hands"]');
+    if(!el) return null; el.click();
+    return document.getElementById('invDetail').textContent.replace(/\\s+/g,' ').trim();})()`);
+  check('клик по перчаткам обновляет карточку на перчатки',
+    /Тестовые перчатки/.test(hdCard || '') && /Слот: Перчатки/.test(hdCard || '') &&
+    !/Тестовые поручи/.test(hdCard || ''), JSON.stringify(hdCard));
+
   check('консоль без ошибок', consoleErrors.length === 0, JSON.stringify(consoleErrors));
   check('нет 4xx/5xx', badResponses.length === 0, JSON.stringify(badResponses));
   console.log(failures ? `HANDS PART 1 CHECKS FAILED (${failures})` : 'HANDS PART 1 CHECKS PASSED');
