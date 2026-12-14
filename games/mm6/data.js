@@ -7,6 +7,7 @@ import { ITEM_ASSET_BASE, INVENTORY_GRID, QUALITY_BY_TIER, MAGIC_GRADES, SCHOOLS
   itemDisplayName, ITEM_DB, ITEM_IDS, ITEM_BY_ID, ITEM_ID_SET, itemById,
   weaponDefsForSet, armorDefs, tieredEquipmentDefs, STARTING_RAGS, CONTAINER_PURPOSES,
   CONTAINER_CLASSES, SCHOOL_MECHANICS, itemInstance, catalogItems, rollCatalogItem, itemReport,
+  registerCatalogItems,
   SET_TOTAL, SET_NAMES, SET_BONUS_STEPS, itemSetKey, itemInSet, setBonus, setProgress,
   DURABILITY_BY_QUALITY, durabilityQuality, durabilityMax, isWearable, initDurability,
   durabilityState, durabilityMultiplier, wearDurability, repairCost, repairItem,
@@ -244,22 +245,31 @@ export const LIQUIDS = [
 ];
 
 export const SCROLLS = [
-  { id: 'scroll_magic_arrow', name: 'Свиток магической стрелы', spell: 'magic_arrow', cost: 7, icon: '📜', weight: 0 },
-  { id: 'scroll_heal_weak', name: 'Свиток слабого лечения', spell: 'heal_weak', cost: 8, icon: '📜', weight: 0 },
-  { id: 'scroll_protection', name: 'Свиток защиты', spell: 'shield', cost: 8, icon: '📜', weight: 0 },
-  { id: 'scroll_fire', name: 'Свиток огня', spell: 'fire', cost: 12, icon: '📜', weight: 0 },
-  { id: 'scroll_ice', name: 'Свиток льда', spell: 'ice', cost: 11, icon: '📜', weight: 0 },
-  { id: 'scroll_heal', name: 'Свиток лечения', spell: 'heal', cost: 14, icon: '📜', weight: 0 },
-  { id: 'scroll_shield', name: 'Свиток щита', spell: 'shield', cost: 9, icon: '📜', weight: 0 },
-  { id: 'scroll_stun', name: 'Свиток оглушения', spell: 'stun', cost: 15, icon: '📜', weight: 0 },
-  { id: 'scroll_vampire', name: 'Свиток вампиризма', spell: 'vampire', cost: 20, icon: '📜', weight: 0 },
-  { id: 'scroll_quake', name: 'Свиток землетрясения', spell: 'quake', cost: 26, icon: '📜', weight: 0 },
-  { id: 'scroll_light', name: 'Свиток света', spell: 'light', cost: 18, icon: '📜', weight: 0 },
-  { id: 'scroll_mana', name: 'Свиток маны', spell: 'mana', cost: 10, icon: '📜', weight: 0 },
-  { id: 'scroll_teleport', name: 'Свиток прыжка', spell: 'teleport', cost: 16, icon: '📜', weight: 0 },
-  { id: 'scroll_lightning_all', name: 'Свиток грозы', spell: 'lightning_all', cost: 24, icon: '📜', weight: 0 },
-  { id: 'scroll_heal_all', name: 'Свиток исцеления отряда', spell: 'heal_all', cost: 26, icon: '📜', weight: 0 }
+  { id: 'scroll_magic_arrow', name: 'Свиток магической стрелы', spell: 'magic_arrow', cost: 7, icon: '📜', weight: 0, tier: 1 },
+  { id: 'scroll_heal_weak', name: 'Свиток слабого лечения', spell: 'heal_weak', cost: 8, icon: '📜', weight: 0, tier: 1 },
+  { id: 'scroll_protection', name: 'Свиток защиты', spell: 'shield', cost: 8, icon: '📜', weight: 0, tier: 2 },
+  { id: 'scroll_fire', name: 'Свиток огня', spell: 'fire', cost: 12, icon: '📜', weight: 0, tier: 3 },
+  { id: 'scroll_ice', name: 'Свиток льда', spell: 'ice', cost: 11, icon: '📜', weight: 0, tier: 3 },
+  { id: 'scroll_heal', name: 'Свиток лечения', spell: 'heal', cost: 14, icon: '📜', weight: 0, tier: 4 },
+  { id: 'scroll_shield', name: 'Свиток щита', spell: 'shield', cost: 9, icon: '📜', weight: 0, tier: 2 },
+  { id: 'scroll_stun', name: 'Свиток оглушения', spell: 'stun', cost: 15, icon: '📜', weight: 0, tier: 4 },
+  { id: 'scroll_vampire', name: 'Свиток вампиризма', spell: 'vampire', cost: 20, icon: '📜', weight: 0, tier: 5 },
+  { id: 'scroll_quake', name: 'Свиток землетрясения', spell: 'quake', cost: 26, icon: '📜', weight: 0, tier: 6 },
+  { id: 'scroll_light', name: 'Свиток света', spell: 'light', cost: 18, icon: '📜', weight: 0, tier: 5 },
+  { id: 'scroll_mana', name: 'Свиток маны', spell: 'mana', cost: 10, icon: '📜', weight: 0, tier: 2 },
+  { id: 'scroll_teleport', name: 'Свиток прыжка', spell: 'teleport', cost: 16, icon: '📜', weight: 0, tier: 3 },
+  { id: 'scroll_lightning_all', name: 'Свиток грозы', spell: 'lightning_all', cost: 24, icon: '📜', weight: 0, tier: 6 },
+  { id: 'scroll_heal_all', name: 'Свиток исцеления отряда', spell: 'heal_all', cost: 26, icon: '📜', weight: 0, tier: 7 }
 ];
+
+const SCROLL_ITEM_DEFS = SCROLLS.map(s => ({
+  id: s.id, type: 'scroll', base: 'scroll', baseName: s.name, name: s.name,
+  icon: s.icon, spell: s.spell, cost: s.cost, sell: Math.max(1, Math.floor(s.cost * 0.5)),
+  tier: s.tier, damage: 0, drop: Math.max(4, 26 - s.tier * 3),
+  weight: s.weight || 0, volume: 1, schools: [], grade: null,
+  quality: 0, qualityId: 'rusty', magic: {}
+}));
+registerCatalogItems(SCROLL_ITEM_DEFS);
 
 const UI = '../../assets/sprites/ui/';
 
@@ -300,6 +310,7 @@ export const SHOP_STOCK = {
   forge: { weapons: [0, 1, 2, 3, 4, 5, 6, 7], armor: [], price: 0.9, sell: 0.55, magic: false },
   armor: { weapons: [], armor: [1, 2, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], price: 1, sell: 0.6, magic: false },
   magic: { weapons: [0, 5, 6, 10, 11], armor: [5, 16, 17, 18, 28], price: 1.25, sell: 0.58, magic: true, spellDiscount: 0.65, crystals: 2,
+    scrolls: SCROLLS.map(s => s.id),
     herbs: ['firepetal', 'iceflower', 'silverleaf', 'nightshade', 'dewdrop', 'crystalgrass', 'pine_needle'], herbPrice: 5 },
   jeweler: { weapons: [10, 11, 14, 15], armor: [4, 18, 27, 28], price: 1.6, sell: 0.75, magic: true, crystals: 5, noHeavy: true },
   market: { weapons: [0, 1, 5], armor: [1, 8, 24, 26], price: 0.95, sell: 0.5, berries: true, food: true,
