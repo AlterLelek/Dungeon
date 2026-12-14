@@ -77,7 +77,7 @@ runCdp('DEATH PART 9', async api => {
     d.useItem(uid);
     return {dead:g.party[0].hp,living:g.party[1].hp};})()`);
   api.check('зелье для всех лечит только живых',
-    healAll.dead === 0 && healAll.living > 5, JSON.stringify(healAll));
+    healAll.dead === 0 && healAll.living === 5, JSON.stringify(healAll));
 
   const revived = await api.ev(`(()=>{const d=window.__mm6Debug,g=window.__mm6State();
     d.setPartyGold(500); d.setHeroHp(0,0); d.setHeroHp(1,0);

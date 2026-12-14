@@ -106,18 +106,19 @@ try {
   await sleep(150);
 
   const initial = await report();
-  check('шесть контейнеров созданы', initial.containers.length === 6 &&
-    ['pockets','belt','purse','bag','chest','basket'].every(id => initial.containers.some(c => c.id === id)),
+  check('семь контейнеров созданы', initial.containers.length === 7 &&
+    ['pockets','purse','bag','chest','belt_potions','belt_scrolls','basket'].every(id => initial.containers.some(c => c.id === id)),
     JSON.stringify(initial.containers.map(c => c.id)));
   const acceptMap=Object.fromEntries(initial.containers.map(c=>[c.id,c.accept.join(',')]));
   check('строгие правила accept для каждой ёмкости',
     acceptMap.pockets === 'coin' && acceptMap.purse === 'herb,coin,crystal' &&
     acceptMap.bag === 'weapon' && acceptMap.chest === 'armor' &&
-    acceptMap.belt === 'potion,liquid,scroll' && acceptMap.basket === 'food,material,grenade,misc',
+    acceptMap.belt_potions === 'potion,liquid' && acceptMap.belt_scrolls === 'scroll' &&
+    acceptMap.basket === 'food,material,grenade,misc',
     JSON.stringify(acceptMap));
   const domTabs = await ev(`[...document.querySelectorAll('.containerTab')].map(b=>({text:b.textContent.trim(),title:b.title,aria:b.getAttribute('aria-label')}))`);
   check('вкладки контейнеров компактны: иконка и X/Y, полный текст в title',
-    domTabs.length === 6 && domTabs.every((t, i) =>
+    domTabs.length === 7 && domTabs.every((t, i) =>
       /^\S+\d+\/\d+/.test(t.text) && !/\s/.test(t.text.replace(/🔒/g, '')) &&
       t.title.includes(initial.tabs[i]) && /\d+\/\d+/.test(t.title) && t.aria === t.title),
     JSON.stringify(domTabs));
@@ -163,7 +164,8 @@ try {
   await ev(`(()=>{const g=window.__mm6State(),i=g.bag.findIndex(x=>x.uid==='${bagUid}');if(i>=0)g.bag.splice(i,1);return true;})()`);
 
   // Переполнение: все подходящие контейнеры закрыты, предмет обязан остаться в инвентаре.
-  await ev(`(()=>{window.__mm6Debug.setContainerCapacity('belt',0);
+  await ev(`(()=>{window.__mm6Debug.setContainerCapacity('belt_potions',0);
+    window.__mm6Debug.setContainerCapacity('belt_scrolls',0);
     window.__mm6Debug.setContainerCapacity('pockets',0);
     window.__mm6Debug.setContainerCapacity('purse',0);
     window.__mm6Debug.setContainerCapacity('bag',0);return true;})()`);
@@ -173,7 +175,8 @@ try {
   check('переполнение контейнера даёт тост', (await toast()).includes('переполнен'), await toast());
   check('переполнение не теряет предмет', overflow.found && overflow.container === null &&
     overflow.r.loose.includes('Переполненная трава'), JSON.stringify({ found: overflow.found, container: overflow.container }));
-  await ev(`(()=>{window.__mm6Debug.setContainerCapacity('belt',6);
+  await ev(`(()=>{window.__mm6Debug.setContainerCapacity('belt_potions',6);
+    window.__mm6Debug.setContainerCapacity('belt_scrolls',6);
     window.__mm6Debug.setContainerCapacity('pockets',8);
     window.__mm6Debug.setContainerCapacity('purse',1);
     window.__mm6Debug.setContainerCapacity('bag',16);return true;})()`);
@@ -191,16 +194,16 @@ try {
       weapon:get('${weaponUid}').container,armor:get('${armorUid}').container,
       food:get('${foodUid}').container};})()`);
   check('авто-подбор раскладывает строго по категориям',
-    placed.herb === 'purse' && placed.scroll === 'belt' && placed.weapon === 'bag' &&
+    placed.herb === 'purse' && placed.scroll === 'belt_scrolls' && placed.weapon === 'bag' &&
     placed.armor === 'chest' && placed.food === 'basket', JSON.stringify(placed));
 
   // Вес снаряжённого контейнера (пояс/мошна) увеличивает общий вес.
-  await ev(`(()=>{window.__mm6State().containers.belt.weight=3;return true;})()`);
+  await ev(`(()=>{window.__mm6State().containers.belt_potions.weight=3;return true;})()`);
   const weighted = await report();
   check('вес надетого контейнера прибавляется к нагрузке',
     weighted.weight === 3 && weighted.totalWeight === weighted.gearWeight + 3,
     JSON.stringify({ weight: weighted.weight, gear: weighted.gearWeight, total: weighted.totalWeight }));
-  await ev(`(()=>{window.__mm6State().containers.belt.weight=0;return true;})()`);
+  await ev(`(()=>{window.__mm6State().containers.belt_potions.weight=0;return true;})()`);
 
   // Ручное перекладывание: монета — единственный тип с двумя ёмкостями.
   await ev(`(()=>{window.__mm6Debug.setContainerCapacity('purse',5);
@@ -259,9 +262,9 @@ try {
   const beforeBelt = await report();
   const replaced = await ev(`window.__mm6Debug.replaceBelt('c2-belt')`);
   const afterBelt = await report();
-  const beltRow = afterBelt.containers.find(c => c.id === 'belt');
+  const beltRow = afterBelt.containers.find(c => c.id === 'belt_potions');
   check('замена пояса увеличивает ёмкость и сохраняет содержимое',
-    replaced && beltRow.capacity >= 9 && beltRow.weight === 2 && beltRow.used === beforeBelt.containers.find(c => c.id === 'belt').used &&
+    replaced && beltRow.capacity >= 9 && beltRow.weight === 2 && beltRow.used === beforeBelt.containers.find(c => c.id === 'belt_potions').used &&
     await ev(`!window.__mm6State().bag.some(x=>x.uid==='c2-belt')`), JSON.stringify(beltRow));
   check('вес нового пояса учтён в нагрузке', afterBelt.weight === 2 && afterBelt.totalWeight === afterBelt.gearWeight + 2,
     JSON.stringify({ weight: afterBelt.weight, total: afterBelt.totalWeight, gear: afterBelt.gearWeight }));
@@ -280,8 +283,8 @@ try {
   check('старый сейв загружается', savedCount && loaded && stripped.bags === afterCount,
     JSON.stringify({ savedCount, loaded, before: stripped.bags, after: afterCount }));
   check('миграция восстанавливает контейнеры и не теряет предметы',
-    migrated.ok && migrated.containers.length === 6 && migrated.containers.every(c => c.accept.length >= 0) &&
-    migrated.tabs.length === 6 && stripped.bags === afterCount,
+    migrated.ok && migrated.containers.length === 7 && migrated.containers.every(c => c.accept.length >= 0) &&
+    migrated.tabs.length === 7 && stripped.bags === afterCount,
     JSON.stringify({ ok: migrated.ok, errors: migrated.errors, loose: migrated.loose }));
 
   check('консоль без ошибок', consoleErrors.length === 0, JSON.stringify(consoleErrors));
