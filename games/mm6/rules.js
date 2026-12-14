@@ -175,13 +175,13 @@ export function skillForWeapon(w) {
 /* Лут: частый 40-70%, средний/редкий — по таблице. Редкие вещи приходят
    из гнёзд и кладов, а не из бесконечного гринда. */
 export const LOOT_TABLES = {
-  mouse:        { common: { chance: 1, gold: [1, 3] }, medium: { chance: 0.05, items: ['crystalgrass', 'scroll_1'] }, rare: { chance: 0.05, items: ['ring_1'], floor: true } },
-  mouse_wizard: { common: { chance: 1, gold: [2, 5] }, medium: { chance: 0.15, items: ['potion_mp', 'scroll_1'] }, rare: null },
-  mouse_king:   { common: { chance: 1, gold: [10, 25] }, medium: { chance: 0.25, items: ['food', 'potion_hp', 'potion_mp'] }, rare: { chance: 0.25, firstKillChance: 1, items: ['ring_1', 'crown'], floor: true, extra: { chance: 0.1, items: ['enchanted_bag'], floor: true } } },
-  spider:       { common: { chance: 1, items: ['poison_gland', 'silk'], gold: [2, 6] }, medium: null, rare: { chance: 0.1, items: ['scroll_poison'] } },
-  skeleton:     { common: { chance: 1, items: ['bone'], gold: [3, 8] }, medium: { chance: 0.15, items: ['shield'] }, rare: { chance: 0.12, items: ['helmet'], else: 'bone_dust' } },
-  goblin:       { common: { chance: 1, items: ['food'], gold: [3, 10] }, medium: { chance: 0.15, items: ['club_axe'] }, rare: { chance: 0.25, items: ['ore'] } },
-  devil:        { common: { chance: 1, gold: [10, 30] }, medium: { chance: 0.15, items: ['scroll_dark'] }, rare: { chance: 0.25, items: ['ring_3'], extra: { chance: 0.15, items: ['amulet'] } } }
+  mouse:        { common: { chance: 1, gold: [1, 3] }, medium: { chance: 0.05, items: ['crystalgrass', 'scroll_1', 'scroll_magic_arrow', 'scroll_mana'] }, rare: { chance: 0.05, items: ['ring_1'], floor: true } },
+  mouse_wizard: { common: { chance: 1, gold: [2, 5] }, medium: { chance: 0.15, items: ['potion_mp', 'scroll_1', 'scroll_heal_weak', 'scroll_protection', 'scroll_ice'] }, rare: { chance: 0.12, items: ['scroll_fire', 'scroll_teleport', 'scroll_lightning_all'] } },
+  mouse_king:   { common: { chance: 1, gold: [10, 25] }, medium: { chance: 0.25, items: ['food', 'potion_hp', 'potion_mp', 'scroll_heal', 'scroll_shield', 'scroll_light'] }, rare: { chance: 0.25, firstKillChance: 1, items: ['ring_1', 'crown'], floor: true, extra: { chance: 0.1, items: ['enchanted_bag', 'scroll_lightning_all', 'scroll_heal_all', 'scroll_quake'], floor: true } } },
+  spider:       { common: { chance: 1, items: ['poison_gland', 'silk'], gold: [2, 6] }, medium: null, rare: { chance: 0.1, items: ['scroll_poison', 'scroll_ice', 'scroll_stun'] } },
+  skeleton:     { common: { chance: 1, items: ['bone'], gold: [3, 8] }, medium: { chance: 0.15, items: ['shield'] }, rare: { chance: 0.12, items: ['helmet', 'scroll_heal_weak', 'scroll_protection', 'scroll_shield'], else: 'bone_dust' } },
+  goblin:       { common: { chance: 1, items: ['food'], gold: [3, 10] }, medium: { chance: 0.15, items: ['club_axe'] }, rare: { chance: 0.25, items: ['ore', 'scroll_magic_arrow', 'scroll_teleport', 'scroll_fire'] } },
+  devil:        { common: { chance: 1, gold: [10, 30] }, medium: { chance: 0.15, items: ['scroll_dark', 'scroll_vampire', 'scroll_quake'] }, rare: { chance: 0.25, items: ['ring_3', 'scroll_light', 'scroll_lightning_all', 'scroll_heal_all'], extra: { chance: 0.15, items: ['amulet'] } } }
 };
 export function lootTableFor(enemy) {
   const id = enemyId(enemy);
@@ -244,17 +244,17 @@ export const LAIR_TEMPLATES = {
   mouse_nest: {
     id: 'mouse_nest', name: 'Гнездо мышей',
     enemies: [{ id: 'mouse', count: [2, 4] }, { id: 'mouse', variant: 'wizard', count: 1 }, { id: 'mouse', variant: 'king', count: 1 }],
-    chests: [{ items: ['ring_1', 'gold'], gold: [8, 20] }, { items: ['gold', 'scroll_1'], gold: [5, 14] }]
+    chests: [{ items: ['ring_1', 'gold'], gold: [8, 20] }, { items: ['gold', 'scroll_1', 'scroll_magic_arrow', 'scroll_mana'], gold: [5, 14] }]
   },
   spider_lair: {
     id: 'spider_lair', name: 'Логово пауков',
     enemies: [{ id: 'spider', count: [3, 5] }, { id: 'spider', elite: true, count: 1 }],
-    chests: [{ items: ['silk', 'gold'], gold: [4, 12] }, { items: ['silk', 'potion_hp'], gold: [2, 8] }]
+    chests: [{ items: ['silk', 'gold'], gold: [4, 12] }, { items: ['silk', 'potion_hp', 'scroll_ice', 'scroll_stun'], gold: [2, 8] }]
   },
   bone_yard: {
     id: 'bone_yard', name: 'Костница',
     enemies: [{ id: 'skeleton', count: [3, 5] }, { id: 'skeleton', elite: true, leader: true, count: 1 }],
-    chests: [{ items: ['bone', 'gold'], gold: [6, 16] }]
+    chests: [{ items: ['bone', 'gold', 'scroll_heal_weak', 'scroll_shield', 'scroll_light'], gold: [6, 16] }]
   }
 };
 

@@ -322,14 +322,26 @@ export const ITEM_DB = catalog;
 export const ITEM_IDS = ITEM_DB.map(i => i.id);
 export const ITEM_BY_ID = new Map(ITEM_DB.map(i => [i.id, i]));
 export const ITEM_ID_SET = new Set(ITEM_IDS);
-export const itemById = id => ITEM_BY_ID.get(id) || null;
+/* Дополнительные записи (например, свитки) живут отдельно от базовых 202,
+   но доступны тем же itemById/itemInstance и генератору каталога. */
+const EXTRA_BY_ID = new Map();
+export function registerCatalogItems(defs){
+  (Array.isArray(defs) ? defs : []).forEach(def => {
+    if (def && def.id) EXTRA_BY_ID.set(def.id, def);
+  });
+  return EXTRA_BY_ID.size;
+}
+export function itemById(id){
+  return ITEM_BY_ID.get(id) || EXTRA_BY_ID.get(id) || null;
+}
 
 /* Локальный «mm6world-style» генератор: тип, урон и шанс выпадения уже лежат
    в записи; сеть не используется. Тир добычи задаёт вызывающая сторона. */
 export function catalogItems(type, tier){
   const numeric = tier !== null && tier !== undefined && (typeof tier === 'number' || /^\d+$/.test(String(tier)));
   const wanted = numeric ? clampTier(tier) : tier;
-  return ITEM_DB.filter(i => (!type || i.type === type) &&
+  const pool = EXTRA_BY_ID.size ? ITEM_DB.concat([...EXTRA_BY_ID.values()]) : ITEM_DB;
+  return pool.filter(i => (!type || i.type === type) &&
     (wanted === null || wanted === undefined || i.tier === wanted));
 }
 export function rollCatalogItem(type, tier, rng = Math.random){
