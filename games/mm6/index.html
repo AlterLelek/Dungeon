@@ -4882,9 +4882,9 @@ function shopTierRange(){
   const index=shopMapIndex();
   const settlement=shopSettlement()||{};
   const village=settlement.type==='village';
-  const maxTier=village?5:10;
-  const start=village?1:Math.min(1+shopCityOrdinal(index)*2,maxTier);
-  const span=village?5:3;
+  const maxTier=village?2:10;
+  const span=village?2:4;
+  const start=village?1:Math.min(1+shopCityOrdinal(index)*2,maxTier-span+1);
   return {min:start,max:Math.min(start+span-1,maxTier),index,type:settlement.type||'city'};
 }
 function shopItemInTier(item,range){
@@ -5414,6 +5414,46 @@ function allShopWeapons(){
   }));
   return out;
 }
+/* Витрина собирается по семействам: в каждом 2–3 позиции из тир-окна карты.
+   Ротация лишь сдвигает окно большего размера, поэтому не оставляет группу
+   с единственным товаром. */
+const SHOP_HERO_WEAPON_FAMILIES={
+  warrior:['sword','dagger','axe','mace'],
+  mage:['staff','dagger','mace'],
+  archer:['bow','spear','dagger']
+};
+const SHOP_CROSS_ARMOR_FAMILIES=['chainmail','shield','greaves','boots'];
+function shopWeaponFamilies(def,h){
+  const hero=SHOP_HERO_WEAPON_FAMILIES[(h&&h.def&&h.def.set)||'warrior']||SHOP_HERO_WEAPON_FAMILIES.warrior;
+  if(def.id==='forge'||def.id==='weapons') return hero;
+  if(def.id==='armory') return hero.slice(0,1);
+  if(def.id==='market') return hero.slice(0,2);
+  return [];
+}
+function shopArmorFamilies(def){
+  if(def.id==='armory'||def.id==='armor') return ARMOR_FAMILIES.map(f=>f.key);
+  if(def.id==='weapons'||def.id==='market') return SHOP_CROSS_ARMOR_FAMILIES.slice();
+  return [];
+}
+function shopFamilyWindow(list,range,rotation,maxCount){
+  const pool=list.filter(it=>shopItemInTier(it,range))
+    .sort((a,b)=>(Number(a.tier)||0)-(Number(b.tier)||0)||
+      String(a.name||'').localeCompare(String(b.name||''),'ru'));
+  if(!pool.length) return [];
+  const take=Math.min(pool.length,Math.max(2,Math.min(maxCount||3,pool.length)));
+  const offset=((Math.round(rotation)||0)%pool.length+pool.length)%pool.length;
+  const out=[];
+  for(let i=0;i<take;i++) out.push(pool[(offset+i)%pool.length]);
+  return out;
+}
+function shopWeaponDefs(family,h){
+  return ITEM_DB.filter(it=>it.type==='weapon'&&it.base===family).map(it=>({
+    name:itemDisplayName(it),catalogName:itemDisplayName(it),id:it.id,sprite:it.sprite,
+    tier:it.tier,weight:it.weight,schools:(it.schools||[]).slice(),grade:it.grade,
+    dmg:it.damage,kind:it.base,quality:it.quality,cost:2+it.tier*2,
+    set:(h&&h.def&&h.def.set)||'any',icon:'⚔',type:'weapon'
+  }));
+}
 function priceMult(def,base){
   const stock=SHOP_STOCK[def.id]||SHOP_STOCK.market;
   let m=stock.price||1;
@@ -5854,42 +5894,39 @@ function renderShop(){
   const rotation=mapIndex+stockPeriod();
 
   if(showsWeapons){
-    shopSec('Оружие · '+def.title+' · для '+h.def.name+' · тир '+tierRange.min+'–'+tierRange.max);
-    // Ассортимент зависит от карты и дня: список циклически сдвигается.
-    const weapons=allShopWeapons().filter(w=>w.set===h.def.set||w.set==='any');
-    const picked=[], seen=new Set();
-    (stock.weapons||[]).forEach((idx,i)=>{
-      const w=weapons[(idx+rotation+i*2)%weapons.length]; if(!w||isFists(w)) return;
-      if(!shopItemInTier(w,tierRange)) return;
-      if(def.id==='jeweler'&&w.kind==='bow') return;
-      // Один каталог-предмет не дублируется в списке несколькими D28-записями.
-      const key=w.catalogName||w.id||w.name;
-      if(seen.has(key)) return; seen.add(key);
-      picked.push(Object.assign({},w,{type:'weapon'}));
-    });
-    shopFamilyRows(picked,w=>addShopWeapon(def,w,h));
+    const families=shopWeaponFamilies(def,h);
+    if(families.length){
+      shopSec('Оружие · '+def.title+' · для '+h.def.name+' · тир '+tierRange.min+'–'+tierRange.max);
+      const picked=[];
+      families.forEach((family,i)=>{
+        picked.push(...shopFamilyWindow(shopWeaponDefs(family,h),tierRange,rotation+i*2,3));
+      });
+      shopFamilyRows(picked,w=>addShopWeapon(def,w,h));
+    }
   }
   if(showsArmor){
-    shopSec('Броня · '+ARMOR_SLOTS.length+' слотов · тир '+tierRange.min+'–'+tierRange.max);
-    const picked=[], seen=new Set();
-    (stock.armor||[]).forEach((idx,i)=>{
-      const a=ARMORS[(idx+rotation+i*3)%ARMORS.length]; if(!a||isStartingRags(a)) return;
-      if(stock.noHeavy&&a.def>=7) return;
-      if(!shopItemInTier(a,tierRange)) return;
-      const key=a.id||a.name;
-      if(seen.has(key)) return; seen.add(key);
-      picked.push(Object.assign({},a,{type:'armor'}));
-    });
-    shopFamilyRows(picked,a=>addShopArmor(def,a,h));
+    const families=shopArmorFamilies(def);
+    if(families.length){
+      shopSec('Броня · '+ARMOR_SLOTS.length+' слотов · тир '+tierRange.min+'–'+tierRange.max);
+      const picked=[];
+      families.forEach((family,i)=>{
+        const pool=ARMORS.filter(a=>!isStartingRags(a)&&a.base===family&&!(stock.noHeavy&&a.def>=7))
+          .map(a=>Object.assign({},a,{type:'armor'}));
+        picked.push(...shopFamilyWindow(pool,tierRange,rotation+i*2,3));
+      });
+      shopFamilyRows(picked,a=>addShopArmor(def,a,h));
+    }
   }
-  // Новый комплект: каждая лавка продаёт только свои группы/тиры.
-  EQUIPMENT_GROUPS.forEach(group=>{
-    const list=TIERED_EQUIPMENT.filter(a=>a.group===group.id&&(a.shops||[]).includes(def.id)&&
-      !(stock.noHeavy&&a.def>=7)&&shopItemInTier(a,tierRange));
-    if(!list.length) return;
-    shopSec(group.name+' · тир '+tierRange.min+'–'+tierRange.max);
-    list.forEach(a=>addShopArmor(def,a,h));
-  });
+  // Магическая лавка торгует только своими младшими комплектами.
+  if(def.id==='magic'){
+    EQUIPMENT_GROUPS.forEach(group=>{
+      const list=TIERED_EQUIPMENT.filter(a=>a.group===group.id&&(a.shops||[]).includes(def.id)&&
+        !(stock.noHeavy&&a.def>=7)&&shopItemInTier(a,tierRange));
+      if(!list.length) return;
+      shopSec(group.name+' · тир '+tierRange.min+'–'+tierRange.max);
+      list.forEach(a=>addShopArmor(def,a,h));
+    });
+  }
   // Каждый раздел усиления живёт только в своём здании.
   if(def.id==='forge'){ repairSection(h); reforgeSection(h,'all'); }
   if(def.id==='armor') reforgeSection(h,'armor');
@@ -7447,30 +7484,13 @@ function showInvDetail(cell,mode){
     (d.querySelector('.icard')||d).appendChild(hint);
   }
 }
-/* Парные доспехи рисуются на обеих конечностях: обувь, перчатки, поручи, поножи. */
+/* Парные доспехи (обувь, перчатки, поручи, поножи) рисуются одной иконкой на слот. */
 const PAIRED_ARMOR_KINDS={feet:'feet',boots:'feet',hands:'hands',gloves:'hands',
   bracers:'bracers',legs:'legs',greaves:'legs'};
 function pairedArmorKind(it,slotId){
   if(!it||it.type!=='armor') return '';
   const raw=String(it.slot||slotId||'');
   return PAIRED_ARMOR_KINDS[raw]||PAIRED_ARMOR_KINDS[slotId]||'';
-}
-function pairedWornPositions(slot,kind,spread){
-  const top=clamp(slot.y+slot.h/2-spread/2,0,100-spread);
-  const base=slot.x+slot.w/2;
-  let centers;
-  if(kind==='feet'){
-    // Левая нога — из слота, правая — на 15% правее.
-    centers=[base,base+15];
-  }else if(kind==='hands'||kind==='bracers'){
-    // Слоты рук стоят справа, поэтому левая рука зеркалит правую.
-    centers=[100-base,base];
-  }else{
-    // Поножи: две голени симметрично вокруг центра широкого слота.
-    centers=[base-10,base+10];
-  }
-  return centers.map((center,i)=>({side:i?'right':'left',
-    left:clamp(center-spread/2,0,100-spread),top}));
 }
 const STARTER_ROBE_SVG='<svg class="mq-robe" data-worn-slot="body" data-robe="starter" viewBox="0 0 200 350" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0">'+
   '<path d="M70 70 Q100 60 130 70 L135 180 Q135 200 125 200 L120 300 Q120 310 110 310 L90 310 Q80 310 80 300 L75 200 Q65 200 65 180 Z" fill="#5a3d2b" stroke="#3e2a1c" stroke-width="3"/>'+
@@ -7523,31 +7543,22 @@ function mannequinStage(){
       return '<div class="mq-worn" data-worn-slot="body" data-starting-robe="1"'+
         ' style="left:0;top:0;width:100%;height:100%;z-index:0">'+hidden+STARTER_ROBE_SVG+'</div>';
     }
-    const spread=slot.id==='weapon'||slot.id==='shield'?22:slot.id==='body'||slot.id==='cloak'?16:6;
-    const z=slot.id==='cloak'?0:1; // плащ всегда за спиной, остальные вещи поверх него
     const kind=pairedArmorKind(it,slot.id);
     // Обувь доступна из двух слотов (feet/boots): один предмет рисуем один раз.
     if(kind){
       if(renderedPairs.has(kind)) return '';
       renderedPairs.add(kind);
     }
-    let positions;
-    if(kind){
-      positions=pairedWornPositions(slot,kind,spread);
-    }else{
-      // Надетый слой центрируется по центру своего слота, а не по его левому верхнему углу.
-      const cx=slot.x+slot.w/2, cy=slot.y+slot.h/2;
-      positions=[{side:'',
-        left:clamp(cx-spread/2,0,100-spread),
-        top:clamp(cy-spread/2,0,100-spread)}];
-    }
+    // Парные SVG уже содержат обе конечности, поэтому слой нужен один на слот.
+    const spread=kind?slot.w:(slot.id==='weapon'||slot.id==='shield'?22:slot.id==='body'||slot.id==='cloak'?16:6);
+    const z=slot.id==='cloak'?0:1; // плащ всегда за спиной, остальные вещи поверх него
+    const cx=slot.x+slot.w/2, cy=slot.y+slot.h/2;
+    const left=clamp(cx-spread/2,0,100-spread);
+    const top=clamp(cy-spread/2,0,100-spread);
     const content=layers.map(l=>'<img '+layerAttrs(l)+' onerror="this.style.display=\'none\'">').join('');
-    return positions.map(p=>
-      '<div class="mq-worn" data-worn-slot="'+slot.id+'"'+
-        (p.side?' data-worn-side="'+p.side+'"':'')+
-        ' style="left:'+p.left+'%;top:'+p.top+'%;width:'+spread+'%;height:'+spread+'%;z-index:'+z+'">'+
-        content+'</div>'
-    ).join('');
+    return '<div class="mq-worn" data-worn-slot="'+slot.id+'"'+
+      ' style="left:'+left+'%;top:'+top+'%;width:'+spread+'%;height:'+spread+'%;z-index:'+z+'">'+
+      content+'</div>';
   }).join('');
   return '<div class="mq-stage">'+silhouette+'<div class="mq-worn-layer">'+worn+'</div>'+MANNEQUIN_SLOTS.map(slot=>{
     const it=heroSlotItem(hero,slot.id);
