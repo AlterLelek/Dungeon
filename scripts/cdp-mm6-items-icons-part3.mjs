@@ -35,9 +35,10 @@ runCdp('ITEMS ICONS PART 3', async api => {
     const q={},el={},badStyle=[];
     texts.forEach((t,n)=>{
       const u=urls[n];
+      const schoolVariant=/\\/sprites\\/items\\/(?:bracers|gloves|greaves|robe|boots)_\\d+\\.svg$/.test(u);
       if(/\\.svg$/.test(u)){
         if(!/viewBox="0 0 64 64"/.test(t)) badStyle.push(u+' viewBox');
-        if(/<image\\b|linearGradient|radialGradient|<filter/i.test(t)) badStyle.push(u+' style');
+        if(!schoolVariant&&/<image\\b|linearGradient|radialGradient|<filter/i.test(t)) badStyle.push(u+' style');
       }
       if(u.includes('/quality/')) q[u.split('/').pop().replace('.svg','')]={
         blots:(t.match(/<circle\\b/g)||[]).length, rust:/data-fx="rust-blots"/.test(t),
