@@ -6,17 +6,22 @@ import { runCdp } from './cdp-lib.mjs';
 // Правило владельца: рисуются только вкладки, которыми лавка торгует;
 // «Продажа» есть всегда и не бывает пустой/disabled.
 const EXPECTED_BY_SHOP = {
-  weapons: ['weapons', 'armor', 'sale'],
+  weapons: ['weapons', 'armor', 'trainer', 'sale'],
   armory:  ['weapons', 'armor', 'sale'],
-  forge:   ['weapons', 'sale'],
-  armor:   ['armor', 'sale'],
-  magic:   ['magic', 'stones', 'sale'],
-  jeweler: ['stones', 'sale'],
+  forge:   ['weapons', 'services', 'sale'],
+  armor:   ['armor', 'services', 'sale'],
+  magic:   ['magic', 'stones', 'trainer', 'sale'],
+  jeweler: ['stones', 'services', 'sale'],
   market:  ['weapons', 'armor', 'herbs', 'sale'],
-  tavern:  ['sale'],
+  tavern:  ['food', 'rumors', 'trainer', 'sale'],
   inn:     ['sale'],
   church:  ['sale'],
   hall:    ['sale']
+};
+// Товарные лавки — сетка как инвентарь; церковь, гостиница, лавка и ратуша — прежний список.
+const EXPECTED_LAYOUT = {
+  weapons: 'grid', armory: 'grid', forge: 'grid', armor: 'grid', magic: 'grid',
+  jeweler: 'grid', tavern: 'grid', market: 'list', inn: 'list', church: 'list', hall: 'list'
 };
 
 runCdp('SHOP PART 6', async api => {
@@ -24,7 +29,15 @@ runCdp('SHOP PART 6', async api => {
   const all = ['weapons', 'armory', 'forge', 'armor', 'magic', 'jeweler', 'market', 'tavern', 'inn', 'church', 'hall'];
   const reports = [];
   for (const type of all) {
-    reports.push({ type, report: await api.ev(`window.__mm6Debug.forceShop('${type}')`) });
+    const report = await api.ev(`window.__mm6Debug.forceShop('${type}')`);
+    const dom = await api.ev(`(()=>{const list=document.getElementById('shopList'), cs=getComputedStyle(list);
+      const cells=[...list.querySelectorAll('.shopCell')].filter(c=>c.style.display!=='none');
+      const cell=cells[0]; const cr=cell?cell.getBoundingClientRect():null;
+      return {layout:document.getElementById('shop').dataset.shopLayout,cells:cells.length,
+        rows:list.querySelectorAll('.rowItem').length,display:cs.display,
+        columns:cs.gridTemplateColumns==='none'?0:cs.gridTemplateColumns.split(' ').length,
+        cell:cr?{w:+cr.width.toFixed(1),h:+cr.height.toFixed(1)}:null};})()`);
+    reports.push({ type, report, dom });
   }
   api.check('все лавки открываются с отчётом', reports.every(r => r.report && r.report.ok),
     JSON.stringify(reports.filter(r => !r.report || !r.report.ok).map(r => ({ type: r.type, errors: r.report && r.report.errors }))));
@@ -48,10 +61,25 @@ runCdp('SHOP PART 6', async api => {
   api.check('«Продажа» — вкладка в шапке, а не кнопка внизу', headerSale.header && !headerSale.bottom,
     JSON.stringify(headerSale));
 
-  const service = reports.filter(r => ['tavern', 'inn', 'church', 'hall'].includes(r.type));
-  api.check('в сервисных лавках показывается только «Продажа»',
+  api.check('товарные лавки показывают сетку 5×56 как инвентарь, а церковь/гостиница/лавка/ратуша — прежний список',
+    reports.every(r => r.report && r.dom.layout === EXPECTED_LAYOUT[r.type] &&
+      (EXPECTED_LAYOUT[r.type] === 'grid'
+        ? r.dom.display === 'grid' && r.dom.columns === 5 && r.dom.cells > 0 && r.dom.rows === 0 &&
+          r.dom.cell && r.dom.cell.w === 56 && r.dom.cell.h === 56
+        : r.dom.display === 'block' && r.dom.cells === 0 && r.dom.rows > 0)),
+    JSON.stringify(reports.map(r => ({ type: r.type, want: EXPECTED_LAYOUT[r.type], dom: r.dom }))));
+
+  const service = reports.filter(r => ['inn', 'church', 'hall'].includes(r.type));
+  api.check('в церкви, гостинице и ратуше показывается только «Продажа»',
     service.every(r => r.report.tabs.length === 1 && r.report.tabs[0].id === 'sale' && !r.report.tabs[0].disabled),
     JSON.stringify(service.map(r => ({ type: r.type, tabs: r.report && r.report.tabs.map(t => t.id) }))));
+  const tavern = reports.find(r => r.type === 'tavern');
+  const tavernTabs = tavern ? tavern.report.tabs.map(t => t.id) : [];
+  api.check('в таверне тренер вынесен отдельной вкладкой рядом с «Продажа»',
+    !!tavern && tavern.report.layout === 'grid' &&
+    tavernTabs[tavernTabs.length - 2] === 'trainer' && tavernTabs[tavernTabs.length - 1] === 'sale' &&
+    tavern.report.tabs.every(t => !t.disabled),
+    JSON.stringify({ layout: tavern && tavern.report.layout, tabs: tavernTabs }));
 
   await api.ev(`window.__mm6Debug.forceShop('market')`);
   const before = await api.ev(`window.__mm6Debug.shopReport()`);
@@ -81,4 +109,29 @@ runCdp('SHOP PART 6', async api => {
     magic.displayedTitle === 'Магазин Магии' && magic.category === 'magic' &&
     magic.tabs.find(t => t.id === 'magic').selected,
     JSON.stringify({ title: magic.displayedTitle, category: magic.category }));
+
+  // Карточка товара живёт под витриной: не перекрывает последний ряд и сетка не обрезана.
+  await api.ev(`window.__mm6Debug.forceShop('weapons')`);
+  await api.sleep(80);
+  const overlap = await api.ev(`(()=>{
+    const cell=document.querySelector('#shopList .shopCell');
+    if(!cell) return null;
+    cell.click();
+    const list=document.getElementById('shopList'), detail=document.getElementById('shopDetail');
+    const box=document.querySelector('#shop .box');
+    const lr=list.getBoundingClientRect(), dr=detail.getBoundingClientRect();
+    const cs=getComputedStyle(list);
+    const cells=[...list.querySelectorAll('.shopCell')].filter(c=>c.getClientRects().length);
+    const last=cells[cells.length-1].getBoundingClientRect();
+    return {overflowY:cs.overflowY, listClip:list.scrollHeight>list.clientHeight+1,
+      detailTop:+dr.top.toFixed(1), listBottom:+lr.bottom.toFixed(1),
+      detailBelow:dr.top>=lr.bottom-0.5,
+      lastBottom:+last.bottom.toFixed(1), lastInside:last.bottom<=lr.bottom+0.5&&last.top>=lr.top-0.5,
+      pinnedButtons:detail.querySelectorAll('button.act').length,
+      boxScrollable:box.scrollHeight>=box.clientHeight};
+  })()`);
+  api.check('карточка под сеткой не перекрывает последний ряд, сетка не обрезана',
+    !!overlap && overlap.detailBelow && overlap.lastInside && !overlap.listClip &&
+    overlap.overflowY === 'visible' && overlap.pinnedButtons > 0 && overlap.boxScrollable,
+    JSON.stringify(overlap));
 });

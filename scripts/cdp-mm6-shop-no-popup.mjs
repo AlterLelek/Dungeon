@@ -21,8 +21,16 @@ runCdp('SHOP NO POPUP PART 3', async api => {
   await api.sleep(2500);
   const before = await api.ev(shopState);
   // Кнопка покупки рисует цену SVG-монетой (.coinVal), а не эмодзи 🪙.
-  const bought = await api.ev(`(()=>{const b=[...document.querySelectorAll('#shopList button.act')]
-    .find(x=>!x.disabled&&x.querySelector('.coinVal,.coin')); if(!b) return false; b.click(); return true;})()`);
+  // В сетке витрины она находится в карточке под списком после нажатия на плитку.
+  const bought = await api.ev(`(()=>{
+    const find=()=>[...document.querySelectorAll('#shopDetail button.act')]
+      .find(x=>!x.disabled&&x.querySelector('.coinVal,.coin'));
+    for(const cell of document.querySelectorAll('#shopList .shopCell')){
+      if(!cell.getClientRects().length) continue;
+      cell.click();
+      const b=find(); if(b){ b.click(); return true; }
+    }
+    return false;})()`);
   await api.sleep(150);
   const after = await api.ev(shopState);
   api.check('покупка не открывает диалог и тост поверх лавки',
@@ -39,8 +47,15 @@ runCdp('SHOP NO POPUP PART 3', async api => {
     JSON.stringify({ open: later.open, dialogueShown: later.dialogueShown, toastShown: later.toastShown }));
 
   await api.ev(`window.__mm6Debug.forceShop('tavern'); true`);
-  const rumor = await api.ev(`(()=>{const b=[...document.querySelectorAll('#shopList button.act')]
-    .find(x=>/Слушать/.test(x.textContent||'')); if(!b) return false; b.click(); return true;})()`);
+  const rumor = await api.ev(`(()=>{
+    const tab=document.querySelector('#shopTabs [data-shop-tab="rumors"]'); if(tab) tab.click();
+    const cell=[...document.querySelectorAll('#shopList .shopCell')]
+      .find(c=>(c.dataset.name||'').includes('Слушать разговоры'));
+    if(!cell) return false;
+    cell.click();
+    const b=[...document.querySelectorAll('#shopDetail button.act')]
+      .find(x=>/Слушать/.test(x.textContent||'')); if(!b) return false;
+    b.click(); return true;})()`);
   await api.sleep(150);
   const dialogue = await api.ev(shopState);
   api.check('реплика NPC по-прежнему открывает диалог',

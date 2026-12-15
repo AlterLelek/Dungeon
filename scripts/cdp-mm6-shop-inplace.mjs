@@ -47,8 +47,17 @@ await runCdp('SHOP IN-PLACE PART 5', async api => {
     await api.ev(`window.__mm6Debug.setPartyGold(5000);${dead}window.__mm6Debug.forceShop(${JSON.stringify(kind)});true`);
     await api.ev(mark);
     const before = await api.ev(report);
-    const clicked = await api.ev(`(()=>{const b=[...document.querySelectorAll('#shopList button.act')]
-      .find(x=>!x.disabled); if(!b) return null; const t=b.textContent.trim().slice(0,28); b.click(); return t;})()`);
+    // В лавках-сетках кнопка действия лежит в карточке под витриной: открываем её плиткой.
+    const clicked = await api.ev(`(()=>{
+      const direct=[...document.querySelectorAll('#shopList button.act')].find(x=>!x.disabled);
+      if(direct){ const t=direct.textContent.trim().slice(0,28); direct.click(); return t; }
+      for(const cell of document.querySelectorAll('#shopList .shopCell')){
+        if(!cell.getClientRects().length) continue;
+        cell.click();
+        const b=[...document.querySelectorAll('#shopDetail button.act')].find(x=>!x.disabled);
+        if(b){ const t=b.textContent.trim().slice(0,28); b.click(); return t; }
+      }
+      return null;})()`);
     await api.sleep(140);
     const after = await api.ev(report);
     rows.push({ kind, clicked, before, after });

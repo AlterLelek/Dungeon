@@ -85,12 +85,17 @@ runCdp('DURABILITY PART 5', async api => {
   const beforeGold = await api.ev(`window.__mm6State().gold`);
   await api.ev(`window.__mm6Debug.forceShop('forge'); true`);
   await api.sleep(200);
+  // Ремонт — отдельная вкладка услуг кузницы; в сетке кнопка открывается в карточке товара.
+  await api.ev(`(()=>{const tab=document.querySelector('#shopTabs [data-shop-tab="services"]');
+    if(tab) tab.click(); return true;})()`);
+  await api.sleep(80);
   const shop = await api.ev(`(()=>{const l=document.getElementById('shopList');
-    const rows=[...l.querySelectorAll('.rowItem')];
-    const row=rows.find(r=>r.textContent.includes('Тестовый ржавый клинок'));
-    if(!row) return {found:false,txt:l.textContent.slice(0,200)};
-    const btn=row.querySelector('button.act');
-    return {found:true,text:row.textContent,button:btn?btn.textContent:null,
+    const cell=[...l.querySelectorAll('.shopCell')]
+      .find(c=>(c.dataset.name||'').includes('Тестовый ржавый клинок'));
+    if(!cell) return {found:false,txt:l.textContent.slice(0,200)};
+    cell.click();
+    const btn=document.querySelector('#shopDetail button.act');
+    return {found:true,text:cell.textContent,button:btn?btn.textContent:null,
       disabled:btn?btn.disabled:null};})()`);
   api.check('в кузнице есть раздел «Починка» и кнопка починки',
     !!shop.found && /Починка/.test(await api.ev(`document.getElementById('shopList').textContent`)) &&
@@ -98,9 +103,15 @@ runCdp('DURABILITY PART 5', async api => {
     JSON.stringify(shop));
 
   const cost = (await bagItem('rusty')).repair;
-  await api.ev(`(()=>{const row=[...document.querySelectorAll('#shopList .rowItem')]
-    .find(r=>r.textContent.includes('Тестовый ржавый клинок'));
-    row.querySelector('button.act').click(); return true;})()`);
+  await api.ev(`(()=>{const find=()=>[...document.querySelectorAll('#shopDetail button.act')]
+      .find(b=>/починить/.test(b.textContent||''));
+    let btn=find();
+    if(!btn){
+      const cell=[...document.querySelectorAll('#shopList .shopCell')]
+        .find(c=>(c.dataset.name||'').includes('Тестовый ржавый клинок'));
+      cell.click(); btn=find();
+    }
+    btn.click(); return true;})()`);
   await api.sleep(220);
   const repaired = await bagItem('rusty');
   const afterGold = await api.ev(`window.__mm6State().gold`);

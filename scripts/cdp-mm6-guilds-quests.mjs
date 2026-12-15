@@ -103,13 +103,14 @@ try {
   const novice = await ev('window.__mm6Debug.carryingReport()');
   check('новичок получает одну ёмкость и карманы', novice.ok && novice.heroes.every(h => h.rank === 1 &&
     JSON.stringify(h.carrying) === JSON.stringify(['bag'])) && novice.available.includes('pockets') &&
-    novice.available.includes('purse') && novice.containers.find(c => c.id === 'belt').locked,
+    novice.available.includes('purse') &&
+    ['belt_potions', 'belt_scrolls'].every(id => novice.containers.find(c => c.id === id).locked),
     JSON.stringify({ heroes: novice.heroes, available: novice.available }));
   await ev(`(()=>{const g=window.__mm6State();g.party.forEach((h,i)=>window.__mm6Debug.setGuildRank(i,'expert'));return true;})()`);
   const expert = await ev('window.__mm6Debug.carryingReport()');
   check('эксперт получает сумку, сундук и пояс', expert.ok && expert.heroes.every(h => h.rank === 3 &&
     JSON.stringify(h.carrying) === JSON.stringify(['bag', 'chest', 'belt'])) &&
-    expert.containers.filter(c => ['bag', 'chest', 'belt'].includes(c.id)).every(c => !c.locked),
+    expert.containers.filter(c => ['bag', 'chest', 'belt_potions', 'belt_scrolls'].includes(c.id)).every(c => !c.locked),
     JSON.stringify(expert.heroes));
   const auto = await ev(`(()=>{const g=window.__mm6State(),h=g.party[0];
     const before=(h.skillXp||{}).carrying||0;

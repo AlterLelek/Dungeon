@@ -132,7 +132,7 @@ runCdp('FINAL PART 10', async api => {
   // Часть 6: правило владельца — только торгуемые вкладки, «Продажа» всегда.
   const shopTypes = ['weapons','armory','forge','armor','magic','jeweler','market','tavern','inn','church','hall'];
   const shopReports = await api.ev(`(()=>{const out=[]; for(const t of ${JSON.stringify(shopTypes)}) out.push({t,report:window.__mm6Debug.forceShop(t)}); return out;})()`);
-  const expected = {weapons:['weapons','armor','sale'],armory:['weapons','armor','sale'],forge:['weapons','sale'],armor:['armor','sale'],magic:['magic','stones','sale'],jeweler:['stones','sale'],market:['weapons','armor','herbs','sale'],tavern:['sale'],inn:['sale'],church:['sale'],hall:['sale']};
+  const expected = {weapons:['weapons','armor','trainer','sale'],armory:['weapons','armor','sale'],forge:['weapons','services','sale'],armor:['armor','services','sale'],magic:['magic','stones','trainer','sale'],jeweler:['stones','services','sale'],market:['weapons','armor','herbs','sale'],tavern:['food','rumors','trainer','sale'],inn:['sale'],church:['sale'],hall:['sale']};
   await api.ev(`window.__mm6Debug.forceShop('weapons')`);
   const saleSlot = await api.ev(`(()=>({header:!!document.querySelector('#shopTabs [data-sale="1"]'), bottom:!!document.querySelector('#shopList [data-sale="1"]')}))()`);
   const tabsOk = shopReports.every(r => r.report && JSON.stringify(r.report.tabs.map(x=>x.id)) === JSON.stringify(expected[r.t]) && r.report.tabs.some(x=>x.id==='sale') && r.report.tabs.every(x=>!x.disabled));

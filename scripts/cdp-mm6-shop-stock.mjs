@@ -57,11 +57,24 @@ runCdp('SHOP STOCK PART 3', async api => {
       left: shop && shop.stockLeft }));
 
   // Покупка первого доступного товара уменьшает остаток ровно на единицу.
-  const beforeKey = await api.ev(`(()=>{const r=[...document.querySelectorAll('#shopList .rowItem')]
-    .find(x=>x.dataset.stockKey&&[...x.querySelectorAll('button.act')].some(b=>!b.disabled));
-    if(!r) return null; const b=[...r.querySelectorAll('button.act')].find(b=>!b.disabled);
-    const key=r.dataset.stockKey, before=window.__mm6State().stockLeft[key];
-    b.click(); return {key,before};})()`);
+  // В сетке кнопка покупки живёт в карточке под витриной: сначала нажимаем плитку товара.
+  const beforeKey = await api.ev(`(()=>{
+    const candidates=[...document.querySelectorAll('#shopList .rowItem[data-stock-key], #shopList .shopCell[data-stock-key]')]
+      .filter(r=>r.getClientRects().length>0);
+    for(const r of candidates){
+      let b=null;
+      if(r.classList.contains('shopCell')){
+        r.click();
+        const detail=document.getElementById('shopDetail');
+        b=[...detail.querySelectorAll('button.act')].find(x=>!x.disabled);
+      }else{
+        b=[...r.querySelectorAll('button.act')].find(x=>!x.disabled);
+      }
+      if(!b) continue;
+      const key=r.dataset.stockKey, before=window.__mm6State().stockLeft[key];
+      b.click(); return {key,before};
+    }
+    return null;})()`);
   await api.sleep(180);
   const after = beforeKey ? await api.ev(`window.__mm6State().stockLeft[${JSON.stringify(beforeKey.key)}]`) : null;
   api.check('покупка уменьшает остаток в состоянии игры',

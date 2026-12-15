@@ -63,14 +63,17 @@ runCdp('PART 6.5 MANUAL VERIFY', async api => {
   const coin = await api.ev(`(()=>{
     const d=window.__mm6Debug;
     d.forceShop('weapons');
-    const shopBtns=[...document.querySelectorAll('#shopList button')].filter(b=>b.dataset.price);
-    const imgs=[...document.querySelectorAll('#shopList .coin')];
+    const cell=document.querySelector('#shopList .shopCell');
+    if(cell) cell.click();
+    const shopBtns=[...document.querySelectorAll('#shopDetail button.act')].filter(b=>b.dataset.price);
+    const imgs=[...document.querySelectorAll('#shopDetail .coin')];
     const res=document.querySelector('#shopRes .coin');
     const report=d.shopReport();
-    return {prices:shopBtns.length,imgs:imgs.length,res:!!res,ok:report.ok,
+    return {prices:shopBtns.length,reportPrices:report.buyButtons,imgs:imgs.length,res:!!res,ok:report.ok,
       sample:shopBtns[0]?{price:shopBtns[0].dataset.price,text:shopBtns[0].textContent,img:!!shopBtns[0].querySelector('img.coin')}:null};
   })()`);
-  api.check('3a. Цены покупки рисуют SVG-монету и data-price', coin.prices > 0 && coin.imgs >= coin.prices && coin.res && coin.ok,
+  api.check('3a. Цены покупки рисуют SVG-монету и data-price',
+    coin.prices > 0 && coin.reportPrices > 0 && coin.imgs >= coin.prices && coin.res && coin.ok,
     JSON.stringify(coin));
 
   const sale = await api.ev(`(()=>{
@@ -79,10 +82,16 @@ runCdp('PART 6.5 MANUAL VERIFY', async api => {
     d.addItemBySpec({id:'sale_junk',type:'misc',name:'Хлам на продажу',icon:'•',cost:10,sell:5});
     const tab=document.querySelector('#shopTabs [data-shop-tab="sale"]');
     if(tab) tab.click();
-    const row=document.querySelector('#shopList .rowItem');
-    return {tab:!!tab,row:!!row,coin:!!(row&&row.querySelector('.coin')),text:row?row.textContent.slice(0,120):''};
+    const cell=document.querySelector('#shopList .shopCell');
+    if(cell) cell.click();
+    const detail=document.getElementById('shopDetail');
+    const btn=detail.querySelector('button.act.sell');
+    const sub=detail.querySelector('[data-card-sub]');
+    return {tab:!!tab,cell:!!cell,sell:!!btn,coin:!!(sub&&sub.querySelector('.coin')),
+      subText:sub?sub.textContent:'',text:detail?detail.textContent.slice(0,160):''};
   })()`);
-  api.check('3b. Вкладка «Продажа» показывает цену с SVG-монетой', sale.tab && sale.row && sale.coin && /Продажа/.test(sale.text), JSON.stringify(sale));
+  api.check('3b. Вкладка «Продажа» показывает цену с SVG-монетой',
+    sale.tab && sale.cell && sale.sell && sale.coin && /Цена продажи/.test(sale.subText), JSON.stringify(sale));
 
   // 4. Dialog clipping at narrow widths.
   const widths = [];
@@ -98,15 +107,17 @@ runCdp('PART 6.5 MANUAL VERIFY', async api => {
   }
   await api.viewport(1280, 800);
 
-  // 6. Coin item stack of 10 per cell.
+  // 6. Coins go straight to the treasury instead of occupying bag cells.
   const stacks = await api.ev(`(()=>{
     const d=window.__mm6Debug;
+    const before=window.__mm6State().gold;
     for(let i=0;i<3;i++) d.addItemBySpec({id:'coin',type:'coin',name:'Монеты',icon:'🪙',count:10,cost:1,sell:1});
     const g=window.__mm6State();
     const cells=g.bag.filter(i=>i.type==='coin').map(i=>i.count);
-    return {cells,max:Math.max(...cells),total:cells.reduce((a,b)=>a+b,0)};
+    return {before,gold:g.gold,delta:g.gold-before,cells};
   })()`);
-  api.check('6. Монеты лежат стопками не больше 10 в клетке', stacks.cells.length >= 3 && stacks.max <= 10 && stacks.total === 30, JSON.stringify(stacks));
+  api.check('6. Монеты сразу уходят в казну, а не занимают клетки сумки',
+    stacks.delta === 30 && stacks.cells.length === 0, JSON.stringify(stacks));
 
   // 6. Herb coverage.
   const herbs = await api.ev(`(()=>window.__mm6Debug.herbReport())()`).catch(()=>null);

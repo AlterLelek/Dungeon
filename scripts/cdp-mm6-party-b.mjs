@@ -361,7 +361,7 @@ try {
     JSON.stringify({ title: magic && magic.displayedTitle, categories: magic && magic.categories.map(c => c.title), errors: magic && magic.errors }));
   check('в шапке лавки есть вкладка «Продажа»', magic.saleTab && !magic.saleOnly, JSON.stringify({ saleTab: magic.saleTab }));
   const armory = await ev(`window.__mm6Debug.forceShop('armory')`);
-  const shopNames = await ev(`[...document.querySelectorAll('#shopList .rowItem .info b')].map(b=>b.textContent)`);
+  const shopNames = await ev(`[...document.querySelectorAll('#shopList .rowItem .info b, #shopList .shopCell .shopCellLabel b')].map(b=>b.textContent)`);
   check('названия товаров несут качество/стихии каталога',
     armory && armory.ok && shopNames.some(n => /Ржавый|Острый|пламени|света|крови|льда|воды|земли|ветра|дым/i.test(n)),
     JSON.stringify(shopNames.slice(0, 6)));

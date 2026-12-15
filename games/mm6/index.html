@@ -512,24 +512,37 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 body.no-npc-gestures #shopSeller g{animation:none!important;transition:none!important}
 /* Ассортимент слева, разбивка по разделам справа — как два столбца инвентаря. */
 #shopBody{display:flex;gap:12px;align-items:flex-start}
-/* Витрина — сетка 5×5 как инвентарь: разделы и заголовки семейств занимают всю строку,
-   товары — компактные плитки 56–70 px без внутренней прокрутки. */
-#shopList{display:grid;grid-template-columns:repeat(5,minmax(56px,70px));gap:5px;
-  justify-content:space-between;align-content:start;flex:1;min-width:0;
-  max-height:calc(92vh - 250px);overflow:hidden}
-#shopList>.sec,#shopList>.shopGroupHead{grid-column:1/-1}
-#shopList>.rowItem{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;
-  gap:2px 4px;margin:0;padding:4px;min-height:56px;max-height:70px;overflow:hidden}
-#shopList>.rowItem .ic,#shopList>.rowItem img.ic,#shopList>.rowItem .itemStack{
-  width:34px;height:34px;font-size:28px;flex:0 0 34px}
-#shopList>.rowItem img.ic,#shopList>.rowItem .itemStack img{
-  width:34px;height:34px;max-width:34px;max-height:34px}
-#shopList>.rowItem .info{flex:1 1 calc(100% - 40px);min-width:0;font-size:9px;line-height:1.15}
-#shopList>.rowItem .info b{font-size:9px}
-#shopList>.rowItem .info small{display:block;max-width:100%;font-size:7px;line-height:1.1;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#shopList>.rowItem .act{flex:1 1 45%;min-height:17px;padding:1px 4px;font-size:8px}
-#shopList>.rowItem>span.ellip{display:none}
+/* Список по умолчанию (церковь, гостиница, лавка, ратуша): прежние строки .rowItem
+   без фиксированной высоты и обрезки — окно лавки прокручивается целиком. */
+#shopList{flex:1;min-width:0}
+/* Товарные лавки: витрина-сетка как инвентарь 5×56 px, разделы и семейства —
+   на всю ширину строки, карточка товара живёт под сеткой и ничего не перекрывает. */
+#shop[data-shop-layout="grid"] #shopList{display:grid;grid-template-columns:repeat(5,minmax(0,56px));gap:3px;
+  justify-content:start;align-content:start;padding:6px;border:1px solid rgba(255,255,255,.1);border-radius:10px;
+  background:rgba(0,0,0,.2)}
+#shop[data-shop-layout="grid"] #shopList>.sec,
+#shop[data-shop-layout="grid"] #shopList>.shopGroupHead{grid-column:1/-1}
+#shop[data-shop-layout="grid"] #shopList>.sec{margin:6px 0 0;padding:2px 6px;border:1px solid rgba(255,255,255,.1);
+  border-radius:6px;background:rgba(255,255,255,.03);font-size:9px;letter-spacing:1.2px;line-height:1.3;
+  white-space:normal;overflow-wrap:anywhere}
+#shop[data-shop-layout="grid"] #shopList>.sec:first-child{margin-top:0}
+#shop[data-shop-layout="grid"] #shopList>.shopGroupHead{margin:4px 0 0;padding-bottom:1px;font-size:9px;
+  white-space:normal;overflow-wrap:anywhere}
+#shop[data-shop-layout="grid"] #shopList>.invCell{width:56px;height:56px}
+.shopCell{cursor:pointer}
+/* Название и подпись плитки скрыты визуально, но доступны скринридеру и поиску по тексту. */
+.shopCell .shopCellLabel{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
+  clip:rect(0 0 0 0);clip-path:inset(50%);border:0;white-space:nowrap}
+.shopCell .shopCellIcon{display:flex;align-items:center;justify-content:center;width:100%;height:100%;pointer-events:none}
+.shopCell .shopCellIcon>.ic{display:flex;align-items:center;justify-content:center;width:44px;height:44px;
+  font-size:28px;line-height:1;text-align:center}
+.shopCell .shopCellIcon>img.ic{width:44px;height:44px;max-width:44px;max-height:44px;object-fit:contain;image-rendering:pixelated}
+.shopCell .shopCellIcon>.itemStack{width:44px;height:44px;flex:0 0 44px}
+.shopCell .shopCellIcon>.itemStack>img{width:44px;height:44px;max-width:44px;max-height:44px;object-fit:contain}
+/* Выбор жидкости для зачарования в карточке услуги. */
+.icardControls{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 2px}
+.icardControls select{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.18);border-radius:6px;
+  padding:4px 6px;color:#fff3d0;font-size:10px}
 #shopCategories{flex:0 0 clamp(150px,26%,210px);position:sticky;top:6px;border:1px solid rgba(251,191,36,.28);border-radius:10px;
   padding:8px 9px;background:rgba(6,8,18,.82);font-size:10px;color:#9fb0d8;line-height:1.35}
 #shopCategories h3{margin:0 0 6px}
@@ -652,7 +665,7 @@ body.map-open #party .pface,body.map-open #worldNpcSprite{display:none}
   /* На узких окнах диалог раньше уходил левым краем за экран: right:230px + width:372px. */
   .npcDialogue:not(.in-shop){left:8px!important;right:8px!important;width:auto!important;max-width:none}
 }
-@media (max-width:620px){.invBody,#shopBody{flex-direction:column;align-items:stretch}.mannequin{width:100%;flex:none}.mq-stage{max-width:min(220px,72vw)}.invGrid{grid-template-columns:repeat(5,minmax(0,1fr))}#shopCategories{position:static;flex:none}.box{padding:13px}}
+@media (max-width:620px){.invBody,#shopBody{flex-direction:column;align-items:stretch}.mannequin{width:100%;flex:none}.mq-stage{max-width:min(220px,72vw)}.invGrid,#shop[data-shop-layout="grid"] #shopList{grid-template-columns:repeat(5,minmax(0,1fr))}#shop[data-shop-layout="grid"] #shopList>.invCell{width:auto}#shopCategories{position:static;flex:none}.box{padding:13px}}
 /* ===== РАЗМЕР ЭКРАНА: ПК / ГОРИЗОНТАЛЬ / ВЕРТИКАЛЬ ТЕЛЕФОНА ===== */
 @media (min-width:1100px) and (min-height:700px){
   #start .box{width:min(748px,92vw)}
@@ -5324,11 +5337,11 @@ function toggleShop(open,type){
   }
   return openShop(wanted,null,cell);
 }
-function shopSec(title){
+function shopSec(title,category){
   const d=document.createElement('div'); d.className='sec'; d.textContent=title;
-  const category=shopCategoryFromTitle(title); d.dataset.shopCategory=category||'';
+  const cat=category||shopCategoryFromTitle(title); d.dataset.shopCategory=cat||'';
   $('shopList').appendChild(d);
-  shopCategories.push({title,rows:0,category});
+  shopCategories.push({title,rows:0,category:cat});
 }
 /* Подзаголовок семейства внутри раздела: категорию не меняет, поэтому фильтр
    вкладок продолжает показывать его вместе с родительским разделом. */
@@ -5393,38 +5406,91 @@ function consumeShopStock(key){
   game.stockLeft[key]=left;
   return left;
 }
-function shopRow(icon,name,sub,buttons,mode,card){
-  const r=document.createElement('div'); r.className='rowItem';
+function shopPlainText(html){
+  return String(html==null?'':html).replace(/<img\b[^>]*>/gi,'').replace(/<[^>]*>/g,'');
+}
+/* Строка списка (старые лавки) или плитка витрины-сетки (товарные лавки).
+   В сетке кнопки действия переезжают в карточку под витриной и показываются
+   по нажатию на товар; двойной клик запускает основное действие сразу. */
+function shopRow(icon,name,sub,buttons,mode,card,opts){
+  const options=opts||{};
+  const iconMarkup=iconHtml(icon);
   const stock=shopStockFor(name,mode,card);
   if(stock){
     sub+=' · '+(stock.left>0?'в наличии '+stock.left:'нет в наличии');
     if(stock.left<=0) buttons.forEach(b=>{ if(b&&!b.disabled){ b.disabled=true; b.title='Товар распродан'; b.appendChild(document.createTextNode(' ⚠')); } });
   }
-  r.innerHTML=iconHtml(icon)+'<div class="info"><b class="ellip">'+esc(name)+'</b><small>'+sub+'</small></div>'+
-    (mode?'<span class="ellip" style="font-size:8px;color:#9fb0d8;max-width:78px;text-align:right">'+mode+'</span>':'');
-  buttons.forEach(b=>r.appendChild(b)); $('shopList').appendChild(r);
+  const activeButtons=buttons.filter(Boolean);
+  activeButtons.forEach(b=>shopRowButtons.push(b));
   if(stock&&stock.left>0){
-    r.dataset.stockKey=stock.key;
-    buttons.forEach(b=>{
-      if(!b||b.disabled||typeof b.onclick!=='function') return;
+    activeButtons.forEach(b=>{
+      if(b.disabled||typeof b.onclick!=='function') return;
       const fn=b.onclick;
       b.onclick=()=>{ pendingShopStockKey=stock.key; try{ fn(); } finally { pendingShopStockKey=null; } };
     });
   }
-  if(card){
-    const key=card.uid||card.id||card.name;
-    r.dataset.shopCard=key;
-    r.dataset.cardTier=String(card.tier||itemTierNumber(card)||'');
-    r.dataset.cardFamily=card.family||((itemFamilyOf(card)||{}).key||'');
-    r.dataset.cardSlot=card.slot||'';
-    r.dataset.cardCategory=card.armorCategory||'';
-    r.addEventListener('mouseenter',()=>{ if(!shopCardPin) showShopDetail(card,'hint'); });
-    r.addEventListener('focus',()=>{ if(!shopCardPin) showShopDetail(card,'hint'); });
-    r.addEventListener('click',e=>{
-      if(e.target.closest('button')||e.target.closest('select')) return;
-      if(shopCardPin===key){ shopCardPin=null; resetShopDetail(); return; }
-      shopCardPin=key; showShopDetail(card,'full');
+  const subText=shopPlainText(sub);
+  const key=card?(card.uid||card.id||card.name):('row'+(++shopRowSeq));
+  if(shopLayout==='grid'){
+    const cell=document.createElement('button');
+    cell.type='button';
+    cell.className='invCell shopCell';
+    cell.dataset.name=name||'';
+    cell.dataset.sub=subText;
+    cell.dataset.mode=mode||'';
+    cell.dataset.shopKey=key;
+    cell.title=(name||'')+(subText?' — '+subText:'');
+    cell.setAttribute('aria-label',(name||'')+(subText?' — '+subText:''));
+    if(stock&&stock.left>0) cell.dataset.stockKey=stock.key;
+    if(card){
+      cell.dataset.shopCard=key;
+      cell.dataset.cardTier=String(card.tier||itemTierNumber(card)||'');
+      cell.dataset.cardFamily=card.family||((itemFamilyOf(card)||{}).key||'');
+      cell.dataset.cardSlot=card.slot||'';
+      cell.dataset.cardCategory=card.armorCategory||'';
+    }
+    const actionLabels=activeButtons.map(b=>String(b.textContent||'')).filter(Boolean).join(' ');
+    cell.innerHTML='<span class="shopCellIcon">'+iconMarkup+'</span><span class="shopCellLabel"><b>'+esc(name||'')+
+      '</b> <small>'+esc(subText)+(actionLabels?' '+esc(actionLabels):'')+'</small></span>';
+    const payload={key,iconHtml:iconMarkup,name:name||'',subHtml:sub,mode:mode||'',
+      buttons:activeButtons,card:card||null,controls:options.controls||null};
+    cell.addEventListener('mouseenter',()=>{ if(!shopCardPin) showShopDetail(card,'hint',payload); });
+    cell.addEventListener('focus',()=>{ if(!shopCardPin) showShopDetail(card,'hint',payload); });
+    cell.addEventListener('dblclick',e=>{
+      e.preventDefault();
+      const b=payload.buttons.find(x=>x&&!x.disabled&&typeof x.onclick==='function');
+      if(b) b.onclick();
     });
+    cell.addEventListener('click',e=>{
+      if(e.target.closest('select')) return;
+      if(shopCardPin===key){ shopCardPin=null; resetShopDetail(); return; }
+      shopCardPin=key; showShopDetail(card,'full',payload);
+    });
+    $('shopList').appendChild(cell);
+  }else{
+    const r=document.createElement('div'); r.className='rowItem';
+    r.dataset.name=name||'';
+    r.dataset.sub=subText;
+    r.innerHTML=iconMarkup+'<div class="info"><b class="ellip">'+esc(name)+'</b><small>'+sub+'</small></div>'+
+      (mode?'<span class="ellip" style="font-size:8px;color:#9fb0d8;max-width:78px;text-align:right">'+mode+'</span>':'');
+    if(stock&&stock.left>0) r.dataset.stockKey=stock.key;
+    if(options.controls) r.appendChild(options.controls);
+    activeButtons.forEach(b=>r.appendChild(b));
+    $('shopList').appendChild(r);
+    if(card){
+      r.dataset.shopCard=key;
+      r.dataset.cardTier=String(card.tier||itemTierNumber(card)||'');
+      r.dataset.cardFamily=card.family||((itemFamilyOf(card)||{}).key||'');
+      r.dataset.cardSlot=card.slot||'';
+      r.dataset.cardCategory=card.armorCategory||'';
+      r.addEventListener('mouseenter',()=>{ if(!shopCardPin) showShopDetail(card,'hint'); });
+      r.addEventListener('focus',()=>{ if(!shopCardPin) showShopDetail(card,'hint'); });
+      r.addEventListener('click',e=>{
+        if(e.target.closest('button')||e.target.closest('select')) return;
+        if(shopCardPin===key){ shopCardPin=null; resetShopDetail(); return; }
+        shopCardPin=key; showShopDetail(card,'full');
+      });
+    }
   }
   if(shopCategories.length) shopCategories[shopCategories.length-1].rows++;
 }
@@ -5432,8 +5498,39 @@ function resetShopDetail(){
   const d=$('shopDetail');
   if(d) d.innerHTML='<span>Наведите или нажмите на товар: карточка появится здесь. Наведение — краткая, нажатие — полная.</span>';
 }
-function showShopDetail(card,mode){
-  const d=$('shopDetail'); if(!d||!card) return;
+function showShopDetail(card,mode,payload){
+  const d=$('shopDetail'); if(!d) return;
+  if(payload){
+    // Товар из сетки: карточка строится по модели предмета или по описанию строки,
+    // а кнопки покупки/продажи живут в самой карточке, как «Надеть» в инвентаре.
+    if(card) d.innerHTML=itemCardHtml(card,mode);
+    else d.innerHTML='<div class="icard" data-item-card="'+mode+'" data-card-mode="'+mode+'">'+
+      '<div class="icardHead"><span class="icardIcon">'+payload.iconHtml+'</span><div class="icardTitle">'+
+      '<b>'+esc(payload.name)+'</b><small>'+payload.subHtml+'</small></div></div></div>';
+    const holder=d.querySelector('.icard')||d;
+    // Подпись строки (остаток, цена продажи, предупреждение) остаётся видна и в карточке предмета.
+    if(card&&payload.subHtml){
+      const sub=document.createElement('div'); sub.className='icardNote shopCardSub'; sub.dataset.cardSub='1';
+      sub.innerHTML=payload.subHtml; holder.appendChild(sub);
+    }
+    if(mode==='full'){
+      if(payload.controls){
+        const controls=document.createElement('div'); controls.className='icardControls';
+        controls.appendChild(payload.controls); holder.appendChild(controls);
+      }
+      if(payload.buttons.length){
+        const bar=document.createElement('div'); bar.className='icardActions shopCardActions';
+        payload.buttons.forEach(b=>bar.appendChild(b));
+        holder.appendChild(bar);
+      }
+      const hint=document.createElement('div');
+      hint.className='icardNote'; hint.dataset.cardHint='1';
+      hint.textContent='Нажмите на товар ещё раз, чтобы скрыть карточку.';
+      holder.appendChild(hint);
+    }
+    return;
+  }
+  if(!card) return;
   d.innerHTML=itemCardHtml(card,mode);
   if(mode==='full'){
     const hint=document.createElement('div');
@@ -5574,7 +5671,7 @@ function reforgeSection(h,kind){
   // Кузница (kind='all') перековывает и оружие, и броню; бронница — только броню.
   const types=kind==='all'?['weapon','armor']:[kind==='armor'?'armor':'weapon'];
   const title=kind==='all'?'Перековка · кузница':(kind==='armor'?'Усиление доспехов · бронница':'Перековка оружия · кузница');
-  shopSec(title);
+  shopSec(title,'services');
   game.bag.filter(i=>types.includes(i.type)&&!isStartingRags(i)&&!wornByOther(h,i)).forEach(it=>{
     const isArmor=it.type==='armor';
     const q=isArmor?(it.quality===undefined?1:it.quality):(QUALITY[it.quality]||QUALITY[0]).id;
@@ -5596,7 +5693,7 @@ function reforgeSection(h,kind){
 }
 /* Починка у кузнеца: цена по тиру, после ремонта прочность возвращается к максимуму. */
 function repairSection(h){
-  shopSec('Починка · кузница');
+  shopSec('Починка · кузница','services');
   const items=game?game.bag.filter(i=>['weapon','armor'].includes(i.type)&&!isStartingRags(i)&&
     (durabilityState(i)||{}).current<(durabilityState(i)||{}).max):[];
   if(!items.length){
@@ -5625,7 +5722,7 @@ const TAVERN_RUMORS=[
 function renderSkillTrainers(building){
   const defs=SKILL_DEFS.filter(s=>s.building===building);
   if(!defs.length) return;
-  shopSec(building==='tavern'?'Тренер · боевые навыки':building==='magic'?'Гильдия магии · навыки':'Оружейная · ремесло');
+  shopSec(building==='tavern'?'Тренер · боевые навыки':building==='magic'?'Гильдия магии · навыки':'Оружейная · ремесло','trainer');
   party().forEach((hero,i)=>{
     defs.forEach(def=>{
       const rank=skillRank(hero,def.id), cap=skillCap(hero), need=SKILL_POINTS_PER_RANK*(rank+1);
@@ -5842,21 +5939,39 @@ function questReport(){
     entries:(game.journal.active||[]).concat(game.journal.done||[]).map(x=>x.id)};
   return {ok:!errors.length,errors,quests,journal,hallMap:hall&&hall.index,tagged,saveIncludesJournal:!!game.journal};
 }
-let shopCategories=[], shopSaleOnly=false, shopCategory=null, shopCardPin=null;
+let shopCategories=[], shopSaleOnly=false, shopCategory=null, shopCardPin=null, shopRowSeq=0, shopRowButtons=[], shopLayout='list';
+/* Товарные лавки показывают витрину-сетку как инвентарь; церковь, гостиница,
+   лавка (market) и ратуша остаются прежним списком. */
+const SHOP_LIST_LAYOUTS=['church','inn','market','hall'];
+function shopLayoutMode(def){
+  return SHOP_LIST_LAYOUTS.includes(def&&def.id)?'list':'grid';
+}
 const SHOP_HEADER_TABS=[
   {id:'weapons',label:'Оружие',icon:'⚔️'},
   {id:'armor',label:'Броня',icon:'🛡️'},
   {id:'magic',label:'Магия',icon:'✨'},
   {id:'stones',label:'Камни',icon:'💎'},
   {id:'herbs',label:'Травы',icon:'🌿'},
+  {id:'food',label:'Еда',icon:'🍲'},
+  {id:'rumors',label:'Слухи',icon:'🗣'},
+  {id:'trainer',label:'Тренер',icon:'✦'},
+  {id:'services',label:'Услуги',icon:'🛠'},
   {id:'sale',label:'Продажа',icon:'💰'}
 ];
+/* Названия вкладок услуг зависят от здания: у кузницы — ремонт и перековка,
+   у бронницы — усиление брони, у ювелира — зачарование. */
+function shopTabLabel(tab,def){
+  if(tab.id==='services')
+    return ({forge:'Ремонт и перековка',armor:'Усиление брони',jeweler:'Зачарование'})[def.id]||tab.label;
+  return tab.label;
+}
 function defaultShopCategory(def){
   if(['weapons','forge'].includes(def.id)) return 'weapons';
   if(['armory','armor'].includes(def.id)) return 'armor';
   if(def.id==='magic') return 'magic';
   if(def.id==='jeweler') return 'stones';
   if(def.id==='market') return 'herbs';
+  if(def.id==='tavern') return 'food';
   return null;
 }
 function shopCategoryFromTitle(title){
@@ -5877,6 +5992,10 @@ function shopCategoryAvailable(id,def,stock){
   if(id==='magic') return def.id==='magic';
   if(id==='stones') return def.id==='jeweler'||def.id==='magic';
   if(id==='herbs') return def.id==='market';
+  if(id==='food') return def.id==='tavern';
+  if(id==='rumors') return def.id==='tavern';
+  if(id==='trainer') return ['tavern','weapons','magic'].includes(def.id);
+  if(id==='services') return ['forge','armor','jeweler'].includes(def.id);
   return false;
 }
 function renderShopHeaderTabs(def,stock){
@@ -5888,7 +6007,7 @@ function renderShopHeaderTabs(def,stock){
   host.innerHTML=tabs.map(t=>{
     const selected=shopCategory===t.id;
     return '<button type="button" class="tab'+(selected?' sel':'')+'" data-shop-tab="'+t.id+'"'+
-      (t.id==='sale'?' data-sale="1"':'')+'>'+t.icon+' '+t.label+'</button>';
+      (t.id==='sale'?' data-sale="1"':'')+'>'+t.icon+' '+esc(shopTabLabel(t,def))+'</button>';
   }).join('');
   host.querySelectorAll('button[data-shop-tab]').forEach(b=>b.onclick=()=>{
     setShopCategory(b.dataset.shopTab);
@@ -5941,10 +6060,12 @@ function renderShopSale(def){
 }
 function renderShop(){
   if(!game) return;
-  shopCardPin=null; resetShopDetail();
+  shopCardPin=null; resetShopDetail(); shopRowSeq=0; shopRowButtons=[];
   const def=SHOP_TYPES.find(s=>s.id===game.shopType)||SHOP_TYPES[0];
   const stock=SHOP_STOCK[def.id]||SHOP_STOCK.market;
   const h=party()[game.invHero||0];
+  shopLayout=shopLayoutMode(def);
+  $('shop').dataset.shopLayout=shopLayout;
   $('shopTitle').textContent=def.id==='magic'?'Магазин Магии':def.icon+' '+(game.shopName||def.title);
   $('shopList').innerHTML='';
   shopCategories=[];
@@ -5964,7 +6085,7 @@ function renderShop(){
   if(showsWeapons){
     const families=shopWeaponFamilies(def,h);
     if(families.length){
-      shopSec('Оружие · '+def.title+' · для '+h.def.name+' · тир '+tierRange.min+'–'+tierRange.max);
+      shopSec('Оружие · '+def.title+' · для '+h.def.name+' · тир '+tierRange.min+'–'+tierRange.max,'weapons');
       const picked=[];
       families.forEach((family,i)=>{
         picked.push(...shopFamilyWindow(shopWeaponDefs(family,h),tierRange,rotation+i*2,3));
@@ -5975,7 +6096,7 @@ function renderShop(){
   if(showsArmor){
     const families=shopArmorFamilies(def);
     if(families.length){
-      shopSec('Броня · '+ARMOR_SLOTS.length+' слотов · тир '+tierRange.min+'–'+tierRange.max);
+      shopSec('Броня · '+ARMOR_SLOTS.length+' слотов · тир '+tierRange.min+'–'+tierRange.max,'armor');
       const picked=[];
       families.forEach((family,i)=>{
         const pool=ARMORS.filter(a=>!isStartingRags(a)&&a.base===family&&!(stock.noHeavy&&a.def>=7))
@@ -5993,7 +6114,7 @@ function renderShop(){
       if(!list.length) return;
       const shown=shopFamilyWindow(list,tierRange,rotation+groupIndex*2,3);
       if(!shown.length) return;
-      shopSec(group.name+' · тир '+tierRange.min+'–'+tierRange.max);
+      shopSec(group.name+' · тир '+tierRange.min+'–'+tierRange.max,'magic');
       shown.forEach(a=>addShopArmor(def,a,h));
     });
   }
@@ -6003,7 +6124,7 @@ function renderShop(){
   if(def.id==='weapons') renderSkillTrainers('weapons');
 
   if(def.id==='magic'){
-    shopSec('Свитки и заклинания');
+    shopSec('Свитки и заклинания','magic');
     const scrollPool=SCROLLS.filter(s=>spellHasEffect(spell(s.spell)));
     const scrollTake=Math.max(3,Math.min(6,Math.ceil(scrollPool.length/2)));
     shopRotateList(scrollPool,rotation,scrollTake).forEach(s=>{
@@ -6031,14 +6152,14 @@ function renderShop(){
         addItem(Object.assign({id:p.id,type:'potion',name:p.name,icon:'🧪',cost:p.price,sell:Math.floor(p.price*.5)},p.props));
       }),game.gold<p.price)],'ПОКУПКА');
     });
-    shopSec('Гранаты');
+    shopSec('Гранаты','magic');
     GRENADE_ITEMS.forEach(it=>{
       const price=Math.max(2,Math.round(it.cost*stock.price));
       shopRow(it.icon,it.name,'Урон '+(GRENADES[it.element]||{}).damage+' · '+(GRENADES[it.element]||{}).effect,[
         shopButton('🪙 '+price,()=>buy(price,()=>{ addItem(Object.assign({},it,{cost:price,sell:Math.floor(price*.5)})); shopNotice('Куплена: '+it.name); }),game.gold<price)
       ],'ПОКУПКА');
     });
-    shopSec('Гильдия магии · ранг');
+    shopSec('Гильдия магии · ранг','trainer');
     shopRow('📜','Очки заданий и плата','30 очков — −25% платы, 60 — ранг бесплатно; 180 очков — эксперт бесплатно. '+
       'Очки даёт ратуша за задания лавок.',[shopButton('—',null,true)],'ГИЛЬДИЯ');
     party().forEach((hero,i)=>{
@@ -6053,11 +6174,24 @@ function renderShop(){
           !next||game.gold<cost,!next?'Высший ранг уже достигнут':'Не хватает золота')
       ],'ГИЛЬДИЯ');
     });
+    // Магическая лавка тоже торгует кристаллами и жидкостями — вкладка «Камни».
+    shopSec('Кристаллы и жидкости','stones');
+    const magicCrystalPrice=Math.max(1,Math.round(4*stock.price));
+    shopRow('💎','Кристалл','Для зачарования',[shopButton('🪙 '+magicCrystalPrice,()=>buy(magicCrystalPrice,()=>{
+      addItem({id:'crystal',type:'crystal',name:'Кристалл',icon:'💎',cost:magicCrystalPrice,sell:Math.max(1,Math.floor(magicCrystalPrice*.5))});
+    }),game.gold<magicCrystalPrice)],'ПОКУПКА');
+    LIQUIDS.forEach(l=>{
+      const liquidPrice=Math.max(1,Math.round(11*stock.price));
+      shopRow(l.icon,l.name,'Эффект: '+l.stat+' +'+l.value,[
+        shopButton('🪙 '+liquidPrice,()=>buy(liquidPrice,()=>{
+          addItem({id:l.id,type:'liquid',name:l.name,icon:l.icon,color:l.color,stat:l.stat,value:l.value,cost:liquidPrice,sell:Math.max(1,Math.floor(liquidPrice*.5))});
+        }),game.gold<liquidPrice)],'ПОКУПКА');
+    });
     renderSkillTrainers('magic');
   }
 
   if(def.id==='jeweler'){
-    shopSec('Кристаллы и жидкости');
+    shopSec('Кристаллы и жидкости','stones');
     shopRow('💎','Кристалл','Для зачарования',[shopButton('🪙 4',()=>buy(4,()=>{
       addItem({id:'crystal',type:'crystal',name:'Кристалл',icon:'💎',cost:4,sell:3});
     }),game.gold<4)],'ПОКУПКА');
@@ -6065,25 +6199,24 @@ function renderShop(){
       shopButton('🪙 11',()=>buy(11,()=>{
         addItem({id:l.id,type:'liquid',name:l.name,icon:l.icon,color:l.color,stat:l.stat,value:l.value,cost:11,sell:6});
       }),game.gold<11)],'ПОКУПКА'));
-    shopSec('Зачарование кристаллом');
+    shopSec('Зачарование кристаллом','services');
     const crystals=crystalCount();
     game.bag.filter(i=>i.type==='weapon'&&!equipBlockReason(h,i)).forEach(it=>{
-      const row=document.createElement('div'); row.className='rowItem';
       const q=(QUALITY[it.quality]||QUALITY[0]).id, cost=forgeCost(it)+2;
       const haveLiq=LIQUIDS.some(l=>game.bag.some(i=>i.type==='liquid'&&i.id===l.id));
-      const options='<select data-liq>'+LIQUIDS.map(l=>'<option value="'+l.id+'">'+l.name+'</option>').join('')+'</select>';
-      row.innerHTML='<span class="ic">💍</span><div class="info"><b class="ellip">'+esc(it.name)+'</b><small>'+options+' · '+coinHtml(cost)+' · 💎 1</small></div>';
+      const select=document.createElement('select'); select.dataset.liq='';
+      select.innerHTML=LIQUIDS.map(l=>'<option value="'+l.id+'">'+esc(l.name)+'</option>').join('');
       const ok=q>=1&&(it.reforges||0)<5&&game.gold>=cost&&crystals>0&&haveLiq;
-      row.appendChild(shopButton('Зачаровать',()=>{
-        const liqId=row.querySelector('select').value;
-        if(buy(cost,()=>{ enchantItem(it.uid,liqId,true); })) renderShop();
-      },!ok,'magic'));
-      $('shopList').appendChild(row);
+      shopRow('💍',it.name,'Зачарование кристаллом · стоимость '+cost+' монет · кристалл 1 · жидкость 1',
+        [shopButton('Зачаровать',()=>{
+          const liqId=select.value;
+          if(buy(cost,()=>{ enchantItem(it.uid,liqId,true); })) renderShop();
+        },!ok,'magic')],'УСЛУГА',itemCardModel(it,h),{controls:select});
     });
   }
 
   if(stock.food){
-    shopSec('Еда и напитки · кладётся в сумку, эффект применяется при использовании');
+    shopSec('Еда и напитки · кладётся в сумку, эффект применяется при использовании',def.id==='tavern'?'food':null);
     FOODS.forEach(f=>shopRow(f.icon,f.name,f.desc+' · '+coinHtml(f.cost),[shopButton('🪙 '+f.cost+' купить',()=>buy(f.cost,()=>{
       addItem({id:f.id,type:'food',name:f.name,icon:f.icon,hp:f.hp,mp:f.mp,desc:f.desc,cost:f.cost,sell:f.sell});
       shopNotice('Куплено: '+f.name);
@@ -6129,7 +6262,7 @@ function renderShop(){
     shopSec('Рецепты трав'); renderRecipeRows(true);
   }
   if(def.id==='tavern'){
-    shopSec('Слухи');
+    shopSec('Слухи','rumors');
     shopRow('🗣','Слушать разговоры','Посетители делятся новостями и сплетнями',[shopButton('Слушать',()=>{
       const rumor=pick(TAVERN_RUMORS); npcSay('Слух: '+rumor,'Хозяин таверны','tavern',{speak:true}); sfx('ui');
     })],'СЛУХИ');
@@ -10105,7 +10238,7 @@ function shopReport(){
   if(opened&&(!saleTab||!/Продажа/.test(saleTab.textContent)))
     errors.push('Нет вкладки «Продажа» в шапке лавки');
   if(bottomSale) errors.push('Вкладка «Продажа» осталась внизу списка товаров');
-  const buttons=$('shopList')?Array.from($('shopList').querySelectorAll('button.act')):[];
+  const buttons=shopRowButtons.length?shopRowButtons:($('shopList')?Array.from($('shopList').querySelectorAll('button.act')):[]);
   const priceButtons=buttons.filter(b=>b.dataset.price||/🪙\s*\d+/.test(b.textContent||''));
   const over=priceButtons.filter(b=>!b.disabled).map(b=>{
     const m=String(b.textContent||'').match(/🪙\s*(\d+)/);
@@ -10141,6 +10274,7 @@ function shopReport(){
   if(opened&&def.id==='armor'&&/Перековка/.test(shopText)) errors.push('В броннице продаётся перековка');
   return {
     ok:!errors.length, errors, open:opened, shop:def.id, title:def.title, displayedTitle:titleText,
+    layout:shopLayout, gridCells:$('shopList')?$('shopList').querySelectorAll('.shopCell').length:0,
     categories:shopCategories.slice(), saleTab:!!saleTab, saleOnly:shopSaleOnly,
     category:shopCategory, tabs:headerTabs?[...headerTabs.querySelectorAll('button[data-shop-tab]')].map(b=>({
       id:b.dataset.shopTab,label:b.textContent.trim(),selected:b.classList.contains('sel'),disabled:b.disabled})):[],
@@ -10325,9 +10459,9 @@ function stockReport(){
 /* Сводка лавки для CDP: имена без знаков качества, остатки товара,
    группы и веса по тирам. */
 function shopStockReport(){
-  const rows=[...document.querySelectorAll('#shopList .rowItem')].map(r=>({
-    name:(r.querySelector('.info b')||{}).textContent||'',
-    sub:(r.querySelector('.info small')||{}).textContent||'',
+  const rows=[...document.querySelectorAll('#shopList .rowItem, #shopList .shopCell')].map(r=>({
+    name:(r.querySelector('.info b')||{}).textContent||r.dataset.name||'',
+    sub:(r.querySelector('.info small')||{}).textContent||r.dataset.sub||'',
     key:r.dataset.stockKey||null,
     tier:Number(r.dataset.cardTier)||0,
     family:r.dataset.cardFamily||''
@@ -10351,7 +10485,8 @@ function shopStockReport(){
 }
 function shopRotationReport(){
   const state=stockRotationState();
-  const rows=[...document.querySelectorAll('#shopList .rowItem .info b')].map(b=>b.textContent||'');
+  const rows=[...document.querySelectorAll('#shopList .rowItem .info b')].map(b=>b.textContent||'')
+    .concat([...document.querySelectorAll('#shopList .shopCell')].map(c=>c.dataset.name||''));
   return {ok:true,shop:game?game.shopType:null,rows,
     rotation:state.count,rotationCount:state.count,rotationPeriod:STOCK_ROTATION_TURNS,
     rotationChance:STOCK_ROTATION_CHANCE,rotationState:state,worldTurn:state.turn,
@@ -10932,12 +11067,12 @@ window.__mm6Debug={
   itemIconGeometry:()=>{
     const cell=[...document.querySelectorAll('.invCell')].find(b=>b.querySelector('.itemStack'));
     const img=cell?cell.querySelector('.itemStack img'):null;
-    const row=document.querySelector('#shopList .rowItem');
+    const row=document.querySelector('#shopList .rowItem, #shopList .shopCell');
     const rowIcon=row?row.querySelector('.ic'):null;
     const rect=e=>e?{w:+e.getBoundingClientRect().width.toFixed(1),h:+e.getBoundingClientRect().height.toFixed(1)}:null;
     return {inventory:rect(img),shop:rect(rowIcon),
       doubleWrapped:!!document.querySelector('.ic > .itemStack'),
-      rows:[...document.querySelectorAll('#shopList .rowItem')].map(r=>+r.getBoundingClientRect().height.toFixed(1))};
+      rows:[...document.querySelectorAll('#shopList .rowItem, #shopList .shopCell')].map(r=>+r.getBoundingClientRect().height.toFixed(1))};
   },
   setGuildRank:(i,rank)=>{ const h=party()[i]; return h?setGuildRank(h,rank):false; },
   setGuildPoints:(i,n)=>{ const h=party()[i]; if(!h) return false;

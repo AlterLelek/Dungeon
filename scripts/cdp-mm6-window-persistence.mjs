@@ -26,16 +26,24 @@ runCdp('WINDOW PERSISTENCE PART 1.5', async api => {
   // Покупка обновляет золото и список, но не окно и не сцену лавки.
   await api.ev(`window.__mm6Debug.setPartyGold(5000); window.__mm6Debug.forceShop('weapons'); true`);
   const buyBefore = await api.ev(report);
-  const buyLenBefore = await api.ev(`document.getElementById('shopList').textContent.length`);
+  const buyTextBefore = await api.ev(`document.getElementById('shopList').textContent`);
   // Кнопка покупки рисует цену SVG-монетой (.coinVal), а не эмодзи 🪙.
-  const bought = await api.ev(`(()=>{const b=[...document.querySelectorAll('#shopList button.act')]
-    .find(x=>!x.disabled&&x.querySelector('.coinVal,.coin')); if(!b) return false; b.click(); return true;})()`);
+  // В сетке оружейной она появляется в карточке под витриной после нажатия на плитку.
+  const bought = await api.ev(`(()=>{
+    const find=()=>[...document.querySelectorAll('#shopDetail button.act')]
+      .find(x=>!x.disabled&&x.querySelector('.coinVal,.coin'));
+    for(const cell of document.querySelectorAll('#shopList .shopCell')){
+      if(!cell.getClientRects().length) continue;
+      cell.click();
+      const b=find(); if(b){ b.click(); return true; }
+    }
+    return false;})()`);
   await api.sleep(120);
   const buyAfter = await api.ev(report);
-  const buyLenAfter = await api.ev(`document.getElementById('shopList').textContent.length`);
+  const buyTextAfter = await api.ev(`document.getElementById('shopList').textContent`);
   api.check('покупка: окно открыто, золото и список обновлены, узлы сцены те же',
-    bought && stable(buyBefore, buyAfter) && buyAfter.gold !== buyBefore.gold && buyLenAfter !== buyLenBefore,
-    JSON.stringify({ bought, gold: [buyBefore.gold, buyAfter.gold], list: [buyLenBefore, buyLenAfter],
+    bought && stable(buyBefore, buyAfter) && buyAfter.gold !== buyBefore.gold && buyTextAfter !== buyTextBefore,
+    JSON.stringify({ bought, gold: [buyBefore.gold, buyAfter.gold], listChanged: buyTextAfter !== buyTextBefore,
       seller: [buyBefore.sellerRect, buyAfter.sellerRect] }));
   // Реплика NPC живёт 3.2 с: за это время окно лавки обязано остаться на месте.
   await api.sleep(3400);
@@ -48,8 +56,14 @@ runCdp('WINDOW PERSISTENCE PART 1.5', async api => {
     icon:'•',cost:10,sell:5}); window.__mm6Debug.forceShop('weapons');
     window.__mm6Debug.toggleShopSale(); true`);
   const sellBefore = await api.ev(report);
-  const sold = await api.ev(`(()=>{const b=document.querySelector('#shopList button.act.sell');
-    if(!b) return false; b.click(); return true;})()`);
+  const sold = await api.ev(`(()=>{
+    for(const cell of document.querySelectorAll('#shopList .shopCell')){
+      if(!cell.getClientRects().length) continue;
+      cell.click();
+      const b=document.querySelector('#shopDetail button.act.sell');
+      if(b){ b.click(); return true; }
+    }
+    return false;})()`);
   await api.sleep(120);
   const sellAfter = await api.ev(report);
   api.check('продажа: окно и продавец не пересоздаются',
