@@ -2404,10 +2404,9 @@ function mannequinSlotForItem(it){
   if(isRingItem(it)) return 'ring';
   if(it.type==='weapon') return 'weapon';
   if(it.type==='armor'){
-    const slot=it.slot||'body';
-    // feet — старый слот из PR #9, boots/bracers/cloak — независимые слоты main.
+    const slot=(it.slot==='feet'?'boots':it.slot)||'body';
     if(slot==='cloak') return 'cloak';
-    if(ARMOR_SLOTS.some(s=>s.id===slot)||slot==='feet') return slot;
+    if(ARMOR_SLOTS.some(s=>s.id===slot)) return slot;
     return null;
   }
   if(it.type==='amulet') return 'amulet';
@@ -2426,8 +2425,8 @@ function equipKeysForSlot(slotId){
   if(slotId==='ring') return ['ring'];
   if(slotId==='belt') return ['belt'];
   if(slotId==='pouch') return ['pouch'];
-  // «feet» — старый слот, «boots» — новый: оба показывают одну и ту же обувь.
-  if(slotId==='feet'||slotId==='boots') return ['feet','boots'];
+  if(slotId==='feet') slotId='boots';
+  if(slotId==='boots') return ['boots'];
   return [slotId];
 }
 function clearEquipSlot(h,slotId){
@@ -2438,6 +2437,7 @@ function clearEquipSlot(h,slotId){
   const weaponMarker=slotId==='weapon'&&h.equip.offhand&&h.equip.offhand===h.equip.weapon;
   const uids=keys.map(k=>h.equip[k]).filter(Boolean);
   keys.forEach(k=>{ h.equip[k]=null; });
+  if(slotId==='boots'||slotId==='feet') delete h.equip.feet;
   if(weaponMarker) h.equip.offhand=null;
   if(slotId==='body') h.equip.armor=null;
   /* Привязка «надел — закрепился» живёт только пока предмет надет.
@@ -2482,13 +2482,12 @@ function equipBlockReason(h,it,slot){
 }
 function equipOnHero(h,slot,it){
   if(!h||!it) return false;
-  const requested=slot||'';
+  const rawRequested=slot||'';
+  const requested=rawRequested==='feet'?'boots':rawRequested;
   const target=requested===OFFHAND_SLOT&&isSecondHandItem(it)?OFFHAND_SLOT:mannequinSlotForItem(it);
   if(equipBlockReason(h,it,requested||target)) return false;
   if(!target) return false;
-  // Слоты обуви взаимозаменяемы: «feet» из старых сейвов и «boots» из новых.
-  const sameFoot=(a,b)=>(a==='feet'||a==='boots')&&(b==='feet'||b==='boots');
-  const compatible=requested===target||sameFoot(requested,target)||
+  const compatible=requested===target||
     ((target==='body'||target==='cloak')&&(requested==='body'||requested==='cloak'))||
     ((requested===OFFHAND_SLOT||requested==='weapon')&&['amulet','ring','belt','pouch'].includes(target));
   if(requested&&!compatible) return false;
@@ -2510,7 +2509,8 @@ function equipOnHero(h,slot,it){
     if(h.equip.offhand&&!isOffhandMarker(h,OFFHAND_SLOT)){ clearEquipSlot(h,OFFHAND_SLOT); offhandDropped=true; }
   }
   clearEquipSlot(h,target);
-  const assignKey=target===OFFHAND_SLOT?OFFHAND_SLOT:(it.type==='armor'?(it.slot||'body'):
+  const armorSlot=it.slot==='feet'?'boots':(it.slot||'body');
+  const assignKey=target===OFFHAND_SLOT?OFFHAND_SLOT:(it.type==='armor'?armorSlot:
     (target==='amulet'||target==='ring'||target==='belt'||target==='pouch'?target:'weapon'));
   h.equip[assignKey]=it.uid;
   it.owner=h.slot;
@@ -2523,7 +2523,7 @@ function equipOnHero(h,slot,it){
 }
 function unequipSlot(h,slot){
   if(!h||!h.equip) return false;
-  // heroSlotItem учитывает слоты-синонимы: feet/boots, body/cloak/armor.
+  if(slot==='feet') slot='boots';
   if(!heroSlotItem(h,slot)) return false;
   clearEquipSlot(h,slot);
   updateParty(); return true;
@@ -2537,6 +2537,7 @@ let invTab='Общий', invSlot=null, invArmedSlot=null, invContainer=null, inv
 
 function makeItem(o){
   const item=Object.assign({uid:uid(),count:1,cost:1,sell:1,type:'misc',name:'Предмет',icon:'•'},o);
+  if(item.type==='armor'&&item.slot==='feet') item.slot='boots';
   if(!Number.isFinite(item.weight)) item.weight=itemWeight(item);
   if(item.type==='weapon'||item.type==='armor') initDurability(item);
   return item;
@@ -2571,7 +2572,7 @@ function makeHeroState(def,slot){
     bonus:{atk:0,def:0,magic:0},poison:0,poisonTurns:0,statuses:[],
     spells,
     equip:{weapon:weapon?weapon.uid:null,offhand:null,body:armor.uid,armor:armor.uid,shield:null,helmet:null,
-      legs:null,boots:null,bracers:null,hands:null,cloak:null,feet:null,amulet:null,ring:null,belt:null,pouch:null}};
+      legs:null,boots:null,bracers:null,hands:null,cloak:null,amulet:null,ring:null,belt:null,pouch:null}};
 }
 /* Временные эффекты живут ограниченное число ходов и исчезают сами.
    Постоянные бонусы боссов остаются в h.bonus. */
@@ -2702,7 +2703,7 @@ function freshGameShell(diffId){
     floorLoot:[],pendingXp:0,pendingLoot:[],battleLimit:ACTIVE_ENEMY_LIMIT,
     quests:defaultQuestState(),journal:defaultJournal(),journalOpen:false,
     msg:'',audio:null,nearShop:null,totalTurns:0,lastRegen:performance.now(),regenBoost:0,shopKeeperSeed:0,
-    stockLeft:{},stockPeriod:0};
+    stockLeft:{},stockPeriod:0,stockRotation:0,stockTurnTick:0,stockLastRotationTurn:0};
 }
 function startGame(diffId,a,b){
   const d=DIFFICULTY.find(x=>x.id===(diffId||selDiff))||DIFFICULTY[1];
@@ -2739,6 +2740,8 @@ function saveWorldState(){
     lootCounters:game.lootCounters,floorLoot:game.floorLoot,pendingXp:game.pendingXp,pendingLoot:game.pendingLoot,
     battleLimit:game.battleLimit,quests:game.quests,journal:game.journal,
     stockLeft:game.stockLeft||{},stockPeriod:game.stockPeriod||0,
+    stockRotation:game.stockRotation||0,stockTurnTick:game.stockTurnTick||0,
+    stockLastRotationTurn:game.stockLastRotationTurn||0,
     log:(game.log||[]).slice(-LOG_LIMIT),history:(game.history||[]).slice(-LOG_LIMIT),msg:game.msg};
   try{ localStorage.setItem(WORLD_SAVE_KEY,JSON.stringify(snap,(k,v)=>v instanceof Set?[...v]:v)); }
   catch(e){ return false; }
@@ -2761,6 +2764,11 @@ function loadWorldState(){
   const shell=freshGameShell(migrated.difficulty||selDiff);
   Object.assign(shell,migrated);
   game=shell;
+  game.stockRotation=Math.max(0,Math.floor(Number(game.stockRotation)||0));
+  const loadedTurn=Math.max(0,Math.floor(Number(game.world&&game.world.turn)||0));
+  game.stockTurnTick=data&&Object.prototype.hasOwnProperty.call(data,'stockTurnTick')&&Number.isFinite(Number(game.stockTurnTick))
+    ?Math.max(0,Math.floor(Number(game.stockTurnTick))):Math.floor(loadedTurn/STOCK_ROTATION_TURNS);
+  game.stockLastRotationTurn=Math.max(0,Math.floor(Number(game.stockLastRotationTurn)||0));
   /* Старые сейвы хранили монеты предметами: переводим их в число game.gold. */
   if(Array.isArray(game.bag)){
     const oldCoins=game.bag.filter(it=>it&&(it.type==='coin'||it.type==='gold'||it.id==='coin'||it.id==='gold'));
@@ -3802,6 +3810,7 @@ function afterStep(cost){
   markSeen(m,game.player.x,game.player.y);
   game.world.turn+=steps; game.totalTurns+=steps;
   advanceGameTime(steps*5);
+  maybeRotateStockForTurn();
   tickSkillCooldowns();
   maybeSpawnBonus(m);
   pushHistory('Ход '+game.world.turn+': '+DIR_NAMES[game.player.dir]+', клетка '+game.player.x+','+game.player.y+
@@ -4858,9 +4867,46 @@ function promoteGuild(idx){
   return buy(cost,()=>{ setGuildRank(h,next); restParty();
     toast('Гильдия магии: ранг «'+next+'» открыт за '+cost+' монет и отдых.'); });
 }
+const STOCK_ROTATION_TURNS=100;
+const STOCK_ROTATION_CHANCE=0.5;
 function stockPeriod(){
   const minutes=game&&Number.isFinite(Number(game.gameMinutes))?Number(game.gameMinutes):8*60;
   return Math.max(0,Math.floor(minutes/STOCK_RULES.periodMinutes));
+}
+function stockRotation(){
+  return Math.max(0,Math.floor(Number(game&&game.stockRotation)||0));
+}
+function stockRotationState(){
+  const turn=Math.max(0,Math.floor(Number(game&&game.world&&game.world.turn)||0));
+  const tick=Math.floor(turn/STOCK_ROTATION_TURNS);
+  return {turn,interval:STOCK_ROTATION_TURNS,chance:STOCK_ROTATION_CHANCE,
+    count:stockRotation(),tick,nextTurn:(tick+1)*STOCK_ROTATION_TURNS,
+    lastTurn:Math.max(0,Math.floor(Number(game&&game.stockLastRotationTurn)||0))};
+}
+function maybeRotateStockForTurn(){
+  if(!game) return 0;
+  const turn=Math.max(0,Math.floor(Number(game.world&&game.world.turn)||0));
+  const tick=Math.floor(turn/STOCK_ROTATION_TURNS);
+  let processed=Math.floor(Number(game.stockTurnTick));
+  if(!Number.isFinite(processed)||processed<0) processed=0;
+  if(tick<=processed) return 0;
+  let wins=0;
+  for(let t=processed+1;t<=tick;t++){
+    if(Math.random()<STOCK_ROTATION_CHANCE){
+      wins++;
+      game.stockRotation=stockRotation()+1;
+      game.stockLastRotationTurn=t*STOCK_ROTATION_TURNS;
+      game.stockLeft={};
+    }
+  }
+  game.stockTurnTick=tick;
+  if(wins){
+    const text='Лавки обновили ассортимент: ротация '+stockRotation()+' (ход '+turn+').';
+    pushHistory(text,'neutral');
+    if(game.shopOpen) renderShop();
+    toast(text);
+  }
+  return wins;
 }
 /* Карта и поселение задают градацию товара: город со временем открывает тиры
    до 10, деревня остаётся в пределах 1–5. Номер карты сдвигает окно тиров,
@@ -5430,7 +5476,12 @@ const SHOP_HERO_WEAPON_FAMILIES={
   mage:['staff','dagger','mace'],
   archer:['bow','spear','dagger']
 };
-const SHOP_CROSS_ARMOR_FAMILIES=['chainmail','shield','greaves','boots'];
+const SHOP_CROSS_ARMOR_FAMILIES=['chainmail','shield','greaves','boots','bracers'];
+const SHOP_BASIC_POTIONS=[
+  {id:'potion_mp',name:'Зелье маны',desc:'Восстанавливает 15 MP',price:6,props:{mp:15}},
+  {id:'potion_hp',name:'Зелье жизни',desc:'Лечит 40 HP',price:6,props:{heal:40}},
+  {id:'potion_def',name:'Зелье защиты',desc:'Защита +2 на 3 хода',price:9,props:{def:2,desc:'Защита +2 на 3 хода'}}
+];
 function shopWeaponFamilies(def,h){
   const hero=SHOP_HERO_WEAPON_FAMILIES[(h&&h.def&&h.def.set)||'warrior']||SHOP_HERO_WEAPON_FAMILIES.warrior;
   if(def.id==='forge'||def.id==='weapons') return hero;
@@ -5449,6 +5500,15 @@ function shopFamilyWindow(list,range,rotation,maxCount){
       String(a.name||'').localeCompare(String(b.name||''),'ru'));
   if(!pool.length) return [];
   const take=Math.min(pool.length,Math.max(2,Math.min(maxCount||3,pool.length)));
+  const offset=((Math.round(rotation)||0)%pool.length+pool.length)%pool.length;
+  const out=[];
+  for(let i=0;i<take;i++) out.push(pool[(offset+i)%pool.length]);
+  return out;
+}
+function shopRotateList(list,rotation,maxCount){
+  const pool=Array.isArray(list)?list.slice():[];
+  if(!pool.length) return [];
+  const take=Math.max(1,Math.min(pool.length,Math.floor(Number(maxCount)||pool.length)));
   const offset=((Math.round(rotation)||0)%pool.length+pool.length)%pool.length;
   const out=[];
   for(let i=0;i<take;i++) out.push(pool[(offset+i)%pool.length]);
@@ -5898,8 +5958,8 @@ function renderShop(){
   const mapIndex=shopMapIndex();
   const tierRange=shopTierRange();
   // Номер карты сдвигает витрину: в разных городах получаются разные позиции.
-  // Период стока добавляет суточную ротацию поверх городской.
-  const rotation=mapIndex+stockPeriod();
+  // Период стока добавляет суточную ротацию, а ходовая ротация — сдвиг каждые 100 ходов.
+  const rotation=mapIndex+stockPeriod()+stockRotation();
 
   if(showsWeapons){
     const families=shopWeaponFamilies(def,h);
@@ -5927,12 +5987,14 @@ function renderShop(){
   }
   // Магическая лавка торгует только своими младшими комплектами.
   if(def.id==='magic'){
-    EQUIPMENT_GROUPS.forEach(group=>{
+    EQUIPMENT_GROUPS.forEach((group,groupIndex)=>{
       const list=TIERED_EQUIPMENT.filter(a=>a.group===group.id&&(a.shops||[]).includes(def.id)&&
         !(stock.noHeavy&&a.def>=7)&&shopItemInTier(a,tierRange));
       if(!list.length) return;
+      const shown=shopFamilyWindow(list,tierRange,rotation+groupIndex*2,3);
+      if(!shown.length) return;
       shopSec(group.name+' · тир '+tierRange.min+'–'+tierRange.max);
-      list.forEach(a=>addShopArmor(def,a,h));
+      shown.forEach(a=>addShopArmor(def,a,h));
     });
   }
   // Каждый раздел усиления живёт только в своём здании.
@@ -5942,7 +6004,9 @@ function renderShop(){
 
   if(def.id==='magic'){
     shopSec('Свитки и заклинания');
-    SCROLLS.filter(s=>spellHasEffect(spell(s.spell))).forEach(s=>{
+    const scrollPool=SCROLLS.filter(s=>spellHasEffect(spell(s.spell)));
+    const scrollTake=Math.max(3,Math.min(6,Math.ceil(scrollPool.length/2)));
+    shopRotateList(scrollPool,rotation,scrollTake).forEach(s=>{
       const price=Math.max(1,Math.round(s.cost*stock.price*(stock.spellDiscount||.9)));
       shopRow(s.icon,s.name,'Заклинание: '+(spell(s.spell)||{}).name+' · '+(SPELL_TIERS.find(t=>t.id===(spell(s.spell)||{}).tier)||{}).name,
         [shopButton('🪙 '+price,()=>buy(price,()=>{
@@ -5961,9 +6025,12 @@ function renderShop(){
           h.spells.push(s.id); h.mpDiscount=stock.spellDiscount||1; shopNotice('Изучено: '+s.name+' (mana дешевле)');
         }),known||gated||restricted||game.gold<price,null,why)],'ОБУЧЕНИЕ');
     });
-    shopRow('🧪','Зелье маны','Восстанавливает 15 MP',[shopButton('🪙 6',()=>buy(6,()=>{
-      addItem({id:'potion_mp',type:'potion',name:'Зелье маны',icon:'🧪',mp:15,cost:6,sell:3});
-    }),game.gold<6)],'ПОКУПКА');
+    const magicPotions=SHOP_BASIC_POTIONS.map(p=>Object.assign({},p,{price:Math.max(2,Math.round(p.price*stock.price))}));
+    shopRotateList(magicPotions,rotation,2).forEach(p=>{
+      shopRow('🧪',p.name,p.desc,[shopButton('🪙 '+p.price,()=>buy(p.price,()=>{
+        addItem(Object.assign({id:p.id,type:'potion',name:p.name,icon:'🧪',cost:p.price,sell:Math.floor(p.price*.5)},p.props));
+      }),game.gold<p.price)],'ПОКУПКА');
+    });
     shopSec('Гранаты');
     GRENADE_ITEMS.forEach(it=>{
       const price=Math.max(2,Math.round(it.cost*stock.price));
@@ -6024,11 +6091,10 @@ function renderShop(){
   }
   if(def.id==='market'){
     shopSec('Зелья и товары');
-    const basicPotion=(price,name,sub,props,id)=>shopRow('🧪',name,sub,[shopButton('🪙 '+price,()=>buy(price,()=>{
-      addItem(Object.assign({id:id,type:'potion',name:name,icon:'🧪',cost:price,sell:Math.floor(price*.5)},props));
-    }),game.gold<price)],'ПОКУПКА');
-    basicPotion(6,'Зелье жизни','Лечит 40 HP',{heal:40},'potion_hp');
-    basicPotion(7,'Зелье маны','Восстанавливает 15 MP',{mp:15},'potion_mp');
+    const marketPotions=SHOP_BASIC_POTIONS.map(p=>Object.assign({},p,{price:p.id==='potion_mp'?7:Math.max(1,Math.round(p.price*stock.price))}));
+    shopRotateList(marketPotions,rotation,2).forEach(p=>shopRow('🧪',p.name,p.desc,[shopButton('🪙 '+p.price,()=>buy(p.price,()=>{
+      addItem(Object.assign({id:p.id,type:'potion',name:p.name,icon:'🧪',cost:p.price,sell:Math.floor(p.price*.5)},p.props));
+    }),game.gold<p.price)],'ПОКУПКА'));
     MATERIALS.forEach(mat=>shopRow(mat.icon,mat.name,mat.desc,[shopButton('🪙 '+mat.cost,()=>buy(mat.cost,()=>{
       addItem({id:mat.id,type:'material',name:mat.name,icon:mat.icon,desc:mat.desc,cost:mat.cost,sell:mat.sell});
     }),game.gold<mat.cost)],'ПОКУПКА'));
@@ -6213,6 +6279,7 @@ const SHOP_SCENE_COLORS={
 };
 // Запасные иконки каталога для мест без товарных строк (таверна, храм, ратуша...).
 const SHOP_SCENE_FALLBACK_ICONS={
+  magic:['armor/robe.svg','weapons/staff.svg','quality/magic.svg','elements/light.svg'],
   jeweler:['head/crown.svg','quality/gold.svg','quality/magic.svg','elements/light.svg'],
   tavern:['containers/bag.svg','elements/flame.svg','quality/gold.svg'],
   inn:['containers/bag.svg','armor/robe.svg','elements/dark.svg'],
@@ -6659,8 +6726,10 @@ function mapReport(){
   const sizes=game.world.maps.map(x=>x.size);
   if(!sizes.every(s=>MAP_SIZE_PRESETS.includes(s))) errors.push('Размер карты вне пресетов 30/60/100');
   if(MINIMAP_VIEW!==30) errors.push('Миникарта должна быть 30×30');
+  const rotation=stockRotationState();
   return {ok:!errors.length,errors,sizes,current:m.size,view:MINIMAP_VIEW,origin:minimapOrigin(m),
     rect:minimapRect(),mapOpen:!!game.mapOpen,geometry:bigMapGeometry(),
+    rotation,stockRotation:rotation.count,
     fog:game.world.maps.map(x=>({size:x.size,seen:x.seen instanceof Set?x.seen.size:0})),
     hint:mapHint?{x:mapHint.x,y:mapHint.y,index:mapHint.index,type:mapHint.type,
       title:mapHint.title,desc:mapHint.desc}:null};
@@ -6683,14 +6752,11 @@ const SCHOOL_VARIANTS={
   wind:[7],
   neutral:[1]
 };
-/* PR #9: восемь слотов манекена + независимые слоты main (boots/bracers/cloak).
-   feet сохранён как старый слот PR #9; boots — новый слот main. */
 /* Слоты манекена не перекрываются: каждый можно нажать отдельно, включая
    вторую руку, пояс и ёмкости. Координаты — проценты арены 200/350. */
 const MANNEQUIN_SLOTS=[
   {id:'body',label:'Торс',hint:'мантия или доспех',x:30,y:24,w:40,h:25.5},
   {id:'legs',label:'Поножи',hint:'поножи',x:35,y:55,w:30,h:18.5},
-  {id:'feet',label:'Сапоги',hint:'сапоги',x:31,y:74,w:18,h:9},
   {id:'shield',label:'Щит',hint:'щит',x:4,y:27,w:17,h:27},
   {id:'weapon',label:'Руки',hint:'оружие',x:71,y:27,w:21,h:22},
   {id:'offhand',label:'Вторая рука',hint:'свободна',x:71,y:66,w:18,h:7},
@@ -6698,7 +6764,7 @@ const MANNEQUIN_SLOTS=[
   {id:'helmet',label:'Голова',hint:'шлем',x:40,y:4,w:20,h:10},
   {id:'amulet',label:'Амулет',hint:'амулет',x:44,y:15,w:12,h:3},
   {id:'ring',label:'Кольцо',hint:'кольцо',x:89,y:50,w:9,h:6},
-  {id:'boots',label:'Ботинки',hint:'ботинки main',x:51,y:74,w:18,h:9},
+  {id:'boots',label:'Сапоги',hint:'сапоги',x:51,y:74,w:18,h:9},
   {id:'belt',label:'Пояс',hint:'пояс',x:30,y:50,w:40,h:4},
   {id:'pouch',label:'Мошна',hint:'сумка или мошна',x:21,y:53,w:9,h:10},
   {id:'bracers',label:'Поручи',hint:'поручи',x:71,y:52,w:18,h:5},
@@ -6713,7 +6779,6 @@ const SLOT_GLYPHS={
   hands:'<path d="M7 12V7a1.5 1.5 0 0 1 3 0v4-5a1.5 1.5 0 0 1 3 0v5-3a1.5 1.5 0 0 1 3 0v8a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5v-4a1.5 1.5 0 0 1 3 0"/>',
   shield:'<path d="M12 3l7 3v6c0 5-3 7-7 9-4-2-7-4-7-9V6z"/>',
   legs:'<path d="M7 3h10l-1 8-2 10h-4l1-10H8z"/>',
-  feet:'<path d="M7 4h4v9h6v7H6v-7z"/>',
   boots:'<path d="M6 3h5v10h5v8H5v-8z"/>',
   bracers:'<path d="M7 8h10v8H7z"/><path d="M5 11h2v4H5zM17 11h2v4h-2z"/>',
   amulet:'<circle cx="12" cy="15" r="3"/><path d="M6 4l6 8 6-8"/>',
@@ -6758,14 +6823,14 @@ function armorSchoolVariant(it){
 }
 function armorSprite(it){
   if(!it) return null;
-  const slot=it.slot||'body';
+  const slot=(it.slot==='feet'?'boots':it.slot)||'body';
   const n=(it.name||'').toLowerCase();
   const schoolSlot=armorSchoolSlot(it);
   if(schoolSlot) return ITEM_SPRITE_BASE+schoolSlot+'_'+armorSchoolVariant(it)+'.svg';
   // У предметов из data.js уже есть готовый sprite (Kenney или SVG комплекта) — он точнее заглушки.
   if(it.sprite) return it.sprite;
   if(slot==='shield') return ITEM_SPRITE_BASE+'shield_'+spriteVariant(it,10)+'.svg';
-  if(slot==='boots'||slot==='feet') return ITEM_SPRITE_BASE+'boots_'+spriteVariant(it,10)+'.svg';
+  if(slot==='boots') return ITEM_SPRITE_BASE+'boots_'+spriteVariant(it,10)+'.svg';
   if(slot==='body'||slot==='cloak'||/мант|роб|плащ|доспех|кольчуг|панцир|жилет|куртк|одежд/.test(n))
     return ITEM_SPRITE_BASE+'robe_'+spriteVariant(it,10)+'.svg';
   return null;
@@ -6814,8 +6879,9 @@ function placeholderEl(name, type){
   return span;
 }
 function armorSlotName(slot){
+  if(slot==='feet') slot='boots';
   return ({head:'голова',helmet:'голова',body:'торс',cloak:'плащ',shield:'щит',legs:'поножи',
-    boots:'сапоги',feet:'сапоги (старый слот)',bracers:'поручи',hands:'перчатки',amulet:'амулет'})[slot]||'торс';
+    boots:'сапоги',bracers:'поручи',hands:'перчатки',amulet:'амулет'})[slot]||'торс';
 }
 function itemStatsText(it,h){
   if(!it) return '';
@@ -7572,7 +7638,6 @@ function mannequinStage(){
         ' style="left:0;top:0;width:100%;height:100%;z-index:0">'+hidden+STARTER_ROBE_SVG+'</div>';
     }
     const kind=pairedArmorKind(it,slot.id);
-    // Обувь доступна из двух слотов (feet/boots): один предмет рисуем один раз.
     if(kind){
       if(renderedPairs.has(kind)) return '';
       renderedPairs.add(kind);
@@ -7694,9 +7759,9 @@ function renderInventory(){
 
   // Нагрузка уже показана в манекене — над сеткой её не дублируем.
 
-  // Все слоты манекена дублируются компактными плашками: сюда входят и старые
-  // слоты PR #9 (body/legs/feet/shield/weapon/hands/helmet/amulet), и новые main
-  // (boots/bracers/cloak). Наличие data-slot проверяется equipmentReport.
+  // Все слоты манекена дублируются компактными плашками (body/legs/boots/
+  // shield/weapon/offhand/hands/helmet/amulet/ring/belt/pouch/bracers/cloak).
+  // Наличие data-slot проверяется equipmentReport.
   const strip=document.createElement('div'); strip.className='invSlotStrip';
   MANNEQUIN_SLOTS.forEach(s=>{
     const it=heroSlotItem(h,s.id);
@@ -10084,7 +10149,7 @@ function shopReport(){
     disabledBuyButtons:priceButtons.filter(b=>b.disabled).length,
     sellables:sellables.length, sellBlocked,
     separation:{weaponShops,armorShops,wrongWeapon,wrongArmor,crossSell},
-    reforge,
+    reforge,rotation:stockRotationState(),rotationCount:stockRotation(),
     arithmetic:{priceButtons:priceButtons.length,overBudget:over.length,forgeRule:'1 + quality + level'}
   };
 }
@@ -10248,8 +10313,12 @@ function stockReport(){
   const weapons=SHOP_STOCK.weapons||{},armory=SHOP_STOCK.armory||{};
   if(!weapons.armor||!weapons.armor.length) errors.push('Оружейная не продаёт броню');
   if(!armory.weapons||!armory.weapons.length) errors.push('Бронница не продаёт оружие');
-  const period=stockPeriod();
-  return {ok:!errors.length,errors,rules:{...STOCK_RULES},period,
+  if(!(STOCK_ROTATION_TURNS===100&&STOCK_ROTATION_CHANCE===0.5)) errors.push('Ротация должна быть раз в 100 ходов с шансом 50%');
+  const period=stockPeriod(), rotation=stockRotationState();
+  return {ok:!errors.length,errors,rules:{...STOCK_RULES,rotationTurns:STOCK_ROTATION_TURNS,rotationChance:STOCK_ROTATION_CHANCE},
+    period,rotation:rotation.count,rotationCount:rotation.count,
+    rotationPeriod:STOCK_ROTATION_TURNS,rotationChance:STOCK_ROTATION_CHANCE,rotationState:rotation,
+    worldTurn:rotation.turn,nextRotationTurn:rotation.nextTurn,lastRotationTurn:rotation.lastTurn,
     gameMinutes:game?Math.floor(Number(game.gameMinutes)||0):0,
     crossSell:{weaponsArmor:(weapons.armor||[]).length,armoryWeapons:(armory.weapons||[]).length}};
 }
@@ -10272,10 +10341,22 @@ function shopStockReport(){
     if(t1&&t10) weightSeries[base]={t1:t1.weight,t10:t10.weight};
   });
   const names=ITEM_DB.map(i=>i.name);
+  const rotation=stockRotationState();
   return {ok:!rows.length?false:true,rows,heads,weightSeries,names,
     bagNames:(game&&game.bag||[]).map(i=>i.name),
     stockLeft:Object.assign({},(game&&game.stockLeft)||{}),
-    period:stockPeriod()};
+    period:stockPeriod(),rotation:rotation.count,rotationCount:rotation.count,
+    rotationPeriod:STOCK_ROTATION_TURNS,rotationChance:STOCK_ROTATION_CHANCE,rotationState:rotation,
+    worldTurn:rotation.turn,nextRotationTurn:rotation.nextTurn,lastRotationTurn:rotation.lastTurn};
+}
+function shopRotationReport(){
+  const state=stockRotationState();
+  const rows=[...document.querySelectorAll('#shopList .rowItem .info b')].map(b=>b.textContent||'');
+  return {ok:true,shop:game?game.shopType:null,rows,
+    rotation:state.count,rotationCount:state.count,rotationPeriod:STOCK_ROTATION_TURNS,
+    rotationChance:STOCK_ROTATION_CHANCE,rotationState:state,worldTurn:state.turn,
+    nextRotationTurn:state.nextTurn,lastRotationTurn:state.lastTurn,
+    stockKeys:Object.keys((game&&game.stockLeft)||{}),period:stockPeriod()};
 }
 function worldMapReport(){
   const errors=[],w=game&&game.world;
@@ -10394,7 +10475,10 @@ window.__mm6State=()=>game;
 window.__mm6Debug={
   startGame:(diff,a,b)=>startGame(diff,a,b),
   weather:()=>weather.debug(),
-  setTurn:(n)=>{ if(game){ game.world.turn=Math.max(0,Math.round(n||0)); updateWeatherByTurn(); } return weather.debug(); },
+  setTurn:(n)=>{ if(game){ const prev=Math.max(0,Math.round(Number(game.world.turn)||0)); const next=Math.max(0,Math.round(n||0));
+    game.world.turn=next; if(next<prev) game.stockTurnTick=Math.floor(next/STOCK_ROTATION_TURNS);
+    maybeRotateStockForTurn(); updateWeatherByTurn(); }
+    return Object.assign({},weather.debug(),{rotation:stockRotationState()}); },
   setSeason:(season)=>({season:setGameSeason(season),...treesReport()}),
   treesReport:()=>treesReport(),
   accessReport:()=>accessReport(),
@@ -10607,6 +10691,8 @@ window.__mm6Debug={
   },
   stockReport:()=>stockReport(),
   shopStockReport:()=>shopStockReport(),
+  stockRotationReport:()=>shopRotationReport(),
+  shopRotationReport:()=>shopRotationReport(),
   worldMapReport:()=>worldMapReport(),
   terrainRenderReport:()=>terrainRenderReport(),
   advanceTime:(minutes)=>({period:advanceGameTime(minutes),stock:stockReport()}),
