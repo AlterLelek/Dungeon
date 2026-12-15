@@ -281,6 +281,14 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .mq-worn{position:absolute;overflow:visible;filter:drop-shadow(0 3px 4px rgba(0,0,0,.75));z-index:1}
 .mq-worn[data-worn-slot="cloak"]{z-index:0}
 .mq-worn img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+/* Парные предметы: каждый слой показывает свою половину парного спрайта. */
+.mq-worn[data-worn-side]{overflow:hidden}
+.mq-worn[data-worn-side] img{width:200%;height:100%;object-fit:fill}
+.mq-worn[data-worn-side="left"] img{left:0;right:auto}
+.mq-worn[data-worn-side="right"] img{left:-100%;right:auto}
+.mq-worn[data-worn-side] img[data-quality]{-webkit-mask-size:200% 100%!important;mask-size:200% 100%!important}
+.mq-worn[data-worn-side="left"] img[data-quality]{-webkit-mask-position:left center!important;mask-position:left center!important}
+.mq-worn[data-worn-side="right"] img[data-quality]{-webkit-mask-position:right center!important;mask-position:right center!important}
 .mq-slot{position:absolute;z-index:2;border:1px dashed rgba(186,200,235,.28);border-radius:7px;background:rgba(255,255,255,.012);padding:1px;margin:0;cursor:pointer;color:#c8d2f0;
   display:flex;align-items:center;justify-content:center;overflow:hidden;transition:border-color .12s,box-shadow .12s,background .12s}
 .mq-slot.empty .mq-empty{display:flex;align-items:center;justify-content:center;width:24px;height:24px;opacity:.5}
@@ -7497,6 +7505,26 @@ const STARTER_ROBE_SVG='<svg class="mq-robe" data-worn-slot="body" data-robe="st
   '<path d="M70 70 Q100 60 130 70 L135 120 Q100 110 65 120 Z" fill="#7a5a3f" stroke="#3e2a1c" stroke-width="2"/>'+
   '<path d="M80 200 L120 200 L125 290 L75 290 Z" fill="#4a2f1f" opacity="0.4"/>'+
 '</svg>';
+/* Геометрия парных доспехов: два слоя на левую и правую конечность.
+   base — центр конечности в процентах ширины арены; spread — смещение от центра. */
+const PAIRED_WORN_LAYOUT={
+  bracers:{width:11,height:15,top:42,base:27.5,mirror:true},
+  hands:{width:11,height:11,top:53,base:27.5,mirror:true},
+  legs:{width:11,height:18,top:56,base:50,spread:10},
+  feet:{width:12,height:10,top:78,base:50,spread:10}
+};
+function pairedWornPositions(kind){
+  const cfg=PAIRED_WORN_LAYOUT[kind];
+  if(!cfg) return [];
+  const centers=cfg.mirror?[cfg.base,100-cfg.base]:[cfg.base-cfg.spread,cfg.base+cfg.spread];
+  return centers.map((cx,i)=>({
+    side:i===0?'left':'right',
+    left:clamp(cx-cfg.width/2,0,100-cfg.width),
+    top:cfg.top,
+    width:cfg.width,
+    height:cfg.height
+  }));
+}
 function mannequinStage(){
   const hero=party()[game.invHero||0];
   const silhouette='<svg class="mq-silhouette" viewBox="0 0 200 350" aria-hidden="true">'+
@@ -7549,13 +7577,21 @@ function mannequinStage(){
       if(renderedPairs.has(kind)) return '';
       renderedPairs.add(kind);
     }
-    // Парные SVG уже содержат обе конечности, поэтому слой нужен один на слот.
-    const spread=kind?slot.w:(slot.id==='weapon'||slot.id==='shield'?22:slot.id==='body'||slot.id==='cloak'?16:6);
     const z=slot.id==='cloak'?0:1; // плащ всегда за спиной, остальные вещи поверх него
+    const content=layers.map(l=>'<img '+layerAttrs(l)+' onerror="this.style.display=\'none\'">').join('');
+    // Парные доспехи рисуются двумя слоями: левая и правая конечность.
+    if(kind){
+      const positions=pairedWornPositions(kind);
+      if(positions.length){
+        return positions.map(p=>'<div class="mq-worn" data-worn-slot="'+slot.id+'" data-worn-side="'+p.side+'"'+
+          ' style="left:'+p.left+'%;top:'+p.top+'%;width:'+p.width+'%;height:'+p.height+'%;z-index:'+z+'">'+
+          content+'</div>').join('');
+      }
+    }
+    const spread=slot.id==='weapon'||slot.id==='shield'?22:slot.id==='body'||slot.id==='cloak'?16:6;
     const cx=slot.x+slot.w/2, cy=slot.y+slot.h/2;
     const left=clamp(cx-spread/2,0,100-spread);
     const top=clamp(cy-spread/2,0,100-spread);
-    const content=layers.map(l=>'<img '+layerAttrs(l)+' onerror="this.style.display=\'none\'">').join('');
     return '<div class="mq-worn" data-worn-slot="'+slot.id+'"'+
       ' style="left:'+left+'%;top:'+top+'%;width:'+spread+'%;height:'+spread+'%;z-index:'+z+'">'+
       content+'</div>';
@@ -10739,11 +10775,13 @@ window.__mm6Debug={
       shieldUid:hero&&hero.equip?hero.equip.shield||null:null,
       dom,chipBusy:!!(chip&&chip.className.includes('busy')),slots:MANNEQUIN_SLOTS.map(s=>s.id)};
   },
+  pairedWornPositions:(kind)=>pairedWornPositions(kind),
   paperDollReport:()=>{
     const stage=document.querySelector('#mannequin .mq-stage');
     return {slots:MANNEQUIN_SLOTS.map(s=>s.id),
       layers:[...(stage?stage.querySelectorAll('.mq-worn-layer .mq-worn'):[])].map(el=>({
-        slot:el.dataset.wornSlot,left:el.style.left,top:el.style.top,w:el.style.width,h:el.style.height,
+        slot:el.dataset.wornSlot,side:el.dataset.wornSide||null,
+        left:el.style.left,top:el.style.top,w:el.style.width,h:el.style.height,
         images:el.querySelectorAll('img').length})),
       slotsInDom:[...(stage?stage.querySelectorAll('.mq-slot[data-slot]'):[])].map(el=>el.dataset.slot),
       robe:(()=>{const el=stage?stage.querySelector('.mq-worn-layer .mq-robe'):null;

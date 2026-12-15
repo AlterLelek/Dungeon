@@ -208,16 +208,12 @@ try {
   const pairedLegs = await ev(`(()=>{
     const layers=[...document.querySelectorAll('#mannequin .mq-worn')]
       .filter(e=>e.dataset.wornSlot==='legs');
-    const slot=document.querySelector('#mannequin .mq-slot[data-slot="legs"]');
-    if(layers.length!==1||!slot) return {count:layers.length,side:null,dx:null,dy:null};
-    const a=layers[0].getBoundingClientRect(), b=slot.getBoundingClientRect();
-    return {count:layers.length,side:layers[0].dataset.wornSide||null,
-      dx:+Math.abs((a.left+a.width/2)-(b.left+b.width/2)).toFixed(1),
-      dy:+Math.abs((a.top+a.height/2)-(b.top+b.height/2)).toFixed(1)};
+    return {count:layers.length,sides:layers.map(e=>e.dataset.wornSide||null),
+      widths:layers.map(e=>e.style.width),heights:layers.map(e=>e.style.height)};
   })()`);
-  check('поножи рисуются одним слоем по центру слота (пара на обе ноги)',
-    legsUid && pairedLegs.count === 1 && !pairedLegs.side &&
-    pairedLegs.dx < 1.5 && pairedLegs.dy < 1.5,
+  check('поножи рисуются двумя слоями на обе голени',
+    legsUid && pairedLegs.count === 2 &&
+    pairedLegs.sides.includes('left') && pairedLegs.sides.includes('right'),
     JSON.stringify({legsUid,pairedLegs}));
 
   const beltUid = await ev(`window.__mm6Debug.addCatalogItem('belt_plain')`);
