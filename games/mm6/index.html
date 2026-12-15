@@ -2214,7 +2214,7 @@ function coinHtml(n,cls){
 function itemLayerSpecs(it){
   if(!it) return [];
   const def=itemById(it.id)||null;
-  const base=it.sprite||(def&&def.sprite)||itemSpritePath(it);
+  const base=(it.type==='armor'?armorSprite(it):null)||it.sprite||(def&&def.sprite)||itemSpritePath(it);
   if(!base) return [];
   const layers=elementLayers(def||it).map(l=>({src:l.src,role:'backdrop',element:l.id}));
   layers.push({src:base,role:'base'});
@@ -6629,6 +6629,15 @@ function toggleInventory(open){
 }
 const ITEM_SPRITE_BASE='../../assets/sprites/items/';
 const UI_SPRITE_BASE='../../assets/sprites/ui/';
+const SCHOOL_VARIANTS={
+  dark:[2,6],
+  flame:[3,10],
+  earth:[4,8],
+  light:[5],
+  water:[9],
+  wind:[7],
+  neutral:[1]
+};
 /* PR #9: восемь слотов манекена + независимые слоты main (boots/bracers/cloak).
    feet сохранён как старый слот PR #9; boots — новый слот main. */
 /* Слоты манекена не перекрываются: каждый можно нажать отдельно, включая
@@ -6686,23 +6695,44 @@ function weaponSprite(it){
   if(kind==='spear') return '../../assets/items/weapons/spear.svg';
   return '../../assets/items/weapons/sword.svg';
 }
+function armorSchoolSlot(it){
+  const slot=it&&it.slot;
+  const base=it&&it.base;
+  if(base==='bracers'||(!base&&slot==='bracers')) return 'bracers';
+  if(base==='gloves'||(!base&&slot==='hands')) return 'gloves';
+  if(base==='greaves'||(!base&&slot==='legs')) return 'greaves';
+  if(base==='boots'||(!base&&slot==='boots')) return 'boots';
+  if(base==='robe'||(!base&&slot==='cloak')) return 'robe';
+  return null;
+}
+function armorSchoolVariant(it){
+  const schools=Array.isArray(it&&it.schools)?it.schools:[];
+  const school=schools.find(id=>SCHOOL_VARIANTS[id])||'neutral';
+  const variants=SCHOOL_VARIANTS[school];
+  return variants[(spriteVariant(it,variants.length)-1)%variants.length];
+}
 function armorSprite(it){
   if(!it) return null;
-  // У предметов из data.js уже есть готовый sprite (Kenney или SVG комплекта) — он точнее заглушки.
-  if(it.sprite) return it.sprite;
   const slot=it.slot||'body';
   const n=(it.name||'').toLowerCase();
+  const schoolSlot=armorSchoolSlot(it);
+  if(schoolSlot) return ITEM_SPRITE_BASE+schoolSlot+'_'+armorSchoolVariant(it)+'.svg';
+  // У предметов из data.js уже есть готовый sprite (Kenney или SVG комплекта) — он точнее заглушки.
+  if(it.sprite) return it.sprite;
   if(slot==='shield') return ITEM_SPRITE_BASE+'shield_'+spriteVariant(it,10)+'.svg';
-  if(slot==='boots'||slot==='feet') return ITEM_SPRITE_BASE+'boots_'+spriteVariant(it,10)+'.svg'; // <--- ДОБАВЬ ЭТУ СТРОКУ
+  if(slot==='boots'||slot==='feet') return ITEM_SPRITE_BASE+'boots_'+spriteVariant(it,10)+'.svg';
   if(slot==='body'||slot==='cloak'||/мант|роб|плащ|доспех|кольчуг|панцир|жилет|куртк|одежд/.test(n))
     return ITEM_SPRITE_BASE+'robe_'+spriteVariant(it,10)+'.svg';
   return null;
 }
 function itemSpritePath(it){
   if(!it) return null;
+  if(it.type==='armor'){
+    const armor=armorSprite(it);
+    if(armor) return armor;
+  }
   if(it.sprite) return it.sprite;
   if(it.type==='weapon') return weaponSprite(it);
-  if(it.type==='armor') return armorSprite(it);
   if(it.type==='herb') return ITEM_SPRITE_BASE+'herb_'+spriteVariant(it,20)+'.svg';
   if(it.type==='crystal') return null;
   if(it.type==='coin'||it.type==='gold') return UI_SPRITE_BASE+'coin.svg';

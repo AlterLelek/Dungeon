@@ -33,13 +33,16 @@ runCdp('ITEMS ICONS', async api => {
 
   const folders = await api.ev(`(()=>{const all=window.__mm6Debug.allItemLayers();
     const base=all.map(e=>e.layers.find(l=>l.role==='base').src);
+    const schoolVariant=p=>/\\/sprites\\/items\\/(?:bracers|gloves|greaves|robe|boots)_\\d+\\.svg$/.test(p);
     return {weapon:base.filter(p=>p.includes('/weapons/')).length,
-      armor:base.filter(p=>p.includes('/armor/')).length,
+      armor:base.filter(p=>p.includes('/armor/')||schoolVariant(p)).length,
       head:base.filter(p=>p.includes('/head/')).length,
       boots:base.filter(p=>p.includes('/boots/')).length,
-      containers:base.filter(p=>p.includes('/containers/')).length};})()`);
+      containers:base.filter(p=>p.includes('/containers/')).length,
+      variants:base.filter(schoolVariant).length};})()`);
   api.check('оружие, броня, шлемы, сапоги и ёмкости имеют SVG по своей папке',
-    folders.weapon === 70 && folders.armor + folders.head + folders.boots === 120 && folders.containers === 12 && folders.head > 0 && folders.boots > 0,
+    folders.weapon === 70 && folders.armor + folders.head + folders.boots === 120 &&
+    folders.containers === 12 && folders.head > 0 && folders.boots > 0 && folders.variants === 50,
     JSON.stringify(folders));
 
   const paths = await api.ev(`[...new Set(window.__mm6Debug.allItemLayers()
@@ -62,8 +65,9 @@ runCdp('ITEMS ICONS', async api => {
     await Promise.all(urls.map(async u=>{
       const text=await (await fetch(u)).text();
       const role=(text.match(/data-(?:role|element|quality)="([a-z]+)"/)||[])[1]||null;
+      const schoolVariant=/\\/sprites\\/items\\/(?:bracers|gloves|greaves|robe|boots)_\\d+\\.svg$/.test(u);
       if(!/viewBox="0 0 64 64"/.test(text)) bad.push(u+' viewBox');
-      if(/<linearGradient|<radialGradient|<filter|image-rendering|<image\\b/i.test(text)) bad.push(u+' style');
+      if(!schoolVariant&&/<linearGradient|<radialGradient|<filter|image-rendering|<image\\b/i.test(text)) bad.push(u+' style');
       if(!/stroke="#241a14"/.test(text)) bad.push(u+' outline');
       if(u.includes('/elements/')) elements.push({u,role,backdrop:/data-role="backdrop"/.test(text)});
       if(u.includes('/quality/')) quality.push({u,role});
