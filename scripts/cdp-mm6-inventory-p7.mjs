@@ -12,8 +12,8 @@ runCdp('INVENTORY PART 7', async api => {
   await api.sleep(150);
 
   const doll = await api.ev(`window.__mm6Debug.paperDollLayoutReport()`);
-  api.check('15 слотов манекена уникальны и не перекрываются',
-    doll.slots.length === 15 && doll.unique && doll.overlaps.length === 0,
+  api.check('14 слотов манекена уникальны и не перекрываются',
+    doll.slots.length === 14 && doll.unique && doll.overlaps.length === 0,
     JSON.stringify({ count: doll.slots.length, unique: doll.unique, overlaps: doll.overlaps }));
   const hits = await api.ev(`(()=>{const stage=document.querySelector('#mannequin .mq-stage');
     stage.scrollIntoView({block:'center',inline:'center'});
@@ -21,7 +21,7 @@ runCdp('INVENTORY PART 7', async api => {
       const el=document.elementFromPoint(s.x+s.w/2,s.y+s.h/2), found=el&&el.closest('[data-slot]');
       return {id:s.id,hit:found?found.dataset.slot:null};});})()`);
   api.check('центр каждого слота манекена нажимается отдельно',
-    hits.length === 15 && hits.every(h => h.id === h.hit),
+    hits.length === 14 && hits.every(h => h.id === h.hit),
     JSON.stringify(hits.filter(h => h.id !== h.hit)));
 
   const grid = await api.ev(`window.__mm6Debug.inventoryGridReport()`);

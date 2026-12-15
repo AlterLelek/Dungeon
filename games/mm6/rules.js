@@ -322,9 +322,27 @@ export function migrateSave(raw) {
   out.journal = Object.assign(defaultJournal(), src.journal && typeof src.journal === 'object' ? src.journal : {});
   if (!Array.isArray(out.journal.active)) out.journal.active = [];
   if (!Array.isArray(out.journal.done)) out.journal.done = [];
+  if (Array.isArray(src.bag)) out.bag = src.bag.map(it => {
+    if (!it || typeof it !== 'object') return it;
+    if (it.type === 'armor' && it.slot === 'feet') return Object.assign({}, it, { slot: 'boots' });
+    return it;
+  });
   out.party = Array.isArray(src.party) ? src.party.map(h => {
     const hero = Object.assign({}, h);
     const defaults = defaultHeroProgression();
+    if (hero.equip && typeof hero.equip === 'object') {
+      const equip = Object.assign({}, hero.equip);
+      if (Object.prototype.hasOwnProperty.call(equip, 'feet')) {
+        const feetUid = equip.feet;
+        const dropped = feetUid && equip.boots && equip.boots !== feetUid ? feetUid : null;
+        if (feetUid && !equip.boots) equip.boots = feetUid;
+        delete equip.feet;
+        if (dropped && Array.isArray(out.bag)) out.bag.forEach(it => {
+          if (it && it.uid === dropped && it.owner === h.slot) delete it.owner;
+        });
+      }
+      hero.equip = equip;
+    }
     hero.level = clamp(Math.floor(finite(hero.level, defaults.level)), 1, 100);
     hero.skillXp = Object.assign({}, hero.skillXp && typeof hero.skillXp === 'object' ? hero.skillXp : {});
     hero.skills = Object.assign({}, hero.skills && typeof hero.skills === 'object' ? hero.skills : {});

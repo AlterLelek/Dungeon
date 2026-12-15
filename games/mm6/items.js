@@ -165,7 +165,7 @@ const ARMOR_BASES = [
   { base: 'crown', name: 'Корона', gender: 'f', defense: 2, weight: 1, drop: 8, folder: 'head', sprite: 'crown.svg', slot: 'helmet', categories: ['cloth', 'light_metal'] },
   { base: 'greaves', name: 'Поножи', gender: 'p', defense: 2, weight: 5, drop: 34, folder: 'boots', sprite: 'greaves.svg', slot: 'legs', categories: ['cloth', 'leather', 'light_metal'] },
   { base: 'boots', name: 'Сапоги', gender: 'p', defense: 1, weight: 3, drop: 40, folder: 'boots', sprite: 'boots.svg', slot: 'boots', categories: ['cloth', 'leather', 'light_metal'] },
-  { base: 'sandals', name: 'Сандалии', gender: 'p', defense: 1, weight: 1, drop: 42, folder: 'boots', sprite: 'sandals.svg', slot: 'feet', categories: ['cloth', 'leather'] },
+  { base: 'sandals', name: 'Сандалии', gender: 'p', defense: 1, weight: 1, drop: 42, folder: 'boots', sprite: 'sandals.svg', slot: 'boots', categories: ['cloth', 'leather'] },
   { base: 'bracers', name: 'Поручи', gender: 'p', defense: 1, weight: 2, drop: 38, folder: 'armor', sprite: 'bracers.svg', slot: 'bracers', categories: ['cloth', 'leather', 'light_metal'] },
   { base: 'gloves', name: 'Перчатки', gender: 'p', defense: 1, weight: 2, drop: 38, folder: 'armor', sprite: 'gloves.svg', slot: 'hands', categories: ['cloth', 'leather', 'light_metal'] }
 ];
