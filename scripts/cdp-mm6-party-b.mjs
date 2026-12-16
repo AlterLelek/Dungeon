@@ -379,10 +379,10 @@ try {
   await ev(`window.__mm6Debug.toggleShopSale()`);
   await sleep(120);
   const sale = await ev(`window.__mm6Debug.shopReport()`);
-  const saleSections = await ev(`[...document.querySelectorAll('#shopList .sec')].map(e=>e.textContent)`);
+  const saleSections = await ev(`document.querySelectorAll('#shopList .sec').length`);
   check('вкладка «Продажа» показывает только продажу', sale.saleOnly &&
-    saleSections.length === 1 && /Продажа/.test(saleSections[0]),
-    JSON.stringify({ saleOnly: sale.saleOnly, sections: saleSections }));
+    sale.gridCells > 0 && saleSections === 0,
+    JSON.stringify({ saleOnly: sale.saleOnly, cells: sale.gridCells, sections: saleSections }));
   await ev(`window.__mm6Debug.forceShop('market')`);
 
   check('консоль без ошибок', consoleErrors.length === 0, JSON.stringify(consoleErrors));

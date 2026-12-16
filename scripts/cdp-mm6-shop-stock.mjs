@@ -28,8 +28,9 @@ runCdp('SHOP STOCK PART 3', async api => {
     !!shop && shop.rows.filter(r => QUALITY.some(q => r.sub.includes(q))).length >= 3,
     JSON.stringify(shop && shop.rows.slice(0, 6).map(r => r.sub)));
 
-  api.check('товар разбит на группы с заголовками', !!shop && shop.heads.length >= 1,
-    JSON.stringify(shop && shop.heads));
+  api.check('товар идёт единым массивом без заголовков групп',
+    !!shop && shop.heads.length === 0 && shop.rows.length >= 3,
+    JSON.stringify({ heads: shop && shop.heads, rows: shop && shop.rows.length }));
 
   const sorted = (() => {
     if (!shop) return false;

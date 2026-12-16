@@ -49,12 +49,17 @@ runCdp('SHOP NO POPUP PART 3', async api => {
   await api.ev(`window.__mm6Debug.forceShop('tavern'); true`);
   const rumor = await api.ev(`(()=>{
     const tab=document.querySelector('#shopTabs [data-shop-tab="rumors"]'); if(tab) tab.click();
-    const cell=[...document.querySelectorAll('#shopList .shopCell')]
+    const cell=[...document.querySelectorAll('#shopList .shopCell, #shopList .rowItem')]
       .find(c=>(c.dataset.name||'').includes('Слушать разговоры'));
     if(!cell) return false;
-    cell.click();
-    const b=[...document.querySelectorAll('#shopDetail button.act')]
-      .find(x=>/Слушать/.test(x.textContent||'')); if(!b) return false;
+    let b=[...cell.querySelectorAll('button.act')]
+      .find(x=>/Слушать/.test(x.textContent||''));
+    if(!b){
+      cell.click();
+      b=[...document.querySelectorAll('#shopDetail button.act')]
+        .find(x=>/Слушать/.test(x.textContent||''));
+    }
+    if(!b) return false;
     b.click(); return true;})()`);
   await api.sleep(150);
   const dialogue = await api.ev(shopState);
