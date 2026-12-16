@@ -1027,17 +1027,18 @@ const weather = createWeather(W, H, { cycleSteps: Number(DEFAULT_SETTINGS.weathe
 const UI_FONT='"Segoe UI",Tahoma,sans-serif';
 /* Фигуры на поле боя одного роста: враги уменьшены на четверть (0.95 → 0.7125),
    герои подняты до того же масштаба. Левая треть поля остаётся свободной:
-   вражеский строй начинается от неё, отряд занимает правые две трети. */
-const BF={enemyY:168,enemyScale:.7125,heroY:262,heroScale:.7125,msgY:274,msgH:70,
+   сетка боя занимает правые две трети, отряд и враги стоят строго в клетках. */
+const BF={enemyScale:.7125,heroScale:.7125,msgY:274,msgH:70,
   msgX:16,msgW:300,enemyPanelW:258,enemyPanelH:134,badgeW:100};
-/* Границы строёв в долях ширины поля. Слева 1/3 не занята никем; враги идут
-   от этой границы вправо и заканчиваются до правого дока с кнопками.
-   Отряд начинается у нижней середины и поднимается к правому краю. */
-const FORM={left:1/3,enemyRight:.72,heroLeft:.5,heroRight:.86,pad:20,
-  // Подъём всей линии героев: от нижней середины к правому краю примерно на 22% высоты поля.
-  heroRise:78,
-  // Враги стоят «шашками»: чётные впереди, нечётные на полшага глубже.
-  enemyRow:24};
+/* Сетка 15×8 клеток по 28×24 пикселя: x0=214 оставляет левую треть (до 213,3)
+   нетронутой, справа поле заканчивается на 634, снизу — на 238 до окна лога. */
+const battleGrid={x0:214,y0:46,cellW:28,cellH:24,cols:15,rows:8};
+const BATTLE_TERRAIN_FILL={grass:'#2f6f3d',forest:'#1f4d2a',swamp:'#31532f',
+  stone:'#5a6470',water:'#1d4ed8'};
+const LAND_EFFECT_PCT={grass:10,forest:30,swamp:20,stone:40,water:0};
+/* Плавное затемнение поля боя и карты: alpha меняется на dir*speed за миллисекунду. */
+let fadeState={alpha:0,dir:0,speed:1/300};
+let fadeAfterBlack=null, fadeAfterClear=null;
 //Прежняя сводная панель врага: одна плашка сверху, но с расширенными данными.
 function enemyPanelRect(){
   return {x:settings.battleMirror?W-(BF.enemyPanelW+10):10,y:10,w:BF.enemyPanelW,h:BF.enemyPanelH};
