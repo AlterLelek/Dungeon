@@ -18,7 +18,7 @@ const EXPECTED_BY_SHOP = {
   church:  ['sale'],
   hall:    ['sale']
 };
-// Товарные лавки — та же сетка 10×15 с упаковкой по размеру, что инвентарь;
+// Товарные лавки — та же сетка 15×10 с упаковкой по размеру, что инвентарь;
 // церковь, гостиница, таверна и ратуша — прежний список.
 const EXPECTED_LAYOUT = {
   weapons: 'grid', armory: 'grid', forge: 'grid', armor: 'grid', magic: 'grid',
@@ -68,12 +68,12 @@ runCdp('SHOP PART 6', async api => {
   api.check('«Продажа» — вкладка в шапке, а не кнопка внизу', headerSale.header && !headerSale.bottom,
     JSON.stringify(headerSale));
 
-  api.check('товарные лавки показывают ту же сетку 10×15 с упаковкой по размеру, а сервисные здания — прежний список',
+  api.check('товарные лавки показывают ту же сетку 15×10 с упаковкой по размеру, а действия вынесены списком под ней',
     reports.every(r => r.report && r.dom.layout === EXPECTED_LAYOUT[r.type] &&
       (EXPECTED_LAYOUT[r.type] === 'grid'
         ? r.dom.display === 'block' && r.dom.gridDisplay === 'grid' &&
-          r.dom.columns === 10 && r.dom.rowTracks === 15 &&
-          r.dom.cells > 0 && r.dom.rows === 0 && r.dom.heads === 0 &&
+          r.dom.columns === 15 && r.dom.rowTracks === 10 &&
+          r.dom.cells > 0 && r.dom.heads === 0 &&
           r.dom.gridClip === false && r.dom.footprints.every(f => /^[1-4]x[1-6]$/.test(f))
         : r.dom.display === 'block' && r.dom.cells === 0 && r.dom.rows > 0)),
     JSON.stringify(reports.map(r => ({ type: r.type, want: EXPECTED_LAYOUT[r.type], dom: r.dom }))));
@@ -96,6 +96,8 @@ runCdp('SHOP PART 6', async api => {
   api.check('рынок открывается на вкладке «Травы»', before.category === 'herbs' &&
     before.tabs.find(t => t.id === 'herbs').selected && !before.saleOnly,
     JSON.stringify({ category: before.category, tabs: before.tabs }));
+  await api.ev(`window.__mm6Debug.addItemBySpec({id:'mm6-sale-check',type:'herb',name:'Трава на продажу',
+    icon:'🌿',effect:'hp',value:1,cost:2,sell:1}); true`);
   await api.ev(`document.querySelector('#shopTabs [data-shop-tab="sale"]').click()`);
   const sale = await api.ev(`window.__mm6Debug.shopReport()`);
   const saleDom = await api.ev(`(()=>{const list=document.getElementById('shopList');
