@@ -44,10 +44,17 @@ export function battleBudget(options = {}) {
   return clamp(Math.round(sum * 1.5 + heroes * 4.5 + elites * 3), 12, 60);
 }
 
+/* Низкий старт с экспоненциальным ростом: 1→2 стоит 10, 2→3 — 15,
+   3→4 — 23, 4→5 — 34. Так первый уровень доступен после пары боёв,
+   а высокие уровни не обесценивают золото. */
 export function trainerCost(options = {}) {
   if (options.kind === 'guild') return Math.max(50, 100 * Math.max(1, finite(options.rank, 1)));
-  if (options.kind === 'skill') return Math.max(10, 10 + 15 * (Math.max(1, finite(options.rank, 1)) - 1));
-  return Math.max(20, 20 * Math.max(2, finite(options.level, 2)));
+  if (options.kind === 'skill') {
+    const rank = Math.max(1, Math.floor(finite(options.rank, 1)));
+    return Math.max(1, Math.round(10 * Math.pow(1.5, rank - 1)));
+  }
+  const target = Math.max(2, Math.floor(finite(options.level, 2)));
+  return Math.max(1, Math.round(10 * Math.pow(1.5, target - 2)));
 }
 export const skillCost = (skillId, rank) => trainerCost({ kind: 'skill', skillId, rank });
 

@@ -147,8 +147,8 @@ runCdp('FINAL PART 10', async api => {
   await api.sleep(100);
   const grid = await api.ev(`window.__mm6Debug.inventoryGridReport()`);
   const inv = await api.ev(`window.__mm6Debug.inventoryPart7Report()`);
-  api.check('Часть 7 — сетка 10×15 и три уровня мастерства ёмкостей',
-    grid.columns === 10 && grid.rows === 15 && grid.cells === 150 &&
+  api.check('Часть 7 — сетка 15×10 и три уровня мастерства ёмкостей',
+    grid.columns === 15 && grid.rows === 10 && grid.cells === 150 &&
     inv.containers.length === 7 && inv.containers.every(c =>
       /Простой|Изысканный|Волшебный/.test(c.label) && /\d+\/\d+/.test(c.label)),
     JSON.stringify({ grid: { columns: grid.columns, rows: grid.rows, cells: grid.cells },

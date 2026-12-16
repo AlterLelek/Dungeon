@@ -117,9 +117,9 @@ try {
   await sleep(350);
   check('инвентарь открыт', await ev(`!document.getElementById('inventory').classList.contains('hidden')`));
   const grid = await ev(`window.__mm6Debug.inventoryGridReport()`);
-  check('сетка инвентаря фиксированная 10×15 без скролла', grid.expected.cols === 10 &&
-    grid.expected.rows === 15 && grid.expected.cells === 150 && grid.cells === 150 &&
-    grid.columns === 10 && grid.rows === 15 && grid.overflow === 'hidden' &&
+  check('сетка инвентаря фиксированная 15×10 без скролла', grid.expected.cols === 15 &&
+    grid.expected.rows === 10 && grid.expected.cells === 150 && grid.cells === 150 &&
+    grid.columns === 15 && grid.rows === 10 && grid.overflow === 'hidden' &&
     grid.scroll.height === grid.scroll.content,
     JSON.stringify(grid));
   const geomExpr = `(()=>{const q=(s)=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect(),c=getComputedStyle(e);

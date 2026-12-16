@@ -89,29 +89,25 @@ runCdp('DURABILITY PART 5', async api => {
   await api.ev(`(()=>{const tab=document.querySelector('#shopTabs [data-shop-tab="services"]');
     if(tab) tab.click(); return true;})()`);
   await api.sleep(80);
+  // Починка — действие, поэтому живёт строкой под сеткой, а не ячейкой товара.
   const shop = await api.ev(`(()=>{const l=document.getElementById('shopList');
-    const cell=[...l.querySelectorAll('.shopCell')]
+    const row=[...l.querySelectorAll('.shopActionRow')]
       .find(c=>(c.dataset.name||'').includes('Тестовый ржавый клинок'));
-    if(!cell) return {found:false,txt:l.textContent.slice(0,200)};
-    cell.click();
-    const btn=document.querySelector('#shopDetail button.act');
-    return {found:true,text:cell.textContent,button:btn?btn.textContent:null,
-      disabled:btn?btn.disabled:null};})()`);
+    if(!row) return {found:false,txt:l.textContent.slice(0,200)};
+    const btn=[...row.querySelectorAll('button.act')].find(b=>/починить/.test(b.textContent||''));
+    return {found:true,text:row.textContent,button:btn?btn.textContent:null,
+      disabled:btn?btn.disabled:null,inGrid:!!row.closest('.invGrid')};})()`);
   const repairCat = await api.ev(`window.__mm6Debug.shopReport().categories.some(c=>/Починка/.test(c.title))`);
-  api.check('в кузнице есть раздел «Починка» и кнопка починки',
-    !!shop.found && repairCat && /починить/.test(shop.button || '') && shop.disabled === false,
+  api.check('в кузнице есть раздел «Починка», а кнопка починки — в списке действий',
+    !!shop.found && repairCat && !shop.inGrid && /починить/.test(shop.button || '') && shop.disabled === false,
     JSON.stringify({ shop, repairCat }));
 
   const cost = (await bagItem('rusty')).repair;
-  await api.ev(`(()=>{const find=()=>[...document.querySelectorAll('#shopDetail button.act')]
-      .find(b=>/починить/.test(b.textContent||''));
-    let btn=find();
-    if(!btn){
-      const cell=[...document.querySelectorAll('#shopList .shopCell')]
-        .find(c=>(c.dataset.name||'').includes('Тестовый ржавый клинок'));
-      cell.click(); btn=find();
-    }
-    btn.click(); return true;})()`);
+  const clicked = await api.ev(`(()=>{const row=[...document.querySelectorAll('#shopList .shopActionRow')]
+      .find(c=>(c.dataset.name||'').includes('Тестовый ржавый клинок'));
+    const btn=row?[...row.querySelectorAll('button.act')].find(b=>/починить/.test(b.textContent||'')):null;
+    if(!btn) return false; btn.click(); return true;})()`);
+  api.check('кнопка починки нажимается из списка действий', clicked === true, JSON.stringify({ clicked }));
   await api.sleep(220);
   const repaired = await bagItem('rusty');
   const afterGold = await api.ev(`window.__mm6State().gold`);

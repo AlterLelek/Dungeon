@@ -131,7 +131,7 @@ try {
     hud.includes('Ур. ' + hudState.heroes[0].level) &&
     hud.includes('Цель: ' + hudState.heroes[0].toNext), hud.slice(0, 200));
 
-  // Тренер: только в гостинице, за золото и отдых; level=2 стоит 50 XP и 40 монет.
+  // Тренер: только в гостинице, за золото и отдых; level=2 стоит 50 XP и 10 монет.
   await ev(`(()=>{const g=window.__mm6State(); g.party.forEach(h=>h.level=1);
     window.__mm6Debug.setHeroExp(0,50); window.__mm6Debug.setPartyGold(1000);
     g.clockMinutes=8*60; g.party.forEach(h=>{h.hp=1;h.mp=1;});
@@ -145,7 +145,7 @@ try {
     return {gold:g.gold,clock:g.clockMinutes,hp:g.party[0].hp,mp:g.party[0].mp,
       level:r.heroes[0].level,toNext:r.heroes[0].toNext};})()`);
   check('тренер повышает уровень за золото и отдых',
-    !!btn && beforeTrain.state.heroes[0].exp >= 50 && afterTrain.level === 2 && afterTrain.gold === 960 &&
+    !!btn && beforeTrain.state.heroes[0].exp >= 50 && afterTrain.level === 2 && afterTrain.gold === 990 &&
     afterTrain.clock === 16 * 60 && afterTrain.hp === beforeTrain.maxHp && afterTrain.mp === beforeTrain.maxMp &&
     afterTrain.toNext === 100,
     JSON.stringify({ btn, beforeTrain: beforeTrain.state.heroes[0], afterTrain }));

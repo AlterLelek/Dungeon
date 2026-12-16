@@ -100,7 +100,7 @@ try {
   await waitFor('!!window.__mm6State() && document.getElementById("unified-launch").classList.contains("ul-hidden")', 8000);
   check('игра запущена реальным кликом', await ev(`!!window.__mm6State()`));
 
-  // 1. Инвентарь: фиксированная сетка 10×15 без прокрутки, стат-блоки +10%.
+  // 1. Инвентарь: фиксированная сетка 15×10 без прокрутки, стат-блоки +10%.
   await ev(`window.__mm6Debug.toggleInventory(true)`);
   await sleep(140);
   const inv = await ev(`(()=>{const g=document.querySelector('.invGrid'),s=getComputedStyle(g);
@@ -111,8 +111,8 @@ try {
       desc:[cell('.mq-desc').minHeight,cell('.mq-desc').maxHeight],
       detail:[cell('.invDetail').minHeight,cell('.invDetail').maxHeight],
       log:cell('#logList').maxHeight};})()`);
-  check('инвентарь: сетка 10×15 без скролла, 150 ячеек',
-    inv.cells === 150 && inv.columns === 10 && inv.overflow === 'hidden' && inv.scrollH === inv.clientH,
+  check('инвентарь: сетка 15×10 без скролла, 150 ячеек',
+    inv.cells === 150 && inv.columns === 15 && inv.overflow === 'hidden' && inv.scrollH === inv.clientH,
     JSON.stringify(inv));
   check('статы без фиксированной высоты, описание 100–140px',
     inv.stats[1] === 'none' &&
@@ -169,7 +169,7 @@ try {
     saved.filter(it=>!kept.includes(it)).forEach(it=>g.bag.push(it));
     d.toggleInventory(true);
     return {added:uids.length,items:r.items,cells:r.cells,note};})()`);
-  check('сетка 10×15 вмещает 150 предметов, лишние не добавляются и не прячутся',
+  check('сетка 15×10 вмещает 150 предметов, лишние не добавляются и не прячутся',
     capacity.added === 150 && capacity.items === 150 && capacity.cells === 150 && capacity.note === 0,
     JSON.stringify(capacity));
 
@@ -281,7 +281,7 @@ try {
     coinFix.purseCells === 1 && coinFix.purseStacks.length === 0,
     JSON.stringify({ pockets: [coinFix.pocketCells, coinFix.pocketStacks],
       purse: [coinFix.purseCells, coinFix.purseStacks] }));
-  check('золото не занимает клетку сетки 10×15', coinFix.gridCoins === 0,
+  check('золото не занимает клетку сетки 15×10', coinFix.gridCoins === 0,
     JSON.stringify(coinFix.gridCoins));
 
   await ev(`window.__mm6Debug.toggleInventory(false)`);

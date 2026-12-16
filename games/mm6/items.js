@@ -8,9 +8,9 @@ import { CONTAINER_TIERS } from './rules.js';
 
 export const ITEM_ASSET_BASE = '../../assets/items/';
 
-/* Инвентарь — фиксированная сетка 10×15; скролла нет, это жёсткий максимум.
+/* Инвентарь — фиксированная сетка 15×10; скролла нет, это жёсткий максимум.
    Предмет занимает блок w×h по itemFootprint(), поэтому ячеек ровно 150. */
-export const INVENTORY_GRID = { cols: 10, rows: 15, cells: 150 };
+export const INVENTORY_GRID = { cols: 15, rows: 10, cells: 150 };
 
 /* Шесть школ. genitive — родительный падеж для названия, layer — файл-оверлей. */
 export const SCHOOLS = [
@@ -606,8 +606,8 @@ export function itemReport(){
       if (it.tier <= 2 && (it.schools.length || it.grade)) errors.push('Магия на тире 1–2: ' + it.id);
     }
   });
-  if (INVENTORY_GRID.cols !== 10 || INVENTORY_GRID.rows !== 15 || INVENTORY_GRID.cells !== 150)
-    errors.push('Сетка инвентаря должна быть 10×15');
+  if (INVENTORY_GRID.cols !== 15 || INVENTORY_GRID.rows !== 10 || INVENTORY_GRID.cells !== 150)
+    errors.push('Сетка инвентаря должна быть 15×10');
   if (CONTAINER_CLASSES.length !== 3 || CONTAINER_CLASSES.map(c => c.slots).join(',') !== '2,4,6')
     errors.push('Классы ёмкостей 1/2/3 должны давать +2/+4/+6');
   ['chest', 'bag'].forEach(kind => { if (CONTAINER_PURPOSES[kind].worn) errors.push(kind + ' нельзя надевать'); });

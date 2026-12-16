@@ -124,7 +124,7 @@ try {
     return {ok:out.ok,gold:g.gold,clock:g.clockMinutes,hp:h.hp,maxHp:h.maxHp,mp:h.mp,maxMp:h.maxMp,
       rank:out.state.heroes[0].skills.blades,points:out.state.heroes[0].points.blades};})()`);
   check('тренер таверны: ранг за очки, золото и отдых',
-    trained.ok && trained.gold === 960 && trained.clock === 16 * 60 &&
+    trained.ok && trained.gold === 977 && trained.clock === 16 * 60 &&
     trained.rank === 3 && trained.points === 0 && trained.hp === trained.maxHp && trained.mp === trained.maxMp,
     JSON.stringify(trained));
 

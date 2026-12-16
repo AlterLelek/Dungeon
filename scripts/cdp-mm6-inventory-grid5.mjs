@@ -1,8 +1,8 @@
-// Часть 4: инвентарь 10×15 без скролла, блоки предметов по itemFootprint().
+// Часть 4: инвентарь 15×10 без скролла, блоки предметов по itemFootprint().
 // Запуск: node scripts/cdp-mm6-inventory-grid5.mjs
 import { runCdp } from './cdp-lib.mjs';
 
-runCdp('INVENTORY GRID 10x15 PART 4', async api => {
+runCdp('INVENTORY GRID 15x10 PART 4', async api => {
   await api.startGame();
   // Трава получает SVG-спрайт через itemSpritePath(), поэтому в ячейке есть <img>.
   await api.ev(`window.__mm6Debug.addItemBySpec({type:'herb',name:'Проверка иконки',icon:'🌿',cost:0,sell:0});
@@ -24,14 +24,15 @@ runCdp('INVENTORY GRID 10x15 PART 4', async api => {
     };
   })()`);
   const g = state.report;
-  api.check('инвентарь — фиксированная сетка 10×15 на 150 клеток без скролла',
-    g.expected.cols === 10 && g.expected.rows === 15 && g.expected.cells === 150 &&
-    g.cells === 150 && state.cols === 10 && state.rows === 15 &&
+  api.check('инвентарь — фиксированная сетка 15×10 на 150 клеток без скролла',
+    g.expected.cols === 15 && g.expected.rows === 10 && g.expected.cells === 150 &&
+    g.cells === 150 && state.cols === 15 && state.rows === 10 &&
     state.overflow === 'hidden' && g.scroll.height === g.scroll.content,
     JSON.stringify({ expected: g.expected, cells: g.cells, columns: state.cols,
       rows: state.rows, overflow: state.overflow, scroll: g.scroll }));
-  api.check('иконка травы 1×1 уменьшена под клетку 28 px',
-    state.stack > 0 && state.stack < 28 && state.img === state.stack && state.cell === 28,
+  api.check('иконка травы 1×1 уменьшена под клетку 24–28 px',
+    state.stack > 0 && state.stack < state.cell && state.img === state.stack &&
+    state.cell >= 24 && state.cell <= 28,
     JSON.stringify({ stack: state.stack, img: state.img, cell: state.cell }));
   api.check('предметы получают блок по itemFootprint()',
     state.footprints.length > 0 && state.footprints.every(f => /^[1-4]x[1-6]$/.test(f)),
