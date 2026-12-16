@@ -125,32 +125,50 @@ runCdp('SHOP PART 6', async api => {
     magic.tabs.find(t => t.id === 'magic').selected,
     JSON.stringify({ title: magic.displayedTitle, category: magic.category }));
 
-  // Карточка товара живёт под сеткой: не перекрывает последний ряд и сетка не обрезана.
+  // Нижняя панель описания убрана. На плитке цена подписана сверху-слева
+  // золотом, основной стат — снизу-справа синим; сетка не обрезана.
   await api.ev(`window.__mm6Debug.forceShop('weapons')`);
   await api.sleep(80);
-  const overlap = await api.ev(`(()=>{
-    const cell=document.querySelector('#shopList .shopCell');
+  const labels = await api.ev(`(()=>{
+    const list=document.getElementById('shopList');
+    const grid=list.querySelector('.invGrid');
+    const cells=[...list.querySelectorAll('.shopCell')].filter(c=>c.getClientRects().length);
+    const cell=cells.find(c=>c.querySelector('.shopCellPrice')&&c.querySelector('.shopCellStat'))||cells[0];
     if(!cell) return null;
     cell.click();
-    const list=document.getElementById('shopList'), detail=document.getElementById('shopDetail');
-    const grid=list.querySelector('.invGrid');
+    const detail=document.getElementById('shopDetail');
+    const price=cell.querySelector('.shopCellPrice');
+    const stat=cell.querySelector('.shopCellStat');
+    const cr=cell.getBoundingClientRect();
+    const pr=price?price.getBoundingClientRect():null;
+    const sr=stat?stat.getBoundingClientRect():null;
     const box=document.querySelector('#shop .box');
-    const lr=list.getBoundingClientRect(), dr=detail.getBoundingClientRect();
     const cs=getComputedStyle(list);
-    const cells=[...list.querySelectorAll('.shopCell')].filter(c=>c.getClientRects().length);
     const last=cells[cells.length-1].getBoundingClientRect();
-    const gr=grid?grid.getBoundingClientRect():lr;
+    const gr=grid?grid.getBoundingClientRect():cr;
     return {overflowY:cs.overflowY, listClip:list.scrollHeight>list.clientHeight+1,
       gridClip:grid?grid.scrollHeight>grid.clientHeight+1:null,
-      detailTop:+dr.top.toFixed(1), listBottom:+lr.bottom.toFixed(1),
-      detailBelow:dr.top>=lr.bottom-0.5,
-      lastBottom:+last.bottom.toFixed(1), lastInside:last.bottom<=gr.bottom+0.5&&last.top>=gr.top-0.5,
-      pinnedButtons:detail.querySelectorAll('button.act').length,
+      detailVisible:!!detail&&detail.getClientRects().length>0,
+      detailDisplay:detail?getComputedStyle(detail).display:null,
+      hasPrice:!!price, hasStat:!!stat,
+      priceColor:price?getComputedStyle(price).color:null,
+      statColor:stat?getComputedStyle(stat).color:null,
+      priceTop:pr?Math.abs(pr.top-cr.top):null,
+      statBottom:sr?Math.abs(cr.bottom-sr.bottom):null,
+      priceLeft:pr?pr.left-cr.left:null,
+      statRight:sr?cr.right-sr.right:null,
+      lastBottom:+last.bottom.toFixed(1),
+      lastInside:last.bottom<=gr.bottom+0.5&&last.top>=gr.top-0.5,
       boxScrollable:box.scrollHeight>=box.clientHeight};
   })()`);
-  api.check('карточка под сеткой не перекрывает последний ряд, сетка не обрезана',
-    !!overlap && overlap.detailBelow && overlap.lastInside && !overlap.listClip &&
-    overlap.gridClip === false && overlap.overflowY === 'visible' &&
-    overlap.pinnedButtons > 0 && overlap.boxScrollable,
-    JSON.stringify(overlap));
+  api.check('нижняя панель описания скрыта, цена сверху золотая, стат снизу синий',
+    !!labels && !labels.detailVisible && labels.detailDisplay === 'none' &&
+    labels.hasPrice && labels.hasStat &&
+    labels.priceColor === 'rgb(251, 191, 36)' &&
+    labels.statColor === 'rgb(147, 197, 253)' &&
+    labels.priceTop < 12 && labels.priceLeft < 12 &&
+    labels.statBottom < 12 && labels.statRight < 12 &&
+    labels.lastInside && !labels.listClip && labels.gridClip === false &&
+    labels.overflowY === 'visible' && labels.boxScrollable,
+    JSON.stringify(labels));
 });

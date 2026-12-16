@@ -405,6 +405,12 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
   background:rgba(12,18,30,.55);border:1px solid rgba(200,220,255,.25);color:#c8d2f0;font-size:26px;font-weight:800}
 .invCell .cnt{position:absolute;right:3px;bottom:0;font-size:13px;font-weight:800;color:#fff3c4;text-shadow:0 0 3px #000,0 0 3px #000}
 .invCell .spellRune{display:flex;align-items:center;justify-content:center;width:50px;height:50px;color:#e9d5ff;font-size:36px;font-weight:800}
+/* Основной стат в инвентаре: синяя подпись снизу, без цены. */
+.invCell .invCellStat{position:absolute;left:2px;bottom:1px;z-index:3;pointer-events:none;
+  padding:0 3px;border-radius:4px;background:rgba(6,8,18,.82);border:1px solid rgba(147,197,253,.35);
+  color:#93c5fd;font-size:7px;font-weight:800;line-height:11px;white-space:nowrap;
+  max-width:calc(100% - 4px);overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000}
+.invCell[data-footprint="1x1"] .invCellStat{font-size:6px;line-height:9px;padding:0 2px}
 .invDetail{padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);font-size:10px;line-height:1.4;color:#a8afc8;min-height:150px;max-height:150px;overflow-y:auto;overflow-wrap:anywhere}
 .invDetail b{color:#ffe9b0;display:block;font-size:11px;margin-bottom:1px}
 /* Карточка предмета: основные строки, школьный эффект, набор и прочность. */
@@ -446,8 +452,8 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .icardActions button:hover{border-color:#fbbf24;background:rgba(251,191,36,.24)}
 .icardActions button:disabled{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:#7d869f;cursor:default}
 .icardActions button.ghost{border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:#b9bfd6}
-.shopDetail{margin-top:8px}
-.shopDetail .icardStats{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* Нижняя панель описания в магазине убрана: карточка живёт только в инвентаре. */
+.shopDetail{display:none!important;margin:0}
 .invNote{padding:10px;border-radius:9px;border:1px dashed rgba(255,255,255,.12);color:#8b94b2;font-size:11px;line-height:1.45;text-align:center}
 /* Контекстное меню трав и свитков + простая таблица алхимии без прокрутки сетки. */
 .invCell .ctxBtn{position:absolute;top:1px;right:1px;width:12px;height:12px;padding:0;margin:0;border:0;border-radius:4px;
@@ -533,14 +539,20 @@ body.no-npc-gestures #shopSeller g{animation:none!important;transition:none!impo
 #shop[data-shop-layout="grid"] #shopList .invGrid{max-width:100%}
 #shop[data-shop-layout="grid"] #shopList .invNote{margin-top:6px}
 .shopCell{cursor:pointer}
-/* Цена и основной стат живут внутри футпринта: цена снизу-слева, стат сверху-справа. */
+/* Цена и основной стат живут внутри футпринта: цена сверху-слева золотом,
+   стат снизу-справа синим. */
 .shopCell .shopCellPrice,.shopCell .shopCellStat{position:absolute;z-index:3;pointer-events:none;
   padding:0 4px;border-radius:5px;background:rgba(6,8,18,.82);border:1px solid rgba(251,191,36,.4);
-  color:#ffe9b0;font-size:9px;font-weight:800;line-height:14px;white-space:nowrap;
+  color:#fbbf24;font-size:9px;font-weight:800;line-height:14px;white-space:nowrap;
   text-shadow:0 1px 2px #000;max-width:calc(100% - 6px);overflow:hidden;text-overflow:ellipsis}
-.shopCell .shopCellPrice{left:2px;bottom:2px}
-.shopCell .shopCellStat{right:2px;top:2px;border-color:rgba(125,255,178,.4);color:#c9f7d9}
+.shopCell .shopCellPrice{left:2px;top:2px}
+.shopCell .shopCellStat{right:2px;bottom:2px;border-color:rgba(147,197,253,.45);color:#93c5fd}
 .shopCell .shopCellPrice .coin{width:9px;height:9px;vertical-align:-1px}
+.shopCell .cnt{right:2px;top:1px;bottom:auto}
+/* Мелкие ячейки 1×1: цена сверху и стат снизу читаются шрифтом 6–7px. */
+.shopCell[data-footprint="1x1"] .shopCellPrice,
+.shopCell[data-footprint="1x1"] .shopCellStat{font-size:6px;line-height:8px;padding:0 2px;border-radius:4px}
+.shopCell[data-footprint="1x1"] .shopCellPrice .coin{width:6px;height:6px;vertical-align:0}
 /* Действия (тренер, ремонт, слухи) — отдельный список под товарной сеткой. */
 .shopActions{display:flex;flex-direction:column;gap:4px;margin-top:8px}
 .shopActions .rowItem{background:rgba(255,255,255,.03)}
@@ -5637,6 +5649,7 @@ function addShopWeapon(def,w,h){
   const displayName=itemDisplayName({name:w.catalogName||w.name,id:w.id});
   const schools=(w.schools||[]).map(id=>(SCHOOLS.find(s=>s.id===id)||{}).name).filter(Boolean);
   const preview={type:'weapon',name:displayName,wkind:w.kind||weaponKind(w.name),quality:w.quality,set:w.set||'any',weight:w.weight,
+    dmg:w.dmg,baseDmg:w.dmg,
     id:w.id,sprite:w.sprite,tier:w.tier,schools:w.schools,grade:w.grade};
   shopRow(itemIconHtml(preview),displayName,'Урон '+w.dmg+' · тир '+(w.tier||'—')+' · '+QUALITY[w.quality].name+
     (schools.length?' · '+schools.join('/'):'')+' · '+(w.set||'любой')+' набор'+
@@ -6057,31 +6070,43 @@ function shopGridModel(entry){
 }
 /* Короткий основной стат для плитки: урон/защита у экипировки,
    эффект (+HP/+MP) у трав, зелий и еды. Длинный текст остаётся в карточке. */
-function shopCellStat(entry){
-  const it=entry&&entry.item; if(!it) return null;
+function itemPrimaryStat(it){
+  if(!it) return null;
   if(it.type==='weapon'){
     if(isRingItem(it)||isAmuletItem(it)){
       const v=Number(it.dmg||it.armorDef||0), label=it.dmg?'Урон':'Защита';
-      return v?{label,value:'+'+v}:null;
+      return v?{label,value:'+'+v,short:'+'+v}:null;
     }
     const v=Number(it.dmg||0);
-    return v?{label:'Урон',value:String(v)}:null;
+    return v?{label:'Урон',value:String(v),short:String(v)}:null;
   }
   if(it.type==='armor'){
     const v=Number(it.armorDef||it.def||0);
-    return v?{label:'Защита',value:'+'+v}:null;
+    return v?{label:'Защита',value:'+'+v,short:'+'+v}:null;
   }
   if(it.type==='container'){
     const v=Number(it.capacity||0);
-    return v?{label:'Слотов',value:String(v)}:null;
+    return v?{label:'Слотов',value:String(v),short:v+' сл'}:null;
   }
   const effect=itemEffectText(it);
-  if(effect) return {label:'',value:effect};
+  if(effect){
+    const first=String(effect).split(' · ')[0];
+    return {label:'',value:effect,short:first};
+  }
   if(it.type==='scroll'){
     const sp=spell(it.spell)||{};
-    return sp.mp?{label:'MP',value:String(sp.mp)}:null;
+    return sp.mp?{label:'MP',value:String(sp.mp),short:sp.mp+' MP'}:null;
+  }
+  if(it.type==='crystal') return {label:'',value:'+1',short:'+1'};
+  if(isRingItem(it)||isAmuletItem(it)){
+    const v=Number(it.mp||it.hp||0);
+    if(v) return {label:it.mp?'Мана':'Здоровье',value:'+'+v,
+      short:'+'+v+(it.mp?' MP':' HP')};
   }
   return null;
+}
+function shopCellStat(entry){
+  return itemPrimaryStat(entry&&entry.item);
 }
 function shopCellPrice(entry){
   for(const b of (entry&&entry.buttons)||[]){
@@ -6176,10 +6201,11 @@ function renderShopGrid(){
       (actionLabels?' '+esc(actionLabels):'')+'</small>';
     cell.appendChild(label);
     const stat=shopCellStat(entry), price=shopCellPrice(entry);
-    if(stat&&p.w*p.h>=2){
+    const compact=p.w*p.h<=1;
+    if(stat){
       const s=document.createElement('span');
       s.className='shopCellStat'; s.dataset.shopStat=stat.label||'Эффект';
-      s.textContent=(stat.label?stat.label+' ':'')+stat.value;
+      s.textContent=compact?stat.short:((stat.label?stat.label+' ':'')+stat.value);
       cell.appendChild(s);
     }
     if(price!=null){
@@ -6190,6 +6216,8 @@ function renderShopGrid(){
     }
     if(stat) cell.dataset.stat=(stat.label?stat.label+' ':'')+stat.value;
     if(price!=null) cell.dataset.price=String(price);
+    const actionHint=entry.mode==='ПРОДАЖА'?'двойной клик — продать':'двойной клик — купить';
+    cell.title=(cell.title?cell.title+' — ':'')+actionHint;
     const payload={key:entry.key,iconHtml:entry.iconMarkup,name:entry.name||'',subHtml:entry.sub,
       mode:entry.mode||'',buttons:entry.buttons,card:entry.card||null,controls:entry.controls||null};
     cell.addEventListener('mouseenter',()=>{ if(!shopCardPin) showShopDetail(entry.card,'hint',payload); });
@@ -7735,7 +7763,7 @@ function itemCell(it,h){
   }
   return {name:it.name,uid:it.uid,desc:itemStatsText(it,h),sprite:itemSpritePath(it),spritePaths:itemSpritePaths(it),
     spriteLayers:itemLayerSpecs(it),family:itemFamilyOf(it),tier:Number(it.tier)||0,footprint:itemFootprint(it),
-    wear:durabilityState(it),
+    wear:durabilityState(it),stat:itemPrimaryStat(it),
     count:it.count||1,action,actionLabel,card:itemCardModel(it,h),
     context:(it.type==='herb'||it.type==='scroll')?it.uid:null,contextKind:it.type,
     blocked:!!block&&(it.type==='weapon'||it.type==='armor'),blockReason:block,
@@ -7826,6 +7854,13 @@ function makeInvCell(cell){
     c.className='cnt';
     c.textContent='×'+cell.count;
     b.appendChild(c);
+  }
+  if(cell.stat){
+    const st=document.createElement('span');
+    st.className='invCellStat'; st.dataset.invStat=cell.stat.label||'Эффект';
+    const compact=cell.footprint&&cell.footprint.w*cell.footprint.h<=1;
+    st.textContent=compact?cell.stat.short:((cell.stat.label?cell.stat.label+' ':'')+cell.stat.value);
+    b.appendChild(st);
   }
   if(cell.moveFrom&&cell.moveTo){
     const mv=document.createElement('button');
