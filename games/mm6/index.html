@@ -556,6 +556,8 @@ body.no-npc-gestures #shopSeller g{animation:none!important;transition:none!impo
 /* Действия (тренер, ремонт, слухи) — отдельный список под товарной сеткой. */
 .shopActions{display:flex;flex-direction:column;gap:4px;margin-top:8px}
 .shopActions .rowItem{background:rgba(255,255,255,.03)}
+.shopActionHead{margin:7px 0 2px 2px;padding-bottom:2px;color:#ffe09a;font-size:9px;letter-spacing:2px;
+  text-transform:uppercase;border-bottom:1px solid rgba(251,191,36,.22)}
 /* Название и подпись плитки скрыты визуально, но доступны скринридеру и поиску по тексту. */
 .shopCell .shopCellLabel{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
   clip:rect(0 0 0 0);clip-path:inset(50%);border:0;white-space:nowrap}
@@ -1245,19 +1247,20 @@ function syncToastPlacement(){
     t.style.left=''; t.style.maxWidth='';
   }
 }
-function toast(text,type,speaker){
+function toast(text,type,speaker,opts){
+  const duration=opts&&Number.isFinite(Number(opts.duration))?Math.max(0,Number(opts.duration)):3200;
   if(!type&&!speaker&&game&&game.shopOpen){
     // Любая реплика в лавке — речь NPC: диалог, портрет и жест по типу заведения.
     const kind=game.shopType||'market', who=npcSpeakerFor(kind);
     NPC_SPEECH_STATE.mapIndex=null; NPC_SPEECH_STATE.region=null;
-    showNpcDialogue(text,who,kind);
+    showNpcDialogue(text,who,kind,duration);
     logMessage(text,'npc',who,'toast');
     return;
   }
   if(type==='npc'||speaker){
     // Реплика NPC заменяет плоский тост живым диалогом с портретами и жестом.
     const kind=NPC_SPEECH_STATE.lastKind||(game&&game.shopOpen?game.shopType:'house');
-    showNpcDialogue(text,speaker||npcSpeakerFor(kind),kind);
+    showNpcDialogue(text,speaker||npcSpeakerFor(kind),kind,duration);
     logMessage(text,'npc',speaker,'toast');
     return;
   }
@@ -1323,7 +1326,7 @@ function npcSay(text,speaker,kind,opts){
   NPC_SPEECH_STATE.last=k; NPC_SPEECH_STATE.kind=k; NPC_SPEECH_STATE.lastKind=k; NPC_SPEECH_STATE.count++;
   NPC_SPEECH_STATE.mapIndex=(opts&&opts.mapIndex!=null)?opts.mapIndex:(game&&game.world?game.world.current:null);
   NPC_SPEECH_STATE.region=npcRegion(NPC_SPEECH_STATE.mapIndex);
-  toast(text,'npc',speaker||npcSpeakerFor(k));
+  toast(text,'npc',speaker||npcSpeakerFor(k),opts);
   if(opts&&opts.speak) speakEvent(text);
   return text;
 }
@@ -1364,7 +1367,7 @@ function syncDialoguePlacement(){
   const sprite=$('worldNpcSprite');
   if(sprite){ sprite.style.right=inBattle?'10px':'76px'; sprite.style.setProperty('--dlg-bottom',bottom); }
 }
-function showNpcDialogue(text,speaker,kind){
+function showNpcDialogue(text,speaker,kind,duration){
   const el=$('npcDialogue'); if(!el) return false;
   const t=$('toast'); if(t){ t.classList.remove('show'); clearTimeout(toastTimer); }
   const shop=$('shop'), inShop=!!shop&&!shop.classList.contains('hidden');
@@ -1387,7 +1390,8 @@ function showNpcDialogue(text,speaker,kind){
   playNpcGesture(npcGestureFor(kind,NPC_SPEECH_STATE.mapIndex),kind,inShop);
   el.classList.remove('hidden'); syncDialoguePlacement();
   clearTimeout(npcDialogueTimer);
-  npcDialogueTimer=setTimeout(()=>{ el.classList.add('hidden'); clearWorldNpc(); },3200);
+  const hold=Number.isFinite(Number(duration))&&Number(duration)>0?Number(duration):3200;
+  npcDialogueTimer=setTimeout(()=>{ el.classList.add('hidden'); clearWorldNpc(); },hold);
   return true;
 }
 function npcStageReport(){
@@ -5387,6 +5391,19 @@ function shopActionBreak(title){
   const d=document.createElement('div'); d.className='shopGroupHead'; d.textContent=title;
   $('shopList').appendChild(d);
 }
+/* Заголовок раздела услуг: в сетке идёт в список действий под витриной,
+   в обычных лавках — прямо в поток строк. Товарные ячейки не занимает. */
+function shopActionSection(title,category){
+  const cat=category||shopCategoryFromTitle(title);
+  shopCategories.push({title,rows:0,category:cat});
+  if(shopLayout==='grid'){
+    shopPending.push({groupTitle:title,category:cat});
+    return;
+  }
+  const d=document.createElement('div'); d.className='sec'; d.textContent=title;
+  d.dataset.shopCategory=cat||'';
+  $('shopList').appendChild(d);
+}
 function shopFamilySort(list){
   return list.slice().sort((a,b)=>{
     const fa=itemFamilyOf(a), fb=itemFamilyOf(b);
@@ -5689,7 +5706,7 @@ function reforgeSection(h,kind){
   // Кузница (kind='all') перековывает и оружие, и броню; бронница — только броню.
   const types=kind==='all'?['weapon','armor']:[kind==='armor'?'armor':'weapon'];
   const title=kind==='all'?'Перековка · кузница':(kind==='armor'?'Усиление доспехов · бронница':'Перековка оружия · кузница');
-  shopSec(title,'services');
+  shopActionSection(title,'services');
   game.bag.filter(i=>types.includes(i.type)&&!isStartingRags(i)&&!wornByOther(h,i)).forEach(it=>{
     const isArmor=it.type==='armor';
     const q=isArmor?(it.quality===undefined?1:it.quality):(QUALITY[it.quality]||QUALITY[0]).id;
@@ -5711,7 +5728,7 @@ function reforgeSection(h,kind){
 }
 /* Починка у кузнеца: цена по тиру, после ремонта прочность возвращается к максимуму. */
 function repairSection(h){
-  shopSec('Починка · кузница','services');
+  shopActionSection('Починка · кузница','services');
   const items=game?game.bag.filter(i=>['weapon','armor'].includes(i.type)&&!isStartingRags(i)&&
     (durabilityState(i)||{}).current<(durabilityState(i)||{}).max):[];
   if(!items.length){
@@ -5740,7 +5757,7 @@ const TAVERN_RUMORS=[
 function renderSkillTrainers(building){
   const defs=SKILL_DEFS.filter(s=>s.building===building);
   if(!defs.length) return;
-  shopSec(building==='tavern'?'Тренер · боевые навыки':building==='magic'?'Гильдия магии · навыки':'Оружейная · ремесло','trainer');
+  shopActionSection(building==='tavern'?'Тренер · боевые навыки':building==='magic'?'Гильдия магии · навыки':'Оружейная · ремесло','trainer');
   party().forEach((hero,i)=>{
     shopActionBreak(heroName(hero));
     defs.forEach(def=>{
@@ -5975,6 +5992,7 @@ const SHOP_HEADER_TABS=[
   {id:'rumors',label:'Слухи',icon:'🗣'},
   {id:'trainer',label:'Тренер',icon:'✦'},
   {id:'services',label:'Услуги',icon:'🛠'},
+  {id:'workshop',label:'Мастерская',icon:'🔨'},
   {id:'sale',label:'Продажа',icon:'💰'}
 ];
 /* Названия вкладок услуг зависят от здания: у кузницы — ремонт и перековка,
@@ -5996,6 +6014,7 @@ function defaultShopCategory(def){
 function shopCategoryFromTitle(title){
   const t=String(title).toLowerCase();
   if(/продажа/.test(t)) return 'sale';
+  if(/мастерск|ремесл/.test(t)) return 'workshop';
   if(/кристалл|жидкост/.test(t)) return 'stones';
   if(/свитки|заклинани|гранат|гильдия магии/.test(t)) return 'magic';
   if(/оружие|переков/.test(t)) return 'weapons';
@@ -6015,6 +6034,7 @@ function shopCategoryAvailable(id,def,stock){
   if(id==='rumors') return def.id==='tavern';
   if(id==='trainer') return ['tavern','weapons','magic'].includes(def.id);
   if(id==='services') return ['forge','armor','jeweler'].includes(def.id);
+  if(id==='workshop') return ['forge','armor','market'].includes(def.id);
   return false;
 }
 function renderShopHeaderTabs(def,stock){
@@ -6105,10 +6125,18 @@ function itemPrimaryStat(it){
   }
   return null;
 }
+/* Цифры (цена и стат) накладываются только на экипировку и свитки.
+   Травы, зелья, жидкости, еда, материалы, гранаты и ёмкости — только иконка. */
+function shopCellShowsNumbers(entry){
+  const type=entry&&entry.item&&entry.item.type;
+  return type==='weapon'||type==='armor'||type==='scroll';
+}
 function shopCellStat(entry){
+  if(!shopCellShowsNumbers(entry)) return null;
   return itemPrimaryStat(entry&&entry.item);
 }
 function shopCellPrice(entry){
+  if(!shopCellShowsNumbers(entry)) return null;
   for(const b of (entry&&entry.buttons)||[]){
     const raw=Number(b&&b.dataset&&b.dataset.price);
     if(Number.isFinite(raw)&&raw>0) return raw;
@@ -6130,7 +6158,7 @@ function renderShopActionList(actions){
   wrap.className='shopActions'; wrap.dataset.shopActions='1';
   actions.forEach(entry=>{
     if(entry.groupTitle){
-      const g=document.createElement('div'); g.className='shopGroupHead'; g.textContent=entry.groupTitle;
+      const g=document.createElement('div'); g.className='shopActionHead'; g.textContent=entry.groupTitle;
       wrap.appendChild(g); return;
     }
     const r=document.createElement('div');
@@ -6201,11 +6229,10 @@ function renderShopGrid(){
       (actionLabels?' '+esc(actionLabels):'')+'</small>';
     cell.appendChild(label);
     const stat=shopCellStat(entry), price=shopCellPrice(entry);
-    const compact=p.w*p.h<=1;
     if(stat){
       const s=document.createElement('span');
-      s.className='shopCellStat'; s.dataset.shopStat=stat.label||'Эффект';
-      s.textContent=compact?stat.short:((stat.label?stat.label+' ':'')+stat.value);
+      s.className='shopCellStat'; s.dataset.shopStat=stat.value;
+      s.textContent=stat.value;
       cell.appendChild(s);
     }
     if(price!=null){
@@ -6214,7 +6241,7 @@ function renderShopGrid(){
       c.innerHTML=coinHtml(price);
       cell.appendChild(c);
     }
-    if(stat) cell.dataset.stat=(stat.label?stat.label+' ':'')+stat.value;
+    if(stat) cell.dataset.stat=stat.value;
     if(price!=null) cell.dataset.price=String(price);
     const actionHint=entry.mode==='ПРОДАЖА'?'двойной клик — продать':'двойной клик — купить';
     cell.title=(cell.title?cell.title+' — ':'')+actionHint;
@@ -6234,7 +6261,7 @@ function renderShopGrid(){
     });
     grid.appendChild(cell);
   });
-  list.appendChild(grid);
+  if(cells.length||shopSaleOnly) list.appendChild(grid);
   if(layout.overflow.length){
     const over=document.createElement('div');
     over.className='invNote shopOverflow';
@@ -6338,8 +6365,8 @@ function renderShop(){
     });
   }
   // Каждый раздел усиления живёт только в своём здании.
-  if(def.id==='forge'){ repairSection(h); reforgeSection(h,'all'); }
-  if(def.id==='armor') reforgeSection(h,'armor');
+  if(def.id==='forge'){ repairSection(h); reforgeSection(h,'all'); shopActionSection('Мастерская','workshop'); renderRecipeRows(true); }
+  if(def.id==='armor'){ reforgeSection(h,'armor'); shopActionSection('Мастерская','workshop'); renderRecipeRows(true); }
   if(def.id==='weapons') renderSkillTrainers('weapons');
 
   if(def.id==='magic'){
@@ -6355,6 +6382,7 @@ function renderShop(){
           shopNotice('Куплен: '+s.name);
         }),game.gold<price)],'ПОКУПКА',null,{item});
     });
+    shopActionSection('Магическая школа','magic');
     SPELLS.filter(spellHasEffect).forEach(s=>{
       const price=Math.max(2,Math.round((7+SPELLS.indexOf(s)*2)*stock.price*(stock.spellDiscount||1)));
       const known=h.spells.includes(s.id), restricted=!canCast(h);
@@ -6380,7 +6408,7 @@ function renderShop(){
         shopButton('🪙 '+price,()=>buy(price,()=>{ addItem(Object.assign({},it,{cost:price,sell:Math.floor(price*.5)})); shopNotice('Куплена: '+it.name); }),game.gold<price)
       ],'ПОКУПКА',null,{item:it});
     });
-    shopSec('Гильдия магии · ранг','trainer');
+    shopActionSection('Гильдия магии · ранг','trainer');
     shopRow('📜','Очки заданий и плата','30 очков — −25% платы, 60 — ранг бесплатно; 180 очков — эксперт бесплатно. '+
       'Очки даёт ратуша за задания лавок.',[shopButton('—',null,true)],'ГИЛЬДИЯ');
     party().forEach((hero,i)=>{
@@ -6481,12 +6509,12 @@ function renderShop(){
       [shopButton('🪙 '+herbPrice,()=>buy(herbPrice,()=>{
         addItem({id:x.id,type:'herb',name:x.name,icon:x.icon,desc:x.desc,effect:x.effect,value:x.value,cost:herbPrice,sell:1});
       }),game.gold<herbPrice)],'ПОКУПКА',null,{item:x}));
-    shopSec('Рецепты трав'); renderRecipeRows(true);
+    shopActionSection('Мастерская','workshop'); renderRecipeRows(true);
   }
   if(def.id==='tavern'){
     shopSec('Слухи','rumors');
     shopRow('🗣','Слушать разговоры','Посетители делятся новостями и сплетнями',[shopButton('Слушать',()=>{
-      const rumor=pick(TAVERN_RUMORS); npcSay('Слух: '+rumor,'Хозяин таверны','tavern',{speak:true}); sfx('ui');
+      const rumor=pick(TAVERN_RUMORS); npcSay('Слух: '+rumor,'Хозяин таверны','tavern',{speak:true,duration:5000}); sfx('ui');
     })],'СЛУХИ');
     renderSkillTrainers('tavern');
   }
