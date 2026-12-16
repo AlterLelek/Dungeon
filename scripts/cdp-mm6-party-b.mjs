@@ -100,7 +100,7 @@ try {
   await waitFor('!!window.__mm6State() && document.getElementById("unified-launch").classList.contains("ul-hidden")', 8000);
   check('игра запущена реальным кликом', await ev(`!!window.__mm6State()`));
 
-  // 1. Инвентарь: фиксированная сетка 5×5 без прокрутки, стат-блоки +10%.
+  // 1. Инвентарь: фиксированная сетка 10×15 без прокрутки, стат-блоки +10%.
   await ev(`window.__mm6Debug.toggleInventory(true)`);
   await sleep(140);
   const inv = await ev(`(()=>{const g=document.querySelector('.invGrid'),s=getComputedStyle(g);
@@ -111,8 +111,8 @@ try {
       desc:[cell('.mq-desc').minHeight,cell('.mq-desc').maxHeight],
       detail:[cell('.invDetail').minHeight,cell('.invDetail').maxHeight],
       log:cell('#logList').maxHeight};})()`);
-  check('инвентарь: сетка 5×5 без скролла, 25 ячеек',
-    inv.cells === 25 && inv.columns === 5 && inv.overflow === 'hidden' && inv.scrollH === inv.clientH,
+  check('инвентарь: сетка 10×15 без скролла, 150 ячеек',
+    inv.cells === 150 && inv.columns === 10 && inv.overflow === 'hidden' && inv.scrollH === inv.clientH,
     JSON.stringify(inv));
   check('статы без фиксированной высоты, описание 100–140px',
     inv.stats[1] === 'none' &&
@@ -154,17 +154,23 @@ try {
     fit.scrollH <= fit.clientH + 1 && fit.bottom <= fit.vh,
     JSON.stringify(fit));
 
-  const capacity = await ev(`(()=>{const d=window.__mm6Debug,g=window.__mm6State(),start=g.bag.length,uids=[];
-    for(let i=0;i<145;i++){
+  const capacity = await ev(`(()=>{const d=window.__mm6Debug,g=window.__mm6State();
+    const worn=new Set(); g.party.forEach(h=>Object.values(h.equip||{}).forEach(uid=>{if(uid)worn.add(uid);}));
+    const saved=g.bag.splice(0,g.bag.length);
+    const kept=saved.filter(it=>worn.has(it.uid)||it.container);
+    g.bag.push(...kept);
+    const uids=[];
+    for(let i=0;i<200;i++){
       const uid=d.addItemBySpec({id:'b-cap-'+i,type:'note',name:'Заполнитель '+i,icon:'•',cost:0,sell:0});
       if(uid) uids.push(uid);
     }
     const r=d.inventoryGridReport(), note=document.querySelectorAll('#invList .invNote').length;
     uids.forEach(uid=>{const ix=g.bag.findIndex(x=>x.uid===uid);if(ix>=0)g.bag.splice(ix,1);});
+    saved.filter(it=>!kept.includes(it)).forEach(it=>g.bag.push(it));
     d.toggleInventory(true);
-    return {added:uids.length,items:r.items,note};})()`);
-  check('свыше 25 клеток предметы не добавляются и не прячутся',
-    capacity.added === 25 && capacity.items === 25 && capacity.note === 0,
+    return {added:uids.length,items:r.items,cells:r.cells,note};})()`);
+  check('сетка 10×15 вмещает 150 предметов, лишние не добавляются и не прячутся',
+    capacity.added === 150 && capacity.items === 150 && capacity.cells === 150 && capacity.note === 0,
     JSON.stringify(capacity));
 
   const chestUid = await ev(`window.__mm6Debug.addCatalogItem('chest_plain')`);
@@ -275,7 +281,7 @@ try {
     coinFix.purseCells === 1 && coinFix.purseStacks.length === 0,
     JSON.stringify({ pockets: [coinFix.pocketCells, coinFix.pocketStacks],
       purse: [coinFix.purseCells, coinFix.purseStacks] }));
-  check('золото не занимает клетку сетки 5×5', coinFix.gridCoins === 0,
+  check('золото не занимает клетку сетки 10×15', coinFix.gridCoins === 0,
     JSON.stringify(coinFix.gridCoins));
 
   await ev(`window.__mm6Debug.toggleInventory(false)`);

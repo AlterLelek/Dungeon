@@ -117,9 +117,9 @@ try {
   await sleep(350);
   check('инвентарь открыт', await ev(`!document.getElementById('inventory').classList.contains('hidden')`));
   const grid = await ev(`window.__mm6Debug.inventoryGridReport()`);
-  check('сетка инвентаря фиксированная 5×5 без скролла', grid.expected.cols === 5 &&
-    grid.expected.rows === 5 && grid.expected.cells === 25 && grid.cells === 25 &&
-    grid.columns === 5 && grid.rows === 5 && grid.overflow === 'hidden' &&
+  check('сетка инвентаря фиксированная 10×15 без скролла', grid.expected.cols === 10 &&
+    grid.expected.rows === 15 && grid.expected.cells === 150 && grid.cells === 150 &&
+    grid.columns === 10 && grid.rows === 15 && grid.overflow === 'hidden' &&
     grid.scroll.height === grid.scroll.content,
     JSON.stringify(grid));
   const geomExpr = `(()=>{const q=(s)=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect(),c=getComputedStyle(e);
@@ -163,7 +163,7 @@ try {
   check('русское имя из каталога видно в инвентаре', !!overlay.title &&
     overlay.title.startsWith('Волшебный тёмный ледяной меч'), JSON.stringify(overlay.title));
 
-  // Жёсткий максимум: добавляем 200 предметов, в DOM остаётся ровно 25 клеток.
+  // Жёсткий максимум: добавляем 200 предметов, в DOM остаётся ровно 150 клеток.
   const hardMax = await ev(`(()=>{const g=window.__mm6State(),start=g.bag.length;
     for(let i=0;i<200;i++) g.bag.push({uid:'grid-fill-'+i,count:1,cost:0,sell:0,type:'misc',
       name:'Заполнитель '+i,icon:'•',weight:0});
@@ -171,7 +171,7 @@ try {
     const r=window.__mm6Debug.inventoryGridReport();
     g.bag.splice(start,200); window.__mm6Debug.toggleInventory(true);
     return r;})()`);
-  check('сетка не растёт сверх 25 клеток', hardMax.cells === 25 && hardMax.items <= 25 &&
+  check('сетка не растёт сверх 150 клеток', hardMax.cells === 150 && hardMax.items <= 150 &&
     hardMax.overflow === 'hidden' && hardMax.scroll.height === hardMax.scroll.content,
     JSON.stringify(hardMax));
   await ev(`document.getElementById('invClose').click()`);

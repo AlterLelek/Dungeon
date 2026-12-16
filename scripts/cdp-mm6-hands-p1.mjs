@@ -212,6 +212,20 @@ try {
     /Тестовые перчатки/.test(hdCard || '') && /Слот: Перчатки/.test(hdCard || '') &&
     !/Тестовые поручи/.test(hdCard || ''), JSON.stringify(hdCard));
 
+  const paired = await ev(`(()=>{const d=window.__mm6Debug;
+    const legs=d.addItemBySpec({id:'hands-greaves',type:'armor',name:'Тестовые поножи',icon:'🛡',slot:'legs',
+      sprite:'../../assets/sprites/items/greaves_1.svg',cost:1,sell:1});
+    const boots=d.addItemBySpec({id:'hands-boots',type:'armor',name:'Тестовые сапоги',icon:'🛡',slot:'boots',
+      sprite:'../../assets/sprites/items/boots_1.svg',cost:1,sell:1});
+    const okLegs=d.equipByUid(legs,'legs'), okBoots=d.equipByUid(boots,'boots');
+    const layers=d.paperDollReport().layers;
+    const count=slot=>layers.filter(l=>l.slot===slot).length;
+    return {okLegs,okBoots,bracers:count('bracers'),hands:count('hands'),
+      legs:count('legs'),boots:count('boots')};})()`);
+  check('парные поручи, перчатки, поножи и сапоги дают ровно по 2 слоя',
+    paired.okLegs && paired.okBoots && paired.bracers === 2 && paired.hands === 2 &&
+    paired.legs === 2 && paired.boots === 2, JSON.stringify(paired));
+
   check('консоль без ошибок', consoleErrors.length === 0, JSON.stringify(consoleErrors));
   check('нет 4xx/5xx', badResponses.length === 0, JSON.stringify(badResponses));
   console.log(failures ? `HANDS PART 1 CHECKS FAILED (${failures})` : 'HANDS PART 1 CHECKS PASSED');

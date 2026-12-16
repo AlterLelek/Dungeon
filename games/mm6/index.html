@@ -362,14 +362,20 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .bigMapInfo{margin-top:7px;padding:6px 8px;border:1px solid rgba(255,255,255,.12);border-radius:8px;
   background:rgba(255,255,255,.035);color:#c8d2f0;font-size:11px;line-height:1.4;min-height:30px}
 .bigMapInfo b{color:#ffe9b0}
-/* Фиксированная сетка 5×5 (жёсткий максимум 25 клеток, без скролла).
-   Иконки в два раза крупнее прежних 32 px. */
-.invGrid{display:grid;grid-template-columns:repeat(5,minmax(0,56px));grid-template-rows:repeat(5,56px);gap:3px;justify-content:start;align-content:start;
+/* Фиксированная сетка 10×15 (жёсткий максимум 150 клеток, без скролла).
+   Предмет занимает блок w×h по itemFootprint(); иконки уменьшены пропорционально. */
+.invGrid{display:grid;grid-template-columns:repeat(10,minmax(0,28px));grid-template-rows:repeat(15,28px);gap:2px;justify-content:start;align-content:start;
   overflow:hidden;padding:6px;border:1px solid rgba(255,255,255,.1);border-radius:10px;
   background:rgba(0,0,0,.2);min-height:0}
-/* Заголовки семейств стоят над сеткой: 25 клеток и отсутствие прокрутки
-   сохраняются на всех вкладках. */
-.invGrid.grouped{grid-template-rows:repeat(5,56px);grid-auto-rows:56px;overflow:hidden}
+.invGrid .invCell{grid-auto-flow:row}
+.invGrid .invCell.covered{display:none}
+/* Иконка растягивается на весь блок предмета, а не на одну клетку. */
+.invGrid .invCell .itemStack{width:100%;height:100%;flex:1 1 auto}
+.invGrid .invCell .itemStack img{width:100%;height:100%;max-width:none;max-height:none}
+.invGrid .invCell .ph,.invGrid .invCell .spellRune{width:100%;height:100%}
+.invGrid .invCell .ph{font-size:18px}
+.invGrid .invCell .spellRune{font-size:22px}
+.invGrid .invCell .cnt{font-size:11px}
 .invGroupHeads{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 4px}
 .invGroupSections{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 5px}
 .shopSec{margin:0;padding:2px 7px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transform:uppercase;
@@ -665,7 +671,7 @@ body.map-open #party .pface,body.map-open #worldNpcSprite{display:none}
   /* На узких окнах диалог раньше уходил левым краем за экран: right:230px + width:372px. */
   .npcDialogue:not(.in-shop){left:8px!important;right:8px!important;width:auto!important;max-width:none}
 }
-@media (max-width:620px){.invBody,#shopBody{flex-direction:column;align-items:stretch}.mannequin{width:100%;flex:none}.mq-stage{max-width:min(220px,72vw)}.invGrid,#shop[data-shop-layout="grid"] #shopList{grid-template-columns:repeat(5,minmax(0,1fr))}#shop[data-shop-layout="grid"] #shopList>.invCell{width:auto}#shopCategories{position:static;flex:none}.box{padding:13px}}
+@media (max-width:620px){.invBody,#shopBody{flex-direction:column;align-items:stretch}.mannequin{width:100%;flex:none}.mq-stage{max-width:min(220px,72vw)}.invGrid{grid-template-columns:repeat(10,minmax(0,1fr))}#shop[data-shop-layout="grid"] #shopList{grid-template-columns:repeat(5,minmax(0,1fr))}#shop[data-shop-layout="grid"] #shopList>.invCell{width:auto}#shopCategories{position:static;flex:none}.box{padding:13px}}
 /* ===== РАЗМЕР ЭКРАНА: ПК / ГОРИЗОНТАЛЬ / ВЕРТИКАЛЬ ТЕЛЕФОНА ===== */
 @media (min-width:1100px) and (min-height:700px){
   #start .box{width:min(748px,92vw)}
@@ -6886,22 +6892,24 @@ const SCHOOL_VARIANTS={
   neutral:[1]
 };
 /* Слоты манекена не перекрываются: каждый можно нажать отдельно, включая
-   вторую руку, пояс и ёмкости. Координаты — проценты арены 200/350. */
+   вторую руку, пояс и ёмкости. Координаты — проценты арены 200/350.
+   Порядок логический: голова → шея → плечи → торс → талия → руки → ноги → ёмкости.
+   Тот же порядок используется для чипов над сеткой инвентаря. */
 const MANNEQUIN_SLOTS=[
-  {id:'body',label:'Торс',hint:'мантия или доспех',x:30,y:24,w:40,h:25.5},
-  {id:'legs',label:'Поножи',hint:'поножи',x:35,y:55,w:30,h:18.5},
-  {id:'shield',label:'Щит',hint:'щит',x:4,y:27,w:17,h:27},
-  {id:'weapon',label:'Руки',hint:'оружие',x:71,y:27,w:21,h:22},
-  {id:'offhand',label:'Вторая рука',hint:'свободна',x:71,y:66,w:18,h:7},
-  {id:'hands',label:'Перчатки',hint:'перчатки',x:71,y:60,w:18,h:5},
   {id:'helmet',label:'Голова',hint:'шлем',x:40,y:4,w:20,h:10},
   {id:'amulet',label:'Амулет',hint:'амулет',x:44,y:15,w:12,h:3},
-  {id:'ring',label:'Кольцо',hint:'кольцо',x:89,y:50,w:9,h:6},
-  {id:'boots',label:'Сапоги',hint:'сапоги',x:51,y:74,w:18,h:9},
+  {id:'cloak',label:'Плащ',hint:'плащ или роба',x:30,y:19,w:40,h:4},
+  {id:'body',label:'Торс',hint:'мантия или доспех',x:30,y:24,w:40,h:25.5},
   {id:'belt',label:'Пояс',hint:'пояс',x:30,y:50,w:40,h:4},
-  {id:'pouch',label:'Мошна',hint:'сумка или мошна',x:21,y:53,w:9,h:10},
-  {id:'bracers',label:'Поручи',hint:'поручи',x:71,y:52,w:18,h:5},
-  {id:'cloak',label:'Плащ',hint:'плащ или роба',x:30,y:19,w:40,h:4}
+  {id:'bracers',label:'Поручи',hint:'поручи',x:71,y:42,w:14,h:16},
+  {id:'hands',label:'Перчатки',hint:'перчатки',x:71,y:58,w:14,h:8},
+  {id:'ring',label:'Кольцо',hint:'кольцо',x:89,y:50,w:9,h:6},
+  {id:'weapon',label:'Руки',hint:'оружие',x:73,y:24,w:18,h:17},
+  {id:'offhand',label:'Вторая рука',hint:'свободна',x:71,y:66,w:18,h:7},
+  {id:'shield',label:'Щит',hint:'щит',x:4,y:27,w:17,h:27},
+  {id:'legs',label:'Поножи',hint:'поножи',x:35,y:56,w:30,h:18},
+  {id:'boots',label:'Сапоги',hint:'сапоги',x:31,y:78,w:38,h:10},
+  {id:'pouch',label:'Мошна',hint:'сумка или мошна',x:22,y:55,w:10,h:10}
 ];
 const SLOT_GLYPHS={
   helmet:'<path d="M5 12a7 7 0 0 1 14 0v4h-4v-3H9v3H5z"/>',
@@ -7318,56 +7326,6 @@ function itemFamilyOf(it){
     ?{key:type+':'+def.key,label:def.label,kind:type,order:order}
     :{key:type+':other',label:type==='weapon'?'Прочее оружие':'Прочая броня',kind:type,order:99};
 }
-function familyCells(cells){
-  const groups=new Map(), rest=[];
-  cells.forEach(c=>{
-    if(!c||!c.family){ rest.push(c); return; }
-    const fam=c.family;
-    if(!groups.has(fam.key)) groups.set(fam.key,{fam,cells:[]});
-    groups.get(fam.key).cells.push(c);
-  });
-  const out=[];
-  [...groups.values()].sort((a,b)=>a.fam.order-b.fam.order).forEach(g=>{
-    g.cells.sort((a,b)=>(Number(a.tier)||0)-(Number(b.tier)||0)||
-      String(a.name||'').localeCompare(String(b.name||''),'ru'));
-    out.push({groupHeader:g.fam.label});
-    out.push(...g.cells);
-  });
-  out.push(...rest);
-  return out;
-}
-/* Порядок групп в «Общем» инвентаре: оружие → броня → расходники → материалы. */
-const INVENTORY_ROLE_GROUPS=[
-  {key:'weapon',title:'ОРУЖИЕ'},
-  {key:'armor',title:'БРОНЯ'},
-  {key:'consumable',title:'ЗЕЛЬЯ И ТРАВЫ'},
-  {key:'material',title:'МАТЕРИАЛЫ'},
-  {key:'other',title:'ПРОЧЕЕ'}
-];
-function inventoryRoleKey(type){
-  if(type==='weapon') return 'weapon';
-  if(type==='armor') return 'armor';
-  if(type==='potion'||type==='liquid'||type==='food'||type==='herb'||type==='scroll')
-    return 'consumable';
-  if(type==='material'||type==='crystal'||type==='container') return 'material';
-  return 'other';
-}
-function groupInventoryCells(cells){
-  const buckets=new Map();
-  cells.forEach(c=>{
-    const key=inventoryRoleKey(c&&c.card?c.card.type:'');
-    if(!buckets.has(key)) buckets.set(key,[]);
-    buckets.get(key).push(c);
-  });
-  const headers=[], out=[];
-  INVENTORY_ROLE_GROUPS.forEach(g=>{
-    const bucket=buckets.get(g.key);
-    if(!bucket||!bucket.length) return;
-    headers.push(g.title);
-    out.push(...bucket);
-  });
-  return {headers,cells:out};
-}
 function invTabItems(tab){
   const equipped=equippedUidSet();
   // Сундуки и сумки — только в секции экипировки; в сетке предметов их нет.
@@ -7507,6 +7465,57 @@ function alchemyTablePanel(){
       '<button type="button" data-craft="'+r.id+'"'+(r.ready?'':' disabled')+' title="'+esc(r.block)+'">'+
       (r.ready?'Сварить':'—')+'</button></td></tr>').join('')+'</tbody></table></div>';
 }
+/* Размер предмета в ячейках сетки 10×15. Единый источник для укладки и DOM. */
+function itemFootprint(it){
+  const box=(w,h)=>({w,h});
+  if(!it) return box(1,1);
+  if(it.type==='weapon'){
+    if(isRingItem(it)||isAmuletItem(it)||isAmmoItem(it)) return box(1,1);
+    const kind=it.wkind||weaponKind(it.name||'');
+    if(kind==='bow'||kind==='axe') return box(2,4);
+    if(isTwoHanded(it)||kind==='twohanded'||kind==='staff'||kind==='spear') return box(2,6);
+    return box(2,3);
+  }
+  if(it.type==='armor'){
+    const slot=(it.slot==='feet'?'boots':it.slot)||'body';
+    if(slot==='body'||slot==='cloak'||slot==='robe') return box(4,4);
+    if(slot==='shield') return box(2,3);
+    return box(2,2);
+  }
+  if(it.type==='potion'||it.type==='liquid'){
+    if(it.id==='potion_1'||it.potionSize===1) return box(1,1);
+    return box(1,2);
+  }
+  if(it.type==='food'||it.type==='material'||it.type==='container') return box(1,2);
+  if(it.type==='ring'||it.type==='herb'||it.type==='scroll'||it.type==='crystal'||
+     it.type==='coin'||it.type==='potion_1') return box(1,1);
+  return box(1,1);
+}
+/* Укладка блоков предметов без пересечений: сверху вниз, слева направо.
+   Всё, что не поместилось, возвращается в overflow и не теряется из game.bag. */
+function packInventoryCells(cells,cols,rows){
+  const occupied=Array.from({length:rows},()=>Array(cols).fill(false));
+  const placed=[], overflow=[];
+  const free=(x,y,w,h)=>{
+    if(x<0||y<0||x+w>cols||y+h>rows) return false;
+    for(let dy=0;dy<h;dy++) for(let dx=0;dx<w;dx++) if(occupied[y+dy][x+dx]) return false;
+    return true;
+  };
+  cells.forEach(cell=>{
+    const fp=(cell&&cell.footprint)||{w:1,h:1};
+    const w=Math.max(1,Math.min(cols,fp.w)), h=Math.max(1,Math.min(rows,fp.h));
+    let spot=null;
+    for(let y=0;y<=rows-h&&!spot;y++){
+      for(let x=0;x<=cols-w;x++){
+        if(free(x,y,w,h)){ spot={x,y}; break; }
+      }
+    }
+    if(!spot){ overflow.push(cell); return; }
+    for(let dy=0;dy<h;dy++) for(let dx=0;dx<w;dx++) occupied[spot.y+dy][spot.x+dx]=true;
+    placed.push({cell,x:spot.x,y:spot.y,w,h});
+  });
+  return {placed,overflow,occupied};
+}
 function itemCell(it,h){
   const target=mannequinSlotForItem(it);
   // Выбранный на манекене слот второй руки направляет туда одноручное оружие.
@@ -7528,7 +7537,7 @@ function itemCell(it,h){
     action=()=>{ useItem(it.uid); renderInventory(); };
   }
   return {name:it.name,uid:it.uid,desc:itemStatsText(it,h),sprite:itemSpritePath(it),spritePaths:itemSpritePaths(it),
-    spriteLayers:itemLayerSpecs(it),family:itemFamilyOf(it),tier:Number(it.tier)||0,
+    spriteLayers:itemLayerSpecs(it),family:itemFamilyOf(it),tier:Number(it.tier)||0,footprint:itemFootprint(it),
     wear:durabilityState(it),
     count:it.count||1,action,actionLabel,card:itemCardModel(it,h),
     context:(it.type==='herb'||it.type==='scroll')?it.uid:null,contextKind:it.type,
@@ -7707,9 +7716,9 @@ const STARTER_ROBE_SVG='<svg class="mq-robe" data-worn-slot="body" data-robe="st
 /* Геометрия парных доспехов: два слоя на левую и правую конечность.
    base — центр конечности в процентах ширины арены; spread — смещение от центра. */
 const PAIRED_WORN_LAYOUT={
-  bracers:{width:11,height:15,top:42,base:27.5,mirror:true},
-  hands:{width:11,height:11,top:53,base:27.5,mirror:true},
-  legs:{width:11,height:18,top:56,base:50,spread:10},
+  bracers:{width:11,height:16,top:42,base:27.5,mirror:true},
+  hands:{width:11,height:8,top:58,base:27.5,mirror:true},
+  legs:{width:12,height:18,top:56,base:50,spread:10},
   feet:{width:12,height:10,top:78,base:50,spread:10}
 };
 function pairedWornPositions(kind){
@@ -8031,37 +8040,10 @@ function renderInventory(){
   }else{
     invTabItems(invTab).forEach(it=>cells.push(itemCell(it,h)));
   }
-  // «Общий» инвентарь сортируем по ролям: оружие → броня → расходники → материалы.
-  // Заголовки групп выносим над сеткой, чтобы фиксированная 5×5 не ломалась.
-  let roleGroupHeaders=[];
-  if(invTab==='Общий'){
-    const groupedInventory=groupInventoryCells(cells);
-    roleGroupHeaders=groupedInventory.headers;
-    cells=groupedInventory.cells;
-  }
-  if(roleGroupHeaders.length){
-    const bar=document.createElement('div'); bar.className='invGroupSections';
-    roleGroupHeaders.forEach(title=>{
-      const head=document.createElement('div'); head.className='shopSec'; head.textContent=title;
-      bar.appendChild(head);
-    });
-    list.appendChild(bar);
-  }
-  // Вкладки оружия и брони показывают иерархию семейств: заголовки выносятся
-  // над сеткой, а сама сетка остаётся ровно 5×5 и не прокручивается.
-  const groupedTab=invTab==='Оружие'||invTab==='Броня';
+  /* Инвентарь — единый массив в порядке game.bag, без групповых заголовков.
+     Заголовки остаются только в «Ремесле» и «Магии», где они нужны рецептам. */
   let gridCells=cells;
-  if(groupedTab){
-    const ordered=familyCells(cells);
-    const heads=ordered.filter(c=>c.groupHeader).map(c=>c.groupHeader);
-    gridCells=ordered.filter(c=>!c.groupHeader);
-    if(heads.length){
-      const bar=document.createElement('div'); bar.className='invGroupHeads';
-      bar.innerHTML=heads.map(h=>'<span class="invGroupHead">'+esc(h)+'</span>').join('');
-      list.appendChild(bar);
-    }
-  }
-  /* Открытая ёмкость показывает ровно свои слоты, а не всю сетку 5×5. */
+  /* Открытая ёмкость показывает ровно свои слоты, а не всю сетку 10×15. */
   const containerView=!!invContainer&&invTab!==PET_TAB&&invTab!=='Магия'&&invTab!=='Ремесло';
   const containerCap=containerView?(containerState(invContainer)||{}).capacity||0:0;
   /* Золото хранится числом game.gold; виртуальные стопки показывает только
@@ -8069,23 +8051,59 @@ function renderInventory(){
   if(containerView&&(invContainer==='pockets'||invContainer==='purse')){
     goldStacksFor(invContainer).forEach(count=>gridCells.push(goldCell(count)));
   }
-  const cellLimit=containerView?Math.max(1,containerCap,gridCells.length):INVENTORY_GRID.cells;
-  if(containerView) grid.style.gridTemplateRows='repeat('+Math.ceil(cellLimit/INVENTORY_GRID.cols)+',56px)';
-  const visible=gridCells.slice(0,cellLimit);
-  visible.forEach(c=>grid.appendChild(makeInvCell(c)));
-  for(let i=visible.length;i<cellLimit;i++){
-    const empty=document.createElement('div'); empty.className='invCell empty'; empty.title='Пустая клетка';
-    if(!gridCells.length&&i===0){
-      empty.classList.add('emptyNote');
-      empty.textContent='Пусто';
+  let overflowCount=0;
+  if(containerView){
+    /* Контейнеры сохраняют прежнюю логику: один предмет — один слот. */
+    const cellLimit=Math.max(1,containerCap,gridCells.length);
+    grid.style.gridTemplateRows='repeat('+Math.ceil(cellLimit/INVENTORY_GRID.cols)+',28px)';
+    const visible=gridCells.slice(0,cellLimit);
+    visible.forEach(c=>grid.appendChild(makeInvCell(c)));
+    for(let i=visible.length;i<cellLimit;i++){
+      const empty=document.createElement('div'); empty.className='invCell empty'; empty.title='Пустая клетка';
+      if(!gridCells.length&&i===0){
+        empty.classList.add('emptyNote');
+        empty.textContent='Пусто';
+      }
+      grid.appendChild(empty);
     }
-    grid.appendChild(empty);
+    overflowCount=Math.max(0,gridCells.length-cellLimit);
+  }else{
+    const layout=packInventoryCells(gridCells,INVENTORY_GRID.cols,INVENTORY_GRID.rows);
+    const anchors=new Map();
+    layout.placed.forEach(p=>anchors.set(p.y*INVENTORY_GRID.cols+p.x,p));
+    /* Каждая из 150 клеток остаётся в DOM: блок предмета — якорь, а клетки
+       под ним скрыты, чтобы сетка не теряла свои треки и счётчики. */
+    for(let y=0;y<INVENTORY_GRID.rows;y++){
+      for(let x=0;x<INVENTORY_GRID.cols;x++){
+        const p=anchors.get(y*INVENTORY_GRID.cols+x);
+        if(p){
+          const b=makeInvCell(p.cell);
+          b.style.gridColumn=(p.x+1)+' / span '+p.w;
+          b.style.gridRow=(p.y+1)+' / span '+p.h;
+          b.dataset.footprint=p.w+'x'+p.h;
+          b.style.zIndex='1';
+          grid.appendChild(b);
+          continue;
+        }
+        const empty=document.createElement('div');
+        empty.className='invCell empty'+(layout.occupied[y][x]?' covered':'');
+        empty.title='Пустая клетка';
+        empty.style.gridColumn=(x+1)+' / span 1';
+        empty.style.gridRow=(y+1)+' / span 1';
+        if(!gridCells.length&&x===0&&y===0){
+          empty.classList.add('emptyNote');
+          empty.textContent='Пусто';
+        }
+        grid.appendChild(empty);
+      }
+    }
+    overflowCount=layout.overflow.length;
   }
-  if(gridCells.length>cellLimit){
+  if(overflowCount){
     const over=document.createElement('div'); over.className='invNote';
     over.textContent=containerView?
-      'Сетка ёмкости заполнена: ещё '+(gridCells.length-cellLimit)+' предметов не показаны.':
-      'Сетка '+INVENTORY_GRID.cols+'×'+INVENTORY_GRID.rows+' заполнена: ещё '+(gridCells.length-cellLimit)+' предметов не показаны.';
+      'Сетка ёмкости заполнена: ещё '+overflowCount+' предметов не показаны.':
+      'Сетка '+INVENTORY_GRID.cols+'×'+INVENTORY_GRID.rows+' заполнена: ещё '+overflowCount+' предметов не поместились.';
     list.appendChild(over);
   }
   list.appendChild(grid);
