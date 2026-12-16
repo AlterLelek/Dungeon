@@ -97,10 +97,10 @@ runCdp('DURABILITY PART 5', async api => {
     const btn=document.querySelector('#shopDetail button.act');
     return {found:true,text:cell.textContent,button:btn?btn.textContent:null,
       disabled:btn?btn.disabled:null};})()`);
+  const repairCat = await api.ev(`window.__mm6Debug.shopReport().categories.some(c=>/Починка/.test(c.title))`);
   api.check('в кузнице есть раздел «Починка» и кнопка починки',
-    !!shop.found && /Починка/.test(await api.ev(`document.getElementById('shopList').textContent`)) &&
-    /починить/.test(shop.button || '') && shop.disabled === false,
-    JSON.stringify(shop));
+    !!shop.found && repairCat && /починить/.test(shop.button || '') && shop.disabled === false,
+    JSON.stringify({ shop, repairCat }));
 
   const cost = (await bagItem('rusty')).repair;
   await api.ev(`(()=>{const find=()=>[...document.querySelectorAll('#shopDetail button.act')]

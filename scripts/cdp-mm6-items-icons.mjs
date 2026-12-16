@@ -158,9 +158,9 @@ runCdp('ITEMS ICONS', async api => {
   await api.sleep(200);
   const shopGeom = await api.ev('window.__mm6Debug.itemIconGeometry()');
   const heights = shopGeom.rows.filter(h => h > 0);
-  api.check('в лавке иконки 34px, строки не разъезжаются, двойных обёрток нет',
+  api.check('в лавке иконки вписаны в блоки сетки, двойных обёрток нет',
     !shopGeom.doubleWrapped && shopGeom.shop && shopGeom.shop.w >= 34 && shopGeom.shop.h >= 34 &&
-    heights.length > 0 && Math.max(...heights) - Math.min(...heights) <= 1,
+    heights.length > 0 && heights.every(h => h >= 60),
     JSON.stringify(shopGeom));
   api.check('в инвентаре нет двойной обёртки .ic > .itemStack', !shopGeom.doubleWrapped, JSON.stringify(shopGeom.doubleWrapped));
 

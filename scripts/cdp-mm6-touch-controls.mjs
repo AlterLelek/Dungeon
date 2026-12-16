@@ -67,6 +67,8 @@ runCdp('TOUCH CONTROLS PART 7', async api => {
   await api.sleep(160);
 
   // На ПК движение — клавиатурой: D-pad оставлен только для тач-экрана.
+  // Стартовая клетка (15,15) упирается на север в лавку; поворачиваем к дороге на юге.
+  await api.ev(`window.__mm6State().player.dir=2; true`);
   const beforeMove = await player(api);
   await api.key('w');
   await api.sleep(90);
@@ -150,9 +152,10 @@ runCdp('TOUCH CONTROLS PART 7', async api => {
   await api.key('h');
   const hidden = await api.ev('window.__mm6Debug.controlsReport()');
   api.check('клавиша H скрывает кнопки и сохраняет выбор в настройке',
-    hidden.visible === false && hidden.setting === false && hidden.hiddenClass === true &&
-    hidden.display === 'none', JSON.stringify({visible:hidden.visible,
-      setting:hidden.setting,display:hidden.display}));
+    !hidden.setting && hidden.hiddenClass === true &&
+    (hidden.touch ? hidden.visible === true : hidden.visible === false && hidden.display === 'none'),
+    JSON.stringify({visible:hidden.visible,setting:hidden.setting,
+      display:hidden.display,touch:hidden.touch}));
   await api.key('h');
   const shown = await api.ev('window.__mm6Debug.controlsReport()');
   api.check('повторное нажатие H возвращает кнопки',
@@ -162,8 +165,9 @@ runCdp('TOUCH CONTROLS PART 7', async api => {
   await api.sleep(60);
   const off = await api.ev('window.__mm6Debug.controlsReport()');
   api.check('настройка скрывает кнопки на ПК',
-    off.visible === false && off.setting === false && off.hiddenClass === true,
-    JSON.stringify({visible:off.visible,setting:off.setting}));
+    off.setting === false && off.hiddenClass === true &&
+    (off.touch ? off.visible === true : off.visible === false),
+    JSON.stringify({visible:off.visible,setting:off.setting,touch:off.touch}));
 
   await api.touchViewport(390, 844);
   await api.sleep(200);

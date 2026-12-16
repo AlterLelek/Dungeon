@@ -18,10 +18,11 @@ const EXPECTED_BY_SHOP = {
   church:  ['sale'],
   hall:    ['sale']
 };
-// Товарные лавки — сетка как инвентарь; церковь, гостиница, лавка и ратуша — прежний список.
+// Товарные лавки — та же сетка 10×15 с упаковкой по размеру, что инвентарь;
+// церковь, гостиница, таверна и ратуша — прежний список.
 const EXPECTED_LAYOUT = {
   weapons: 'grid', armory: 'grid', forge: 'grid', armor: 'grid', magic: 'grid',
-  jeweler: 'grid', tavern: 'grid', market: 'list', inn: 'list', church: 'list', hall: 'list'
+  jeweler: 'grid', market: 'grid', tavern: 'list', inn: 'list', church: 'list', hall: 'list'
 };
 
 runCdp('SHOP PART 6', async api => {
@@ -32,11 +33,17 @@ runCdp('SHOP PART 6', async api => {
     const report = await api.ev(`window.__mm6Debug.forceShop('${type}')`);
     const dom = await api.ev(`(()=>{const list=document.getElementById('shopList'), cs=getComputedStyle(list);
       const cells=[...list.querySelectorAll('.shopCell')].filter(c=>c.style.display!=='none');
+      const grid=list.querySelector('.invGrid'), gs=grid?getComputedStyle(grid):null;
       const cell=cells[0]; const cr=cell?cell.getBoundingClientRect():null;
       return {layout:document.getElementById('shop').dataset.shopLayout,cells:cells.length,
         rows:list.querySelectorAll('.rowItem').length,display:cs.display,
-        columns:cs.gridTemplateColumns==='none'?0:cs.gridTemplateColumns.split(' ').length,
-        cell:cr?{w:+cr.width.toFixed(1),h:+cr.height.toFixed(1)}:null};})()`);
+        gridDisplay:gs?gs.display:null,
+        columns:gs&&gs.gridTemplateColumns!=='none'?gs.gridTemplateColumns.split(' ').length:0,
+        rowTracks:gs&&gs.gridTemplateRows!=='none'?gs.gridTemplateRows.split(' ').length:0,
+        heads:list.querySelectorAll('.sec,.shopGroupHead').length,
+        footprints:cells.map(c=>c.dataset.footprint||''),
+        cell:cr?{w:+cr.width.toFixed(1),h:+cr.height.toFixed(1)}:null,
+        gridClip:grid?grid.scrollHeight>grid.clientHeight+1:null};})()`);
     reports.push({ type, report, dom });
   }
   api.check('все лавки открываются с отчётом', reports.every(r => r.report && r.report.ok),
@@ -61,11 +68,13 @@ runCdp('SHOP PART 6', async api => {
   api.check('«Продажа» — вкладка в шапке, а не кнопка внизу', headerSale.header && !headerSale.bottom,
     JSON.stringify(headerSale));
 
-  api.check('товарные лавки показывают сетку 5×56 как инвентарь, а церковь/гостиница/лавка/ратуша — прежний список',
+  api.check('товарные лавки показывают ту же сетку 10×15 с упаковкой по размеру, а сервисные здания — прежний список',
     reports.every(r => r.report && r.dom.layout === EXPECTED_LAYOUT[r.type] &&
       (EXPECTED_LAYOUT[r.type] === 'grid'
-        ? r.dom.display === 'grid' && r.dom.columns === 5 && r.dom.cells > 0 && r.dom.rows === 0 &&
-          r.dom.cell && r.dom.cell.w === 56 && r.dom.cell.h === 56
+        ? r.dom.display === 'block' && r.dom.gridDisplay === 'grid' &&
+          r.dom.columns === 10 && r.dom.rowTracks === 15 &&
+          r.dom.cells > 0 && r.dom.rows === 0 && r.dom.heads === 0 &&
+          r.dom.gridClip === false && r.dom.footprints.every(f => /^[1-4]x[1-6]$/.test(f))
         : r.dom.display === 'block' && r.dom.cells === 0 && r.dom.rows > 0)),
     JSON.stringify(reports.map(r => ({ type: r.type, want: EXPECTED_LAYOUT[r.type], dom: r.dom }))));
 
@@ -75,11 +84,12 @@ runCdp('SHOP PART 6', async api => {
     JSON.stringify(service.map(r => ({ type: r.type, tabs: r.report && r.report.tabs.map(t => t.id) }))));
   const tavern = reports.find(r => r.type === 'tavern');
   const tavernTabs = tavern ? tavern.report.tabs.map(t => t.id) : [];
-  api.check('в таверне тренер вынесен отдельной вкладкой рядом с «Продажа»',
-    !!tavern && tavern.report.layout === 'grid' &&
+  api.check('в таверне тренер вынесен отдельной вкладкой рядом с «Продажа», список прежний',
+    !!tavern && tavern.report.layout === 'list' && tavern.dom.cells === 0 && tavern.dom.rows > 0 &&
     tavernTabs[tavernTabs.length - 2] === 'trainer' && tavernTabs[tavernTabs.length - 1] === 'sale' &&
     tavern.report.tabs.every(t => !t.disabled),
-    JSON.stringify({ layout: tavern && tavern.report.layout, tabs: tavernTabs }));
+    JSON.stringify({ layout: tavern && tavern.report.layout, cells: tavern && tavern.dom.cells,
+      rows: tavern && tavern.dom.rows, tabs: tavernTabs }));
 
   await api.ev(`window.__mm6Debug.forceShop('market')`);
   const before = await api.ev(`window.__mm6Debug.shopReport()`);
@@ -88,20 +98,23 @@ runCdp('SHOP PART 6', async api => {
     JSON.stringify({ category: before.category, tabs: before.tabs }));
   await api.ev(`document.querySelector('#shopTabs [data-shop-tab="sale"]').click()`);
   const sale = await api.ev(`window.__mm6Debug.shopReport()`);
-  const saleSections = await api.ev(`[...document.querySelectorAll('#shopList .sec')]
-    .filter(e=>getComputedStyle(e).display!=='none').map(e=>e.textContent)`);
-  api.check('вкладка «Продажа» показывает только продажу',
-    sale.saleOnly && sale.category === 'sale' && saleSections.length === 1 && /Продажа/.test(saleSections[0]) &&
-    sale.tabs.find(t => t.id === 'sale').selected,
-    JSON.stringify({ saleOnly: sale.saleOnly, category: sale.category, sections: saleSections }));
+  const saleDom = await api.ev(`(()=>{const list=document.getElementById('shopList');
+    return {cells:[...list.querySelectorAll('.shopCell')].filter(c=>c.getClientRects().length).length,
+      sections:[...list.querySelectorAll('.sec,.shopGroupHead')].length};})()`);
+  api.check('вкладка «Продажа» показывает товар сеткой без заголовков',
+    sale.saleOnly && sale.category === 'sale' && sale.tabs.find(t => t.id === 'sale').selected &&
+    saleDom.cells > 0 && saleDom.sections === 0,
+    JSON.stringify({ saleOnly: sale.saleOnly, category: sale.category, dom: saleDom }));
   await api.ev(`document.querySelector('#shopTabs [data-shop-tab="herbs"]').click()`);
   const back = await api.ev(`window.__mm6Debug.shopReport()`);
-  const herbSections = await api.ev(`[...document.querySelectorAll('#shopList .sec')]
-    .filter(e=>getComputedStyle(e).display!=='none').map(e=>e.textContent)`);
+  const backDom = await api.ev(`(()=>{const list=document.getElementById('shopList');
+    return {cells:[...list.querySelectorAll('.shopCell')].filter(c=>c.getClientRects().length).length,
+      sections:[...list.querySelectorAll('.sec,.shopGroupHead')].length};})()`);
   api.check('возврат на раздел восстанавливает товары',
-    !back.saleOnly && back.category === 'herbs' && herbSections.length > 1 &&
-    herbSections.some(s => /Травы/.test(s)),
-    JSON.stringify({ category: back.category, sections: herbSections }));
+    !back.saleOnly && back.category === 'herbs' && backDom.cells > 0 && backDom.sections === 0 &&
+    back.categories.some(c => /Травы/.test(c.title) && c.rows > 0),
+    JSON.stringify({ category: back.category, dom: backDom,
+      categories: back.categories.map(c => ({ title: c.title, rows: c.rows })) }));
 
   await api.ev(`window.__mm6Debug.forceShop('magic')`);
   const magic = await api.ev(`window.__mm6Debug.shopReport()`);
@@ -110,7 +123,7 @@ runCdp('SHOP PART 6', async api => {
     magic.tabs.find(t => t.id === 'magic').selected,
     JSON.stringify({ title: magic.displayedTitle, category: magic.category }));
 
-  // Карточка товара живёт под витриной: не перекрывает последний ряд и сетка не обрезана.
+  // Карточка товара живёт под сеткой: не перекрывает последний ряд и сетка не обрезана.
   await api.ev(`window.__mm6Debug.forceShop('weapons')`);
   await api.sleep(80);
   const overlap = await api.ev(`(()=>{
@@ -118,20 +131,24 @@ runCdp('SHOP PART 6', async api => {
     if(!cell) return null;
     cell.click();
     const list=document.getElementById('shopList'), detail=document.getElementById('shopDetail');
+    const grid=list.querySelector('.invGrid');
     const box=document.querySelector('#shop .box');
     const lr=list.getBoundingClientRect(), dr=detail.getBoundingClientRect();
     const cs=getComputedStyle(list);
     const cells=[...list.querySelectorAll('.shopCell')].filter(c=>c.getClientRects().length);
     const last=cells[cells.length-1].getBoundingClientRect();
+    const gr=grid?grid.getBoundingClientRect():lr;
     return {overflowY:cs.overflowY, listClip:list.scrollHeight>list.clientHeight+1,
+      gridClip:grid?grid.scrollHeight>grid.clientHeight+1:null,
       detailTop:+dr.top.toFixed(1), listBottom:+lr.bottom.toFixed(1),
       detailBelow:dr.top>=lr.bottom-0.5,
-      lastBottom:+last.bottom.toFixed(1), lastInside:last.bottom<=lr.bottom+0.5&&last.top>=lr.top-0.5,
+      lastBottom:+last.bottom.toFixed(1), lastInside:last.bottom<=gr.bottom+0.5&&last.top>=gr.top-0.5,
       pinnedButtons:detail.querySelectorAll('button.act').length,
       boxScrollable:box.scrollHeight>=box.clientHeight};
   })()`);
   api.check('карточка под сеткой не перекрывает последний ряд, сетка не обрезана',
     !!overlap && overlap.detailBelow && overlap.lastInside && !overlap.listClip &&
-    overlap.overflowY === 'visible' && overlap.pinnedButtons > 0 && overlap.boxScrollable,
+    overlap.gridClip === false && overlap.overflowY === 'visible' &&
+    overlap.pinnedButtons > 0 && overlap.boxScrollable,
     JSON.stringify(overlap));
 });
