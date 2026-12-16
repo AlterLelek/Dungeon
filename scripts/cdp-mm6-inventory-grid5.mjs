@@ -1,8 +1,8 @@
-// Часть 4: инвентарь 5×5 без скролла, иконки вдвое крупнее прежних 32 px.
+// Часть 4: инвентарь 10×15 без скролла, блоки предметов по itemFootprint().
 // Запуск: node scripts/cdp-mm6-inventory-grid5.mjs
 import { runCdp } from './cdp-lib.mjs';
 
-runCdp('INVENTORY GRID 5x5 PART 4', async api => {
+runCdp('INVENTORY GRID 10x15 PART 4', async api => {
   await api.startGame();
   // Трава получает SVG-спрайт через itemSpritePath(), поэтому в ячейке есть <img>.
   await api.ev(`window.__mm6Debug.addItemBySpec({type:'herb',name:'Проверка иконки',icon:'🌿',cost:0,sell:0});
@@ -19,19 +19,23 @@ runCdp('INVENTORY GRID 5x5 PART 4', async api => {
       rows:s.gridTemplateRows.split(' ').length,
       overflow:s.overflow,
       stack:px(stack), img:px(img), cell:px(cell),
+      footprints:[...document.querySelectorAll('.invCell[data-footprint]')].map(b=>b.dataset.footprint),
       overlaps:window.__mm6Debug.overlapReport().overlaps
     };
   })()`);
   const g = state.report;
-  api.check('инвентарь — фиксированная сетка 5×5 на 25 клеток без скролла',
-    g.expected.cols === 5 && g.expected.rows === 5 && g.expected.cells === 25 &&
-    g.cells === 25 && state.cols === 5 && state.rows === 5 &&
+  api.check('инвентарь — фиксированная сетка 10×15 на 150 клеток без скролла',
+    g.expected.cols === 10 && g.expected.rows === 15 && g.expected.cells === 150 &&
+    g.cells === 150 && state.cols === 10 && state.rows === 15 &&
     state.overflow === 'hidden' && g.scroll.height === g.scroll.content,
     JSON.stringify({ expected: g.expected, cells: g.cells, columns: state.cols,
       rows: state.rows, overflow: state.overflow, scroll: g.scroll }));
-  api.check('иконки предметов 50 px под ячейку 56 px',
-    state.stack === 50 && state.img === 50 && Math.abs(state.cell - 56) <= 1,
+  api.check('иконка травы 1×1 уменьшена под клетку 28 px',
+    state.stack > 0 && state.stack < 28 && state.img === state.stack && state.cell === 28,
     JSON.stringify({ stack: state.stack, img: state.img, cell: state.cell }));
+  api.check('предметы получают блок по itemFootprint()',
+    state.footprints.length > 0 && state.footprints.every(f => /^[1-4]x[1-6]$/.test(f)),
+    JSON.stringify(state.footprints));
   api.check('окно инвентаря не перекрывает другие окна', state.overlaps.length === 0,
     JSON.stringify(state.overlaps));
 
@@ -42,8 +46,8 @@ runCdp('INVENTORY GRID 5x5 PART 4', async api => {
     const r=window.__mm6Debug.inventoryGridReport();
     g.bag.splice(start,200); window.__mm6Debug.toggleInventory(true);
     return r;})()`);
-  api.check('свыше 25 клеток предметы не добавляются и не прячутся',
-    hardMax.cells === 25 && hardMax.items <= 25 && hardMax.overflow === 'hidden' &&
+  api.check('свыше 150 клеток предметы не добавляются и не прячутся',
+    hardMax.cells === 150 && hardMax.items <= 150 && hardMax.overflow === 'hidden' &&
     hardMax.scroll.height === hardMax.scroll.content,
     JSON.stringify(hardMax));
 });

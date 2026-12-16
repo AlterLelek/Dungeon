@@ -24,9 +24,18 @@ runCdp('INVENTORY PART 7', async api => {
     hits.length === 14 && hits.every(h => h.id === h.hit),
     JSON.stringify(hits.filter(h => h.id !== h.hit)));
 
+  const slotOrder = ['helmet','amulet','cloak','body','belt','bracers','hands','ring',
+    'weapon','offhand','shield','legs','boots','pouch'];
+  const order = await api.ev(`(()=>({doll:window.__mm6Debug.paperDollReport().slots,
+    strip:[...document.querySelectorAll('#invList .invSlotStrip [data-slot]')].map(b=>b.dataset.slot)}))()`);
+  api.check('порядок слотов манекена и шапки: голова → шея → плечи → торс → талия → руки → ноги → ёмкости',
+    JSON.stringify(order.doll) === JSON.stringify(slotOrder) &&
+    JSON.stringify(order.strip) === JSON.stringify(slotOrder),
+    JSON.stringify(order));
+
   const grid = await api.ev(`window.__mm6Debug.inventoryGridReport()`);
-  api.check('сетка инвентаря фиксирована 5×5 и не прокручивается',
-    grid.columns === 5 && grid.rows === 5 && grid.cells === 25 &&
+  api.check('сетка инвентаря фиксирована 10×15 и не прокручивается',
+    grid.columns === 10 && grid.rows === 15 && grid.cells === 150 &&
     grid.overflow === 'hidden' && grid.scroll.content <= grid.scroll.height,
     JSON.stringify(grid));
 
@@ -90,7 +99,7 @@ runCdp('INVENTORY PART 7', async api => {
       Math.max(0, containerGrid.pockets.stacks - containerGrid.pockets.cap))) &&
     containerGrid.purse.used === Math.min(containerGrid.purse.cap,
       Math.max(0, containerGrid.pockets.stacks - containerGrid.pockets.cap)) &&
-    containerGrid.general === 25, JSON.stringify(containerGrid));
+    containerGrid.general === 150, JSON.stringify(containerGrid));
 
   await api.ev(`(()=>{const g=window.__mm6State();g.party.forEach((h,i)=>window.__mm6Debug.setGuildRank(i,'expert'));return true;})()`);
   const up2 = await api.ev(`(()=>{const g=window.__mm6State(),before=g.containers.pockets.capacity;
@@ -163,12 +172,12 @@ runCdp('INVENTORY PART 7', async api => {
   const finalView = await api.ev(`(()=>{const t=document.querySelector('.containerTab.sel');
     const id=t?t.dataset.container:null;
     const report=window.__mm6Debug.inventoryGridReport();
-    const cap=id?window.__mm6Debug.inventoryPart7Report().containers.find(c=>c.id===id).capacity:25;
+    const cap=id?window.__mm6Debug.inventoryPart7Report().containers.find(c=>c.id===id).capacity:150;
     return {id,cap,report,domCells:document.querySelectorAll('.invGrid .invCell').length};})()`);
   const finalDoll = await api.ev(`window.__mm6Debug.paperDollLayoutReport()`);
   api.check('после всех действий сетка и манекен остаются целыми',
     finalView.cap === finalView.domCells && finalView.report.cells === finalView.cap &&
-    finalView.report.columns === 5 && finalView.report.rows === Math.ceil(finalView.cap/5) &&
+    finalView.report.columns === 10 && finalView.report.rows === Math.ceil(finalView.cap/10) &&
     finalView.report.scroll.content <= finalView.report.scroll.height &&
     finalDoll.overlaps.length === 0,
     JSON.stringify({view:finalView, overlaps:finalDoll.overlaps}));
