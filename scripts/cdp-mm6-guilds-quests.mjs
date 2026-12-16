@@ -155,9 +155,11 @@ try {
     const saved={rank:h.promotion.guild,spells:h.spells.slice()};
     h.spells=[]; h.promotion={guild:'novice',spells:'novice'};
     window.__mm6Debug.forceShop('magic');
+    document.querySelector('#shopTabs [data-shop-tab="school"]').click();
     const novice=document.getElementById('shopList').textContent;
     window.__mm6Debug.setGuildRank(0,'leading'); h.spells=[];
     window.__mm6Debug.forceShop('magic');
+    document.querySelector('#shopTabs [data-shop-tab="school"]').click();
     const leading=document.getElementById('shopList').textContent;
     window.__mm6Debug.setGuildRank(0,saved.rank); h.spells=saved.spells;
     return {noviceMedium:novice.includes('⚠ leading'),noviceStrong:novice.includes('⚠ expert'),
