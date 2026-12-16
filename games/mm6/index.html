@@ -1250,11 +1250,9 @@ function syncToastPlacement(){
 function toast(text,type,speaker,opts){
   const duration=opts&&Number.isFinite(Number(opts.duration))?Math.max(0,Number(opts.duration)):3200;
   if(!type&&!speaker&&game&&game.shopOpen){
-    // Любая реплика в лавке — речь NPC: диалог, портрет и жест по типу заведения.
-    const kind=game.shopType||'market', who=npcSpeakerFor(kind);
-    NPC_SPEECH_STATE.mapIndex=null; NPC_SPEECH_STATE.region=null;
-    showNpcDialogue(text,who,kind,duration);
-    logMessage(text,'npc',who,'toast');
+    // Служебные сообщения внутри лавки не превращаются в окно с портретом NPC:
+    // они уходят в журнал и не перекрывают шапку/вкладки окна магазина.
+    shopNotice(text);
     return;
   }
   if(type==='npc'||speaker){
@@ -1389,6 +1387,13 @@ function showNpcDialogue(text,speaker,kind,duration){
   if(hero&&$('dlgHeroFace')){ $('dlgHeroFace').src=portraitSrc(hero,idx); $('dlgHeroFace').style.display=''; }
   playNpcGesture(npcGestureFor(kind,NPC_SPEECH_STATE.mapIndex),kind,inShop);
   el.classList.remove('hidden'); syncDialoguePlacement();
+  if(inShop){
+    // Реплика в лавке остаётся в потоке окна и не должна прятаться под липкой шапкой.
+    const hr=$('shopSticky')?$('shopSticky').getBoundingClientRect():null;
+    const er=el.getBoundingClientRect(), br=host.getBoundingClientRect();
+    if(hr&&er.top<hr.bottom) host.scrollTop-=(hr.bottom-er.top)+8;
+    else if(er.bottom>br.bottom) host.scrollTop+=(er.bottom-br.bottom)+8;
+  }
   clearTimeout(npcDialogueTimer);
   const hold=Number.isFinite(Number(duration))&&Number(duration)>0?Number(duration):3200;
   npcDialogueTimer=setTimeout(()=>{ el.classList.add('hidden'); clearWorldNpc(); },hold);
@@ -5757,7 +5762,8 @@ const TAVERN_RUMORS=[
 function renderSkillTrainers(building){
   const defs=SKILL_DEFS.filter(s=>s.building===building);
   if(!defs.length) return;
-  shopActionSection(building==='tavern'?'Тренер · боевые навыки':building==='magic'?'Гильдия магии · навыки':'Оружейная · ремесло','trainer');
+  shopActionSection(building==='tavern'?'Тренер · боевые навыки':building==='magic'?'Гильдия магии · навыки':'Оружейная · ремесло',
+    building==='magic'?'school':'trainer');
   party().forEach((hero,i)=>{
     shopActionBreak(heroName(hero));
     defs.forEach(def=>{
@@ -5986,10 +5992,12 @@ const SHOP_HEADER_TABS=[
   {id:'weapons',label:'Оружие',icon:'⚔️'},
   {id:'armor',label:'Броня',icon:'🛡️'},
   {id:'magic',label:'Магия',icon:'✨'},
+  {id:'school',label:'Магическая школа',icon:'🎓'},
   {id:'stones',label:'Камни',icon:'💎'},
   {id:'herbs',label:'Травы',icon:'🌿'},
   {id:'food',label:'Еда',icon:'🍲'},
   {id:'rumors',label:'Слухи',icon:'🗣'},
+  {id:'stay',label:'Постой',icon:'🛏'},
   {id:'trainer',label:'Тренер',icon:'✦'},
   {id:'services',label:'Услуги',icon:'🛠'},
   {id:'workshop',label:'Мастерская',icon:'🔨'},
@@ -6009,6 +6017,7 @@ function defaultShopCategory(def){
   if(def.id==='jeweler') return 'stones';
   if(def.id==='market') return 'herbs';
   if(def.id==='tavern') return 'food';
+  if(def.id==='inn') return 'stay';
   return null;
 }
 function shopCategoryFromTitle(title){
@@ -6028,11 +6037,13 @@ function shopCategoryAvailable(id,def,stock){
   if(id==='weapons') return ['weapons','forge','armory','market'].includes(def.id);
   if(id==='armor') return ['armory','armor','weapons','market'].includes(def.id);
   if(id==='magic') return def.id==='magic';
+  if(id==='school') return def.id==='magic';
   if(id==='stones') return def.id==='jeweler'||def.id==='magic';
   if(id==='herbs') return def.id==='market';
   if(id==='food') return def.id==='tavern';
   if(id==='rumors') return def.id==='tavern';
-  if(id==='trainer') return ['tavern','weapons','magic'].includes(def.id);
+  if(id==='stay') return def.id==='inn';
+  if(id==='trainer') return ['tavern','weapons','inn'].includes(def.id);
   if(id==='services') return ['forge','armor','jeweler'].includes(def.id);
   if(id==='workshop') return ['forge','armor','market'].includes(def.id);
   return false;
@@ -6382,18 +6393,7 @@ function renderShop(){
           shopNotice('Куплен: '+s.name);
         }),game.gold<price)],'ПОКУПКА',null,{item});
     });
-    shopActionSection('Магическая школа','magic');
-    SPELLS.filter(spellHasEffect).forEach(s=>{
-      const price=Math.max(2,Math.round((7+SPELLS.indexOf(s)*2)*stock.price*(stock.spellDiscount||1)));
-      const known=h.spells.includes(s.id), restricted=!canCast(h);
-      const needRank=spellTierRank(s), haveRank=(h.promotion&&h.promotion.spells)||'novice';
-      const gated=known||!guildAtLeast(haveRank,needRank);
-      const why=gated?'Нужен ранг магии: '+needRank:restrictionText(h);
-      shopRow(s.icon,s.name,s.desc+' · '+((SPELL_TIERS.find(t=>t.id===s.tier)||{}).name||'')+' · '+s.mp+' MP'+(needRank!=='novice'?' · ранг '+needRank:''),
-        [shopButton(known?'Изучено':gated?'⚠ '+needRank:restricted?'⚠ перегруз':'🪙 '+price+' выучить',()=>buy(price,()=>{
-          h.spells.push(s.id); h.mpDiscount=stock.spellDiscount||1; shopNotice('Изучено: '+s.name+' (mana дешевле)');
-        }),known||gated||restricted||game.gold<price,null,why)],'ОБУЧЕНИЕ');
-    });
+    shopSec('Зелья','magic');
     const magicPotions=SHOP_BASIC_POTIONS.map(p=>Object.assign({},p,{price:Math.max(2,Math.round(p.price*stock.price))}));
     shopRotateList(magicPotions,rotation,2).forEach(p=>{
       const item=Object.assign({id:p.id,type:'potion',name:p.name,icon:'🧪'},p.props);
@@ -6408,21 +6408,6 @@ function renderShop(){
         shopButton('🪙 '+price,()=>buy(price,()=>{ addItem(Object.assign({},it,{cost:price,sell:Math.floor(price*.5)})); shopNotice('Куплена: '+it.name); }),game.gold<price)
       ],'ПОКУПКА',null,{item:it});
     });
-    shopActionSection('Гильдия магии · ранг','trainer');
-    shopRow('📜','Очки заданий и плата','30 очков — −25% платы, 60 — ранг бесплатно; 180 очков — эксперт бесплатно. '+
-      'Очки даёт ратуша за задания лавок.',[shopButton('—',null,true)],'ГИЛЬДИЯ');
-    party().forEach((hero,i)=>{
-      const cur=(hero.promotion&&hero.promotion.guild)||'novice';
-      const gi=GUILD_RANKS.indexOf(cur), next=GUILD_RANKS[gi+1];
-      const points=hero.guildPoints||0, cost=next?guildRankCost(next,points):0;
-      const need=next?guildPointsNeeded(next):0;
-      shopRow('🏛',heroName(hero),'Ранг: '+cur+' · очков '+points+(need?'/'+need:'')+
-        ' · носка: '+carryingRank(hero)+' ('+heroCarryingIds(hero).join(', ')+')'+
-        (next?' · следующий: '+next+(cost?' за '+cost+' монет':' бесплатно'):' · высший ранг'),[
-        shopButton(next?(cost?'🪙 '+cost+' повысить ранг':'Повысить бесплатно'):'Высший ранг',()=>promoteGuild(i),
-          !next||game.gold<cost,!next?'Высший ранг уже достигнут':'Не хватает золота')
-      ],'ГИЛЬДИЯ');
-    });
     // Магическая лавка тоже торгует кристаллами и жидкостями — вкладка «Камни».
     shopSec('Кристаллы и жидкости','stones');
     const magicCrystalPrice=Math.max(1,Math.round(4*stock.price));
@@ -6436,6 +6421,34 @@ function renderShop(){
         shopButton('🪙 '+liquidPrice,()=>buy(liquidPrice,()=>{
           addItem({id:l.id,type:'liquid',name:l.name,icon:l.icon,color:l.color,stat:l.stat,value:l.value,cost:liquidPrice,sell:Math.max(1,Math.floor(liquidPrice*.5))});
         }),game.gold<liquidPrice)],'ПОКУПКА',null,{item});
+    });
+    // «Магическая школа» — обучение заклинаниям, гильдия (ранг/навыки) списком.
+    shopActionSection('Магическая школа','school');
+    SPELLS.filter(spellHasEffect).forEach(s=>{
+      const price=Math.max(2,Math.round((7+SPELLS.indexOf(s)*2)*stock.price*(stock.spellDiscount||1)));
+      const known=h.spells.includes(s.id), restricted=!canCast(h);
+      const needRank=spellTierRank(s), haveRank=(h.promotion&&h.promotion.spells)||'novice';
+      const gated=known||!guildAtLeast(haveRank,needRank);
+      const why=gated?'Нужен ранг магии: '+needRank:restrictionText(h);
+      shopRow(s.icon,s.name,s.desc+' · '+((SPELL_TIERS.find(t=>t.id===s.tier)||{}).name||'')+' · '+s.mp+' MP'+(needRank!=='novice'?' · ранг '+needRank:''),
+        [shopButton(known?'Изучено':gated?'⚠ '+needRank:restricted?'⚠ перегруз':'🪙 '+price+' выучить',()=>buy(price,()=>{
+          h.spells.push(s.id); h.mpDiscount=stock.spellDiscount||1; shopNotice('Изучено: '+s.name+' (mana дешевле)');
+        }),known||gated||restricted||game.gold<price,null,why)],'ОБУЧЕНИЕ');
+    });
+    shopActionSection('Гильдия магии · ранг','school');
+    shopRow('📜','Очки заданий и плата','30 очков — −25% платы, 60 — ранг бесплатно; 180 очков — эксперт бесплатно. '+
+      'Очки даёт ратуша за задания лавок.',[shopButton('—',null,true)],'ГИЛЬДИЯ');
+    party().forEach((hero,i)=>{
+      const cur=(hero.promotion&&hero.promotion.guild)||'novice';
+      const gi=GUILD_RANKS.indexOf(cur), next=GUILD_RANKS[gi+1];
+      const points=hero.guildPoints||0, cost=next?guildRankCost(next,points):0;
+      const need=next?guildPointsNeeded(next):0;
+      shopRow('🏛',heroName(hero),'Ранг: '+cur+' · очков '+points+(need?'/'+need:'')+
+        ' · носка: '+carryingRank(hero)+' ('+heroCarryingIds(hero).join(', ')+')'+
+        (next?' · следующий: '+next+(cost?' за '+cost+' монет':' бесплатно'):' · высший ранг'),[
+        shopButton(next?(cost?'🪙 '+cost+' повысить ранг':'Повысить бесплатно'):'Высший ранг',()=>promoteGuild(i),
+          !next||game.gold<cost,!next?'Высший ранг уже достигнут':'Не хватает золота')
+      ],'ГИЛЬДИЯ');
     });
     renderSkillTrainers('magic');
   }
@@ -6519,7 +6532,7 @@ function renderShop(){
     renderSkillTrainers('tavern');
   }
   if(def.id==='inn'){
-    shopSec('Отдых и сон');
+    shopSec('Постой','stay');
     shopRow('🛏','Короткий отдых','Лечит 40% HP и 30% MP, ускоряет регенерацию',[shopButton('🪙 6 отдохнуть',()=>buy(6,()=>{
       party().forEach(x=>{ if(x.hp>0){ x.hp=Math.min(x.maxHp,x.hp+Math.ceil(x.maxHp*.4));
         x.mp=Math.min(x.maxMp,x.mp+Math.ceil(x.maxMp*.3)); } }); boostRegen(30); toast('Отряд отдохнул: регенерация ускорена.');
@@ -6527,7 +6540,10 @@ function renderShop(){
     shopRow('🌙','Полный сон','Полностью восстанавливает HP и MP',[shopButton('🪙 12 спать',()=>buy(12,()=>{
       party().forEach(x=>{ x.hp=x.maxHp; x.mp=x.maxMp; x.poison=0; x.poisonTurns=0; }); boostRegen(45); toast('Отряд выспался.');
     }),game.gold<12)],'ОТДЫХ');
-    shopSec('Тренер · повышение уровня');
+    shopRow('📖','Книга постояльцев','Отметить поход и сохранить прогресс',[shopButton('Сохранить',()=>{
+      saveProgress(); toast('Прогресс сохранён.'); sfx('ui');
+    })],'СОХРАНЕНИЕ');
+    shopSec('Тренер · повышение уровня','trainer');
     party().forEach((x,i)=>{
       const cur=x.level||1, need=xpToNext(x), cost=trainerCost({kind:'level',level:cur+1});
       shopActionBreak(heroName(x));
@@ -6536,10 +6552,6 @@ function renderShop(){
           need>0?'Нужно ещё '+need+' XP':'Не хватает золота')
       ],'ТРЕНЕР');
     });
-    shopSec('Сохранение');
-    shopRow('📖','Книга постояльцев','Отметить поход и сохранить прогресс',[shopButton('Сохранить',()=>{
-      saveProgress(); toast('Прогресс сохранён.'); sfx('ui');
-    })],'СОХРАНЕНИЕ');
   }
 
   if(def.id==='church'){

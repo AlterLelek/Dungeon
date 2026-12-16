@@ -66,4 +66,17 @@ runCdp('SHOP NO POPUP PART 3', async api => {
   api.check('реплика NPC по-прежнему открывает диалог',
     rumor && dialogue.dialogueShown && /Слух/.test(dialogue.dialogueText),
     JSON.stringify({ rumor, dialogueShown: dialogue.dialogueShown, text: dialogue.dialogueText.slice(0, 80) }));
+  const dialogGeo = await api.ev(`(()=>{const d=document.getElementById('npcDialogue').getBoundingClientRect();
+    const s=document.getElementById('shopSticky').getBoundingClientRect();
+    const b=document.querySelector('#shop .box').getBoundingClientRect();
+    return {dlg:{top:+d.top.toFixed(1),bottom:+d.bottom.toFixed(1),left:+d.left.toFixed(1),right:+d.right.toFixed(1)},
+      sticky:{bottom:+s.bottom.toFixed(1)},box:{top:+b.top.toFixed(1),bottom:+b.bottom.toFixed(1),
+        left:+b.left.toFixed(1),right:+b.right.toFixed(1)}};})()`);
+  api.check('диалог в лавке не перекрывает липкую шапку и остаётся внутри окна',
+    dialogGeo.dlg.top >= dialogGeo.sticky.bottom - 0.5 &&
+    dialogGeo.dlg.left >= dialogGeo.box.left - 0.5 &&
+    dialogGeo.dlg.right <= dialogGeo.box.right + 0.5 &&
+    dialogGeo.dlg.top >= dialogGeo.box.top - 0.5 &&
+    dialogGeo.dlg.bottom <= dialogGeo.box.bottom + 0.5,
+    JSON.stringify(dialogGeo));
 });

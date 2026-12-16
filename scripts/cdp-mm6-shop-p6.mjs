@@ -10,11 +10,11 @@ const EXPECTED_BY_SHOP = {
   armory:  ['weapons', 'armor', 'sale'],
   forge:   ['weapons', 'services', 'workshop', 'sale'],
   armor:   ['armor', 'services', 'workshop', 'sale'],
-  magic:   ['magic', 'stones', 'trainer', 'sale'],
+  magic:   ['magic', 'school', 'stones', 'sale'],
   jeweler: ['stones', 'services', 'sale'],
   market:  ['weapons', 'armor', 'herbs', 'workshop', 'sale'],
   tavern:  ['food', 'rumors', 'trainer', 'sale'],
-  inn:     ['sale'],
+  inn:     ['stay', 'trainer', 'sale'],
   church:  ['sale'],
   hall:    ['sale']
 };
@@ -78,10 +78,17 @@ runCdp('SHOP PART 6', async api => {
         : r.dom.display === 'block' && r.dom.cells === 0 && r.dom.rows > 0)),
     JSON.stringify(reports.map(r => ({ type: r.type, want: EXPECTED_LAYOUT[r.type], dom: r.dom }))));
 
-  const service = reports.filter(r => ['inn', 'church', 'hall'].includes(r.type));
-  api.check('в церкви, гостинице и ратуше показывается только «Продажа»',
+  const service = reports.filter(r => ['church', 'hall'].includes(r.type));
+  api.check('в церкви и ратуше показывается только «Продажа»',
     service.every(r => r.report.tabs.length === 1 && r.report.tabs[0].id === 'sale' && !r.report.tabs[0].disabled),
     JSON.stringify(service.map(r => ({ type: r.type, tabs: r.report && r.report.tabs.map(t => t.id) }))));
+  const inn = reports.find(r => r.type === 'inn');
+  api.check('в гостинице вкладки «Постой», «Тренер», «Продажа», открывается «Постой»',
+    !!inn && inn.report.layout === 'list' && inn.dom.cells === 0 && inn.dom.rows > 0 &&
+    inn.report.category === 'stay' && inn.report.tabs.map(t => t.label.replace(/^\S+\s/, '')).join('|') === 'Постой|Тренер|Продажа' &&
+    inn.report.tabs.find(t => t.id === 'stay').selected,
+    JSON.stringify({ layout: inn && inn.report.layout, rows: inn && inn.dom.rows,
+      category: inn && inn.report.category, tabs: inn && inn.report.tabs }));
   const tavern = reports.find(r => r.type === 'tavern');
   const tavernTabs = tavern ? tavern.report.tabs.map(t => t.id) : [];
   api.check('в таверне тренер вынесен отдельной вкладкой рядом с «Продажа», список прежний',
@@ -124,6 +131,94 @@ runCdp('SHOP PART 6', async api => {
     magic.displayedTitle === 'Магазин Магии' && magic.category === 'magic' &&
     magic.tabs.find(t => t.id === 'magic').selected,
     JSON.stringify({ title: magic.displayedTitle, category: magic.category }));
+
+  const magicUi = await api.ev(`(()=>{
+    const label=t=>t.label.replace(/^\\S+\\s/,'');
+    const rep=window.__mm6Debug.shopReport();
+    const list=document.getElementById('shopList');
+    const goodsText=list.textContent, goodsCells=list.querySelectorAll('.shopCell').length;
+    document.querySelector('#shopTabs [data-shop-tab="school"]').click();
+    const school=window.__mm6Debug.shopReport(), schoolList=document.getElementById('shopList');
+    const schoolText=schoolList.textContent, schoolCells=schoolList.querySelectorAll('.shopCell').length;
+    const schoolActions=!!schoolList.querySelector('.shopActions');
+    document.querySelector('#shopTabs [data-shop-tab="stones"]').click();
+    const stones=window.__mm6Debug.shopReport(), stonesList=document.getElementById('shopList');
+    const stonesText=stonesList.textContent, stonesCells=stonesList.querySelectorAll('.shopCell').length;
+    document.querySelector('#shopTabs [data-shop-tab="magic"]').click();
+    return {labels:rep.tabs.map(label),goodsCategory:rep.category,
+      goodsSelected:rep.tabs.find(t=>t.id==='magic').selected,goodsText,goodsCells,
+      schoolCategory:school.category,schoolSelected:school.tabs.find(t=>t.id==='school').selected,
+      schoolText,schoolCells,schoolActions,
+      stonesCategory:stones.category,stonesSelected:stones.tabs.find(t=>t.id==='stones').selected,
+      stonesText,stonesCells};
+  })()`);
+  api.check('магазин магии: четыре вкладки, обучение и гильдия только в «Магической школе»',
+    magicUi.labels.join('|') === 'Магия|Магическая школа|Камни|Продажа' &&
+    magicUi.goodsCategory === 'magic' && magicUi.goodsSelected && magicUi.goodsCells > 0 &&
+    !/Магическая школа|Гильдия магии|выучить|Изучено|повысить ранг/.test(magicUi.goodsText) &&
+    magicUi.schoolCategory === 'school' && magicUi.schoolSelected &&
+    magicUi.schoolCells === 0 && magicUi.schoolActions &&
+    /выучить|Изучено|⚠/.test(magicUi.schoolText) && /Гильдия магии/.test(magicUi.schoolText) &&
+    magicUi.stonesCategory === 'stones' && magicUi.stonesSelected && magicUi.stonesCells > 0 &&
+    /Кристалл/.test(magicUi.stonesText) && !/Гильдия магии|выучить|Изучено/.test(magicUi.stonesText),
+    JSON.stringify({ labels: magicUi.labels, goods: magicUi.goodsCells,
+      school: { category: magicUi.schoolCategory, cells: magicUi.schoolCells, actions: magicUi.schoolActions },
+      stones: { category: magicUi.stonesCategory, cells: magicUi.stonesCells } }));
+
+  await api.ev(`window.__mm6Debug.forceShop('inn')`);
+  const innUi = await api.ev(`(()=>{
+    const label=t=>t.label.replace(/^\\S+\\s/,'');
+    const report=()=>window.__mm6Debug.shopReport();
+    const visibleText=()=>{const list=document.getElementById('shopList');
+      return [...list.children].filter(el=>getComputedStyle(el).display!=='none').map(el=>el.textContent).join(' ');};
+    const r0=report(), stayText=visibleText();
+    document.querySelector('#shopTabs [data-shop-tab="trainer"]').click();
+    const r1=report(), trainText=visibleText();
+    document.querySelector('#shopTabs [data-shop-tab="sale"]').click();
+    const r2=report(), saleText=visibleText();
+    document.querySelector('#shopTabs [data-shop-tab="stay"]').click();
+    const r3=report(), backText=visibleText();
+    return {labels:r0.tabs.map(label),
+      stayCategory:r0.category,staySelected:r0.tabs.find(t=>t.id==='stay').selected,stayText,
+      trainCategory:r1.category,trainSelected:r1.tabs.find(t=>t.id==='trainer').selected,trainText,
+      saleCategory:r2.category,saleOnly:r2.saleOnly,saleSelected:r2.tabs.find(t=>t.id==='sale').selected,saleText,
+      backCategory:r3.category,backText};
+  })()`);
+  api.check('гостиница: вкладки Постой/Тренер/Продажа, каждая работает отдельно',
+    innUi.labels.join('|') === 'Постой|Тренер|Продажа' &&
+    innUi.stayCategory === 'stay' && innUi.staySelected &&
+    /Короткий отдых/.test(innUi.stayText) && /Полный сон/.test(innUi.stayText) &&
+    /Книга постояльцев/.test(innUi.stayText) && !/Уровень/.test(innUi.stayText) &&
+    innUi.trainCategory === 'trainer' && innUi.trainSelected && /Уровень/.test(innUi.trainText) &&
+    !/Короткий отдых/.test(innUi.trainText) &&
+    innUi.saleCategory === 'sale' && innUi.saleOnly && innUi.saleSelected && /Продажа/.test(innUi.saleText) &&
+    innUi.backCategory === 'stay' && /Короткий отдых/.test(innUi.backText),
+    JSON.stringify({ labels: innUi.labels, stay: innUi.stayCategory,
+      trainer: innUi.trainCategory, sale: innUi.saleCategory }));
+
+  const fit = await api.ev(`(()=>{
+    const types=['weapons','armory','forge','armor','magic','jeweler','market','tavern','inn','church','hall'];
+    const out=[];
+    for(const type of types){
+      window.__mm6Debug.forceShop(type);
+      const box=document.querySelector('#shop .box'), br=box.getBoundingClientRect();
+      const tabs=document.getElementById('shopTabs'), tr=tabs.getBoundingClientRect();
+      const btns=[...tabs.querySelectorAll('button')].map(b=>b.getBoundingClientRect());
+      window.__mm6Debug.showToast('Контейнер переполнен: предмет остался в инвентаре.');
+      const dlg=document.getElementById('npcDialogue'), toast=document.getElementById('toast');
+      const dlgVisible=!!dlg&&!dlg.classList.contains('hidden')&&getComputedStyle(dlg).display!=='none';
+      const toastVisible=!!toast&&toast.classList.contains('show')&&getComputedStyle(toast).display!=='none';
+      out.push({type,
+        boxIn:br.left>=-0.5&&br.top>=-0.5&&br.right<=innerWidth+0.5&&br.bottom<=innerHeight+0.5,
+        tabsIn:tr.left>=br.left-0.5&&tr.right<=br.right+0.5&&tr.bottom<=br.bottom+0.5,
+        buttonsIn:btns.every(r=>r.left>=br.left-0.5&&r.right<=br.right+0.5),
+        dlgVisible,toastVisible});
+    }
+    return out;
+  })()`);
+  api.check('во всех лавках окно и вкладки в экране, служебный тост не рисует окно поверх шапки',
+    fit.every(r => r.boxIn && r.tabsIn && r.buttonsIn && !r.dlgVisible && !r.toastVisible),
+    JSON.stringify(fit.filter(r => !r.boxIn || !r.tabsIn || !r.buttonsIn || r.dlgVisible || r.toastVisible)));
 
   // Нижняя панель описания убрана. На плитке цена подписана сверху-слева
   // золотом, основной стат — снизу-справа синим; сетка не обрезана.
