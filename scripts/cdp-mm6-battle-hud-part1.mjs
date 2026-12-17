@@ -60,18 +60,29 @@ runCdp('BATTLE HUD PART 1', async api => {
     target === 0, JSON.stringify({ target }));
 
   const layout = await api.ev(`(()=>{const m=window.__mm6Debug.mechanicsReport(),
-    h=window.__mm6Debug.battleHudReport();
-    return {heroes:m.heroPoints,msg:h.msg};})()`);
-  const heroX = layout.heroes.map(p => p.x), heroY = layout.heroes.map(p => p.y);
-  const rise = Math.max(...heroY) - Math.min(...heroY);
-  api.check('отряд идёт от центра низа к правому краю вверх на 20–30% высоты',
-    Math.abs(heroX[0] - 320) < 1 && heroX[2] > heroX[0] + 150 &&
-    heroY[0] > heroY[1] && heroY[1] > heroY[2] &&
-    rise >= 72 && rise <= 108,
-    JSON.stringify({ heroX, heroY, rise }));
-  api.check('окно лога ниже фигур и опущено больше четверти поля',
-    layout.msg.y >= Math.max(...heroY) + 6 && layout.msg.y - 178 >= 90,
-    JSON.stringify({ msgY: layout.msg.y, lowestHeroY: Math.max(...heroY) }));
+    h=window.__mm6Debug.battleHudReport(),f=window.__mm6Debug.battleFieldReport();
+    return {heroes:m.heroPoints,msg:h.msg,field:f};})()`);
+  const field = layout.field, grid = field.grid;
+  const inCell = p => p.x === grid.x0 + p.col * grid.cellW + grid.cellW / 2 &&
+    p.y === grid.y0 + p.row * grid.cellH + grid.cellH / 2;
+  const heroesOk = field.heroes.length === 3 &&
+    field.heroes.every((p, i) => p.col === grid.cols - 1 - i && p.row === 3 + i && inCell(p));
+  const enemiesOk = field.enemies.length === 3 &&
+    field.enemies.every((p, i) => p.col === 2 + Math.floor(i / 2) &&
+      p.row === (i % 2 ? 4 : 2) && inCell(p));
+  api.check('сетка 15×8 в правых двух третях: отряд в клетках 14/13/12, враги — шахматным строем',
+    grid.cols === 15 && grid.rows === 8 && grid.cellW === 28 && grid.cellH === 24 &&
+    grid.x0 >= 640 / 3 && grid.x0 + grid.cols * grid.cellW <= 640 &&
+    grid.y0 + grid.rows * grid.cellH <= layout.msg.y &&
+    heroesOk && enemiesOk &&
+    Object.values(field.terrain).every(n => n > 0) &&
+    field.heroes.every(p => p.kind !== 'water') &&
+    field.enemies.every(p => p.kind !== 'water'),
+    JSON.stringify({ grid, heroes: field.heroes, enemies: field.enemies, terrain: field.terrain }));
+  const gridBottom = grid.y0 + grid.rows * grid.cellH;
+  api.check('окно лога ниже сетки боя и опущено больше четверти поля',
+    layout.msg.y >= gridBottom + 6 && layout.msg.y - 178 >= 90,
+    JSON.stringify({ msgY: layout.msg.y, gridBottom }));
 
   // На узком экране карточки отряда занимают нижнюю полосу, поэтому наложение
   // тоста и Dock-панелей допустимо только если оно не задевает панель врага/очередь.

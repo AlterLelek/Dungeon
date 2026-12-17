@@ -1037,7 +1037,8 @@ const BATTLE_TERRAIN_FILL={grass:'#2f6f3d',forest:'#1f4d2a',swamp:'#31532f',
   stone:'#5a6470',water:'#1d4ed8'};
 const LAND_EFFECT_PCT={grass:10,forest:30,swamp:20,stone:40,water:0};
 /* Плавное затемнение поля боя и карты: alpha меняется на dir*speed за миллисекунду. */
-let fadeState={alpha:0,dir:0,speed:1/300};
+const BATTLE_FADE_MS=300;
+let fadeState={alpha:0,dir:0,speed:1/BATTLE_FADE_MS};
 let fadeAfterBlack=null, fadeAfterClear=null;
 //Прежняя сводная панель врага: одна плашка сверху, но с расширенными данными.
 function enemyPanelRect(){
@@ -2750,6 +2751,9 @@ function freshGameShell(diffId){
 }
 function startGame(diffId,a,b){
   const d=DIFFICULTY.find(x=>x.id===(diffId||selDiff))||DIFFICULTY[1];
+  clearBattleEndOverlay();
+  fadeState.alpha=0; fadeState.dir=0; fadeState.speed=1/BATTLE_FADE_MS;
+  fadeAfterBlack=null; fadeAfterClear=null;
   selHero=normalizeHeroList(a,b); selDiff=d.id;
   heroNameText=($('heroName').value||'').trim().slice(0,14)||'Герой';
   const savedLog=loadSavedLog();
@@ -3781,20 +3785,28 @@ function turnPlayer(d){
   game.msg='Поворот: '+DIR_NAMES[game.player.dir]+'.'; sfx('ui');
 }
 function tryMove(dx,dy){
-  if(phase!=='play'||!game||game.battle||game.shopOpen||game.invOpen||game.reward||game.spellOpen) return;
+  if(phase!=='play'||!game||game.battle||game.shopOpen||game.invOpen||game.reward||game.spellOpen||fadeState.dir) return;
   if(game.player.moveT>0) return;
   const m=currentMap(), p=game.player;
   const nx=p.x+dx, ny=p.y+dy;
   if(nx<0||ny<0||nx>=m.size||ny>=m.size){ game.msg='Край карты.'; return; }
   const e=enemyAt(nx,ny);
-  if(e){ startBattle(battleGroup(e),null); game.msg='Враги преградили путь: '+battleGroup(e).map(x=>x.name).join(', ')+'.'; return; }
+  if(e){
+    const group=battleGroup(e);
+    startBattleTransition(group,null,'Враги преградили путь: '+group.map(x=>x.name).join(', ')+'.');
+    return;
+  }
   const c=m.cells[ny][nx];
   if(c.water&&c.t!=='bridge'&&currentSeason()!=='winter'){
     game.msg='Глубоко: вода непроходима.'; toast('Глубоко'); sfx('miss'); return;
   }
   const stepCost=enterTurnCost(c);
   if(isBlocking(c)){
-    if(c.t==='boss'){ startBattle([m.boss.def,...battleGroup(null)],m); return; }
+    if(c.t==='boss'){
+      const bossName=m.boss.def.name;
+      startBattleTransition([m.boss.def,...battleGroup(null)],m,'Босс преградил путь: '+bossName+'.');
+      return;
+    }
     if(c.t==='shop'){ openBuilding(c); return; }
     if(c.t==='house'){ interactBuilding(c); return; }
     game.msg='Проход закрыт.'; sfx('miss'); return;
@@ -4279,26 +4291,212 @@ function retargetAfterKill(b){
   if(!b||!b.enemies) return;
   b.targetIdx=firstAliveEnemyIndex(b);
 }
+/* --- Сетка боя: 15×8 клеток, рельеф и эффект местности --- */
+function cellCenter(col,row){
+  const g=battleGrid;
+  const c=clamp(Math.round(col),0,g.cols-1);
+  const r=clamp(Math.round(row),0,g.rows-1);
+  // Зеркальный бой переставляет колонки внутри той же сетки, не заходя в левую треть.
+  const shown=settings.battleMirror?g.cols-1-c:c;
+  return {x:g.x0+shown*g.cellW+g.cellW/2,y:g.y0+r*g.cellH+g.cellH/2};
+}
+function battleHeroCell(i){
+  return {col:battleGrid.cols-1-i,row:3+i};
+}
+function battleEnemyCell(i){
+  // Шахматный строй: чётные впереди, нечётные на ряд глубже; до девяти активных врагов.
+  return {col:Math.min(battleGrid.cols-2,2+Math.floor(i/2)),row:i%2?4:2};
+}
+function battleTerrainHash(a,b,c){
+  let h=Math.imul((a|0)+0x9e3779b9,0x85ebca6b);
+  h=Math.imul(h^((b|0)+0x7f4a7c15),0xc2b2ae35);
+  h=Math.imul(h^((c|0)+0x165667b1),0x27d4eb2f);
+  h^=h>>>15; h=Math.imul(h,0x2c1b3c6d); h^=h>>>12; h=Math.imul(h,0x297a2d39); h^=h>>>15;
+  return h>>>0;
+}
+const BATTLE_TERRAIN_KINDS=['grass','forest','swamp','stone','water'];
+function battleBiomeWeights(biome){
+  switch(biome){
+    case 'forest': return {grass:.24,forest:.46,swamp:.12,stone:.1,water:.08};
+    case 'swamp': return {grass:.18,forest:.18,swamp:.42,stone:.07,water:.15};
+    case 'mountains': return {grass:.18,forest:.1,swamp:.06,stone:.56,water:.1};
+    case 'city': return {grass:.2,forest:.05,swamp:.05,stone:.6,water:.1};
+    case 'port': return {grass:.18,forest:.05,swamp:.1,stone:.35,water:.32};
+    case 'village': return {grass:.4,forest:.15,swamp:.05,stone:.3,water:.1};
+    default: return {grass:.4,forest:.22,swamp:.1,stone:.2,water:.08};
+  }
+}
+function battleSpawnLane(col,row){
+  const g=battleGrid;
+  // Клетки героев (12–14 × 3–5) и шеренги врагов (2–11 × 2,4) всегда сухие.
+  if(col>=g.cols-3&&col<=g.cols-1&&row>=3&&row<=5) return true;
+  if(col>=2&&col<=g.cols-4&&(row===2||row===4)) return true;
+  return false;
+}
+function generateBattleTerrain(biome,seed){
+  const g=battleGrid, weights=battleBiomeWeights(biome), s=(Number(seed)||1)|0;
+  const terrain=[];
+  for(let row=0;row<g.rows;row++){
+    const line=[];
+    for(let col=0;col<g.cols;col++){
+      const h=battleTerrainHash(s,col*131+row*17+7,row*97+col*29+3);
+      const roll=(h%10000)/10000;
+      let acc=0,kind='grass';
+      for(const k of BATTLE_TERRAIN_KINDS){ acc+=weights[k]||0; if(roll<acc){ kind=k; break; } }
+      line.push(kind);
+    }
+    terrain.push(line);
+  }
+  /* Клетки строёв всегда сухие: вода непроходима, а бойцы не должны в ней стоять. */
+  for(let row=0;row<g.rows;row++) for(let col=0;col<g.cols;col++){
+    if(!battleSpawnLane(col,row)||terrain[row][col]!=='water') continue;
+    const h=battleTerrainHash(s,col+911,row+577);
+    terrain[row][col]=['grass','forest','swamp','stone'][h%4];
+  }
+  /* Каждый бой показывает все пять типов рельефа; заменяем только дубли. */
+  const used={}; BATTLE_TERRAIN_KINDS.forEach(k=>used[k]=0);
+  terrain.forEach(line=>line.forEach(k=>used[k]++));
+  const free=[];
+  for(let row=0;row<g.rows;row++) for(let col=0;col<g.cols;col++)
+    if(!battleSpawnLane(col,row)) free.push({col,row});
+  let cursor=free.length?battleTerrainHash(s,4219,7919)%free.length:0;
+  BATTLE_TERRAIN_KINDS.forEach(kind=>{
+    if(used[kind]>0||!free.length) return;
+    for(let step=0;step<free.length;step++){
+      const cell=free[(cursor+step*7)%free.length], prev=terrain[cell.row][cell.col];
+      if(used[prev]<=1) continue;
+      terrain[cell.row][cell.col]=kind;
+      used[prev]--; used[kind]++;
+      cursor=(cursor+step*7+1)%free.length;
+      return;
+    }
+  });
+  return terrain;
+}
+function landPctForCell(b,col,row){
+  const g=battleGrid;
+  if(!(col>=0&&col<g.cols&&row>=0&&row<g.rows)) return 0;
+  const kind=b&&b.terrain&&b.terrain[row]?b.terrain[row][col]:null;
+  if(!kind||kind==='water') return 0;
+  return LAND_EFFECT_PCT[kind]||0;
+}
+function battleLandPct(b,side,idx){
+  if(side==='hero'){
+    if(!party()[idx]) return 0;
+    const cell=ensureBattleHeroCell(b,idx);
+    return landPctForCell(b,cell.col,cell.row);
+  }
+  if(!b||!b.enemies||!b.enemies[idx]) return 0;
+  const cell=ensureBattleEnemyCell(b,idx);
+  return landPctForCell(b,cell.col,cell.row);
+}
+function effectiveDefense(baseDef,landPct){
+  const base=Math.max(0,Number(baseDef)||0);
+  const pct=Math.max(0,Number(landPct)||0);
+  return base+Math.round(base*pct/100);
+}
+function ensureBattleEnemyCell(b,i){
+  const e=b&&b.enemies?b.enemies[i]:null;
+  if(!e) return battleEnemyCell(i);
+  const g=battleGrid;
+  const valid=Number.isInteger(e.cellCol)&&Number.isInteger(e.cellRow)&&
+    e.cellCol>=0&&e.cellCol<g.cols&&e.cellRow>=0&&e.cellRow<g.rows;
+  const dry=valid&&!(b.terrain&&b.terrain[e.cellRow]&&b.terrain[e.cellRow][e.cellCol]==='water');
+  if(dry) return {col:e.cellCol,row:e.cellRow};
+  const base=battleEnemyCell(i);
+  let cell=base;
+  if(b.terrain&&b.terrain[base.row]&&b.terrain[base.row][base.col]==='water'){
+    let found=null;
+    for(let d=1;d<g.cols-2&&!found;d++) for(const dc of [d,-d]){
+      const c=base.col+dc;
+      if(c<0||c>=g.cols) continue;
+      if(b.terrain[base.row][c]!=='water'){ found={col:c,row:base.row}; break; }
+    }
+    if(!found) for(let row=0;row<g.rows&&!found;row++) for(let col=0;col<g.cols&&!found;col++)
+      if(!battleSpawnLane(col,row)&&b.terrain[row][col]!=='water'&&
+        !(col>=g.cols-3&&row>=3&&row<=5)) found={col,row};
+    cell=found||base;
+  }
+  e.cellCol=cell.col; e.cellRow=cell.row;
+  return cell;
+}
+function ensureBattleHeroCell(b,i){
+  const g=battleGrid, h=party()[i], base=battleHeroCell(i);
+  if(!h) return base;
+  const valid=Number.isInteger(h.cellCol)&&Number.isInteger(h.cellRow)&&
+    h.cellCol>=0&&h.cellCol<g.cols&&h.cellRow>=0&&h.cellRow<g.rows;
+  const dry=valid&&!(b&&b.terrain&&b.terrain[h.cellRow]&&b.terrain[h.cellRow][h.cellCol]==='water');
+  const cell=dry?{col:h.cellCol,row:h.cellRow}:base;
+  h.cellCol=cell.col; h.cellRow=cell.row;
+  return cell;
+}
+function assignBattleCells(b){
+  if(!b) return;
+  party().forEach((h,i)=>{ const cell=battleHeroCell(i); h.cellCol=cell.col; h.cellRow=cell.row; });
+  b.enemies.forEach((e,i)=>{
+    const cell=battleEnemyCell(i);
+    e.cellCol=cell.col; e.cellRow=cell.row;
+    if(b.terrain&&b.terrain[cell.row]&&b.terrain[cell.row][cell.col]==='water') ensureBattleEnemyCell(b,i);
+  });
+}
 function battleEnemyPoint(b,i){
-  const n=Math.max(1,(b&&b.enemies?b.enemies.length:1));
-  // Строй врагов прижат к левой границе свободной зоны (1/3 ширины поля)
-  // и растёт вправо, не заходя на правый док кнопок.
-  const left=W*FORM.left+FORM.pad, right=W*FORM.enemyRight;
-  const gap=n>1?Math.min(96,(right-left)/(n-1)):0;
-  const x=left+i*gap;
-  // Шахматный строй: нечётные фигуры стоят на полшага глубже, чтобы толпа
-  // из девяти монстров читалась как построение, а не как одна сплошная лента.
-  const y=BF.enemyY-(i%2?FORM.enemyRow:0);
-  return {x:settings.battleMirror?W-x:x,y};
+  const cell=ensureBattleEnemyCell(b,i);
+  return cellCenter(cell.col,cell.row);
 }
 function battleHeroPoint(b,i){
-  const n=Math.max(1,party().length);
-  // Отряд идёт от нижней середины поля к правому краю и поднимается лесенкой:
-  // каждый следующий герой выше на 1/(n-1) от общего подъёма FORM.heroRise.
-  const left=W*FORM.heroLeft, right=W*FORM.heroRight;
-  const gap=n>1?Math.min(220,(right-left)/(n-1)):0;
-  const rise=n>1?FORM.heroRise/(n-1):0;
-  return {x:left+i*gap,y:BF.heroY-i*rise};
+  const cell=ensureBattleHeroCell(b,i);
+  return cellCenter(cell.col,cell.row);
+}
+/* --- Плавные переходы карта → бой → карта --- */
+function fadeToBlack(onBlack,onClear){
+  fadeAfterBlack=typeof onBlack==='function'?onBlack:null;
+  fadeAfterClear=typeof onClear==='function'?onClear:null;
+  fadeState.dir=1;
+  fadeState.speed=1/BATTLE_FADE_MS;
+}
+function fadeFromBlack(onClear){
+  fadeAfterBlack=null;
+  fadeAfterClear=typeof onClear==='function'?onClear:null;
+  fadeState.alpha=1;
+  fadeState.dir=-1;
+  fadeState.speed=1/BATTLE_FADE_MS;
+}
+function updateFade(dt){
+  if(!fadeState.dir) return;
+  const step=Math.max(.0001,Number(fadeState.speed)||1/BATTLE_FADE_MS)*Math.max(0,dt||0);
+  if(fadeState.dir>0){
+    fadeState.alpha=Math.min(1,(Number(fadeState.alpha)||0)+step);
+    if(fadeState.alpha>=1){
+      fadeState.alpha=1;
+      const cb=fadeAfterBlack; fadeAfterBlack=null;
+      if(cb) cb();
+    }
+  }else{
+    fadeState.alpha=Math.max(0,(Number(fadeState.alpha)||0)-step);
+    if(fadeState.alpha<=0){
+      fadeState.alpha=0; fadeState.dir=0;
+      const cb=fadeAfterClear; fadeAfterClear=null;
+      if(cb) cb();
+    }
+  }
+}
+function drawFade(){
+  const alpha=clamp(Number(fadeState.alpha)||0,0,1);
+  if(alpha<=0) return;
+  ctx.save(); ctx.globalAlpha=alpha; ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H); ctx.restore();
+}
+function startBattleTransition(list,mapRef,msg){
+  if(!game||phase!=='play'||game.battle) return false;
+  if(fadeState.dir) return false;
+  const all=(list||[]).filter(e=>e&&e.alive);
+  if(!all.length) return false;
+  if(msg) game.msg=msg;
+  fadeToBlack(()=>{
+    startBattle(all,mapRef);
+    fadeFromBlack();
+  });
+  sfx('ui');
+  return true;
 }
 // Кнопки действий переехали в правый док: текстовое окно отдано только логу.
 function spellNeedsTarget(s){ return !!s&&!!(s.power||s.poison||s.stun||s.def); }
@@ -4350,6 +4548,8 @@ function addBattleFloater(p,text,color){
 }
 function startBattle(list,mapRef,opts){
   if(!game||phase!=='play'||game.battle) return null;
+  // Прямой запуск боя снимает незавершённый переход, чтобы чёрный кадр не завис.
+  fadeAfterBlack=null; fadeAfterClear=null; fadeState.alpha=0; fadeState.dir=0;
   clearArmedAction();
   const all=list.filter(e=>e&&e.alive);
   if(!all.length) return null;
@@ -4357,12 +4557,15 @@ function startBattle(list,mapRef,opts){
   const enemies=all.slice(0,ACTIVE_ENEMY_LIMIT);
   const spectators=(opts&&Array.isArray(opts.spectators)?opts.spectators:all.slice(ACTIVE_ENEMY_LIMIT)).filter(e=>e&&e.alive);
   const firstTarget=firstAliveEnemyIndex({enemies});
+  const terrainMap=mapRef||currentMap();
   const b={enemies,fromMap:!mapRef,map:mapRef,units:[],order:[],clock:0,turnIndex:-1,
     turn:'hero',heroIdx:0,lastHeroIdx:0,targetIdx:firstTarget,
     pendingXp:0,pendingLoot:[],kills:0,spectators,
+    terrain:generateBattleTerrain(terrainMap?terrainMap.biome:'field',terrainMap?terrainMap.seed:1),
     budget:battleBudget({levels:enemies.map(e=>e.level||1),heroes:party().length,elites:enemies.filter(e=>e.elite).length}),
     busy:false,end:null,log:[],anim:null,floaters:[],boss:mapRef?mapRef.boss.def:null};
   game.battle=b;
+  assignBattleCells(b);
   party().forEach((h,i)=>b.units.push({side:'hero',idx:i,speed:heroSpeedValue(h),next:0}));
   enemies.forEach((e,i)=>{
     const sp=monsterSpeedValue(e);
@@ -4584,8 +4787,11 @@ function heroAttack(){
   if(w&&w.enchant){
     if(w.enchant.stat==='light'&&UNDEAD_NAME_RE.test(target.name)) attack+=w.enchant.value;
   }
-  // Замороженное правило: урон = max(0, атака - защита). Школьный эффект идёт поверх.
-  const defense=Math.max(0,target.defVal);
+  // Замороженное правило: урон = max(0, атака - защита). Эффект клетки повышает защиту цели.
+  const enemyIdx=b.enemies.indexOf(target);
+  const landPct=battleLandPct(b,'enemy',enemyIdx);
+  const defenseBase=Math.max(0,target.defVal);
+  const defense=effectiveDefense(defenseBase,landPct);
   const baseDmg=Math.max(0,attack-defense);
   const school=applyWeaponSchools(h,target,w,attack);
   const dmg=baseDmg+school.bonus;
@@ -4598,11 +4804,13 @@ function heroAttack(){
   }
   if(school.drain>0&&dmg>0) h.hp=Math.min(h.maxHp,h.hp+school.drain);
   const weaponText=instrumental(w?w.name:FISTS);
-  b.lastHit={attacker:heroName(h),weapon:w?w.name:FISTS,raw:attack,defense,final:dmg,crit:school.crit,
-    base:baseDmg,schoolBonus:school.bonus,schools:school.schools.slice(),effects:school.effects.slice()};
+  b.lastHit={attacker:heroName(h),weapon:w?w.name:FISTS,raw:attack,defense,defenseBase,landPct,
+    final:dmg,crit:school.crit,base:baseDmg,schoolBonus:school.bonus,
+    schools:school.schools.slice(),effects:school.effects.slice()};
   // Выпад делает только бьющий герой: выдвигается вверх-влево, к вражескому строю.
   b.anim={who:'hero',idx:b.heroIdx,t:1,lunge:18,dx:-10};
   pushLog(combatLog(h.def.name,genderVerb(h.def.name,'ударил','ударила'),weaponText,attack,defense,dmg,target.name),C_HERO,'hero');
+  if(landPct>0) pushLog('Land effect: +'+landPct+'% защиты',C_NEUTRAL,'neutral');
   if(school.schools.length){
     pushLog('Школа '+school.schools.map(schoolName).join(' + ')+': '+school.effects.join(', ')+
       (school.bonus?' · +'+school.bonus+' урона':''),schoolColor(school.schools[0]),'hero');
@@ -4641,11 +4849,14 @@ function enemyAct(b,idx){
   // Та же замороженная формула: урон = max(0, атака - защита), без процентов и случайных множителей.
   const attack=Math.max(1,Math.round((variantSpell?(variantSpell.power||8):(Number(m.atk)||1))+
     (magicHit?(Number(m.magicBonus)||0):0)+(m.heavyBlow?4:0)));
-  const defense=heroDef(h);
+  const landPct=battleLandPct(b,'hero',hIdx);
+  const defenseBase=Math.max(0,heroDef(h));
+  const defense=effectiveDefense(defenseBase,landPct);
   const dmg=Math.max(0,attack-defense);
   const verb=magicHit?genderVerb(m.name,'колдовал','колдовала')+' чарами':attackVerb(m);
-  b.lastHit={attacker:m.name,weapon:magicHit?'чары':attackVerb(m),raw:attack,defense,final:dmg,crit:false};
+  b.lastHit={attacker:m.name,weapon:magicHit?'чары':attackVerb(m),raw:attack,defense,defenseBase,landPct,final:dmg,crit:false};
   pushLog(combatLog(m.name,verb,'',attack,defense,dmg,h.def.name),C_ENEMY,'enemy');
+  if(landPct>0) pushLog('Land effect: +'+landPct+'% защиты',C_NEUTRAL,'neutral');
   h.hp=Math.max(0,h.hp-dmg);
   /* Выдержанный удар качает защиту; полностью заблокированный — уклонение. */
   if(dmg>0&&h.hp>0) awardSkill(h,'defense');
@@ -4828,6 +5039,7 @@ function fleeBattle(){
 function closeBattleKeep(){
   if(!game||!game.battle) return;
   clearArmedAction();
+  if(fadeAfterBlack||fadeState.dir>0){ fadeAfterBlack=null; fadeAfterClear=null; fadeState.alpha=0; fadeState.dir=0; }
   game.battle.pendingXp=0; game.pendingXp=0;
   game.battle=null; game.msg='Вы отступили. Враги остались на карте.';
   clearStatuses(); updateParty(); updateControls();
@@ -5137,6 +5349,9 @@ function addReinforcement(b){
     if(!e||!e.alive) continue;
     e.alive=true;
     b.enemies.push(e);
+    const ri=b.enemies.length-1, cell=battleEnemyCell(ri);
+    e.cellCol=cell.col; e.cellRow=cell.row;
+    if(b.terrain&&b.terrain[cell.row]&&b.terrain[cell.row][cell.col]==='water') ensureBattleEnemyCell(b,ri);
     const speed=Math.max(1,monsterSpeedValue(e));
     b.units.push({side:'enemy',idx:b.enemies.length-1,speed,next:b.clock+100/speed});
     b.order=b.units.slice().sort((a,c)=>a.next-c.next);
@@ -5210,7 +5425,12 @@ function finishBattle(win){
     const killer=b.killerName||(b.enemies.find(e=>e.alive)||b.enemies[0]||{}).name||'враг';
     recordAnnounce(null,recordDeath('mm6',killer));
     playDefeatSound();
-    showBattleEndOverlay('lose',()=>finishRun(false));
+    showBattleEndOverlay('lose',()=>{
+      fadeToBlack(()=>{
+        finishRun(false);
+        fadeFromBlack();
+      });
+    });
     return;
   }
   /* У типов со своей таблицей лута золото уже приходит через pendingLoot — не удваиваем его. */
@@ -5232,10 +5452,24 @@ function finishBattle(win){
     if(progress.boss>=10&&!progress.achieved){ progress.achieved=true; toast('ДОСТИЖЕНИЕ: Круг славы замкнут!'); }
     saveProgress();
     pushLog('Босс повержен! Выберите награду.',C_NEUTRAL,'neutral');
-    showBattleEndOverlay('win',()=>showBossReward(m,b.boss));
+    showBattleEndOverlay('win',()=>{
+      fadeToBlack(()=>{
+        if(game&&game.battle===b) game.battle=null;
+        showBossReward(m,b.boss);
+        fadeFromBlack();
+      });
+    });
   }else{
     game.msg='Победа! Получено '+totalGold+' монет.';
-    showBattleEndOverlay('win',()=>{ if(game&&game.battle===b){ game.battle=null; updateParty(); updateControls(); toast('Победа! '+totalGold+' монет'); } });
+    showBattleEndOverlay('win',()=>{
+      fadeToBlack(()=>{
+        if(game&&game.battle===b){
+          game.battle=null; updateParty(); updateControls();
+          toast('Победа! '+totalGold+' монет');
+        }
+        fadeFromBlack();
+      });
+    });
   }
   updateParty();
 }
@@ -9806,6 +10040,7 @@ function drawMap(now){
     lines.forEach((line,i)=>ctx.fillText(line,20,ty+27+i*12));
   }
   noteTerrainTime('mapFrame',performance.now()-terrainFrameStart);
+  drawFade();
 }
 
 /* ============================ 12. БОЙ И КАДРЫ ============================ */
@@ -9867,12 +10102,53 @@ function drawBattleScenery(biome,now){
   Object.assign(row,{cached:field.cached,biome,season},field.stats);
   noteTerrainTime('battle',performance.now()-t0);
 }
+function drawBattleGrid(b){
+  const g=battleGrid, terrain=b&&b.terrain?b.terrain:[];
+  for(let row=0;row<g.rows;row++) for(let col=0;col<g.cols;col++){
+    const kind=(terrain[row]&&terrain[row][col])||'grass';
+    const c=cellCenter(col,row);
+    ctx.fillStyle=BATTLE_TERRAIN_FILL[kind]||BATTLE_TERRAIN_FILL.grass;
+    ctx.fillRect(Math.round(c.x-g.cellW/2),Math.round(c.y-g.cellH/2),g.cellW,g.cellH);
+  }
+  const left=g.x0, top=g.y0, right=g.x0+g.cols*g.cellW, bottom=g.y0+g.rows*g.cellH;
+  ctx.save();
+  ctx.strokeStyle='rgba(255,255,255,.12)'; ctx.lineWidth=1;
+  ctx.beginPath();
+  for(let col=0;col<=g.cols;col++){
+    const x=Math.round(left+col*g.cellW)+.5;
+    ctx.moveTo(x,top); ctx.lineTo(x,bottom);
+  }
+  for(let row=0;row<=g.rows;row++){
+    const y=Math.round(top+row*g.cellH)+.5;
+    ctx.moveTo(left,y); ctx.lineTo(right,y);
+  }
+  ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.22)';
+  ctx.strokeRect(left+.5,top+.5,right-left-1,bottom-top-1);
+  ctx.restore();
+  // Подсветка клетки активного героя: она же даёт надбавку к защите от рельефа.
+  const hero=party()[b.heroIdx];
+  if(hero&&hero.hp>0&&!b.end){
+    const c=cellCenter(hero.cellCol,hero.cellRow);
+    ctx.save();
+    ctx.strokeStyle='rgba(253,230,138,.6)'; ctx.lineWidth=1.5; ctx.setLineDash([4,3]);
+    ctx.strokeRect(Math.round(c.x-g.cellW/2)+1.5,Math.round(c.y-g.cellH/2)+1.5,g.cellW-3,g.cellH-3);
+    ctx.setLineDash([]); ctx.restore();
+  }
+  // Надпись эффекта местности активного героя — справа от бейджа «ХОД ОТРЯДА».
+  const pct=battleLandPct(b,'hero',b.heroIdx);
+  const labelW=150, labelX=right-labelW, labelY=12;
+  roundRect(labelX,labelY,labelW,22,6); ctx.fillStyle='rgba(6,8,18,.86)'; ctx.fill();
+  ctx.strokeStyle='rgba(251,191,36,.35)'; ctx.lineWidth=1; ctx.stroke();
+  fitText('LAND EFFECT: +'+pct+'%',labelW-12,10,'#fde68a',labelX+6,labelY+11);
+}
 function drawBattle(now,dt){
   const b=game.battle;
   const m=currentMap(); drawBattleScenery(m?m.biome:'field',now);
   weather.draw(ctx); // Погода видна и в бою на той же карте.
   ctx.save(); ctx.globalAlpha=.18; ctx.fillStyle='#000';
   ctx.fillRect(0,92,W,battleMsgRect().y-92); ctx.restore();
+  drawBattleGrid(b);
   // Атакующий делает выпад вперёд: герой поднимается к врагам, враг опускается к отряду.
   const anim=b.anim;
   let animV=0;
@@ -9936,6 +10212,7 @@ function drawBattle(now,dt){
     setFont(8,false); ctx.fillStyle='#9fb0d8'; ctx.textAlign='right'; ctx.textBaseline='middle';
     ctx.fillText((logInfo.offset>0?'▲ ':'')+(logInfo.offset<logInfo.maxScroll?'▼':''),mx+mw-10,my+44);
   }
+  drawFade();
 }
 /* ============================ 13. СТАРТОВЫЙ ЭКРАН ============================ */
 function updateProgressUI(){
@@ -10191,6 +10468,7 @@ function updateWeatherByTurn(){
 function loop(now){
   requestAnimationFrame(loop);
   const dt=Math.min(50,now-last); last=now;
+  updateFade(dt);
   if(phase!=='play'||!game) return;
   regenOutsideBattle(now);
   if(game.player.moveT>0){
@@ -10923,6 +11201,18 @@ window.__mm6Debug={
     else if(!list.length) list=[m.monsters.find(e=>e.alive)||m.boss.def];
     return startBattle(list,list[0]===m.boss.def?m:null);
   },
+  startBattleWithFade:(which)=>{
+    if(!game||game.battle) return false;
+    if(Array.isArray(which)&&which.length){
+      const all=which.map(e=>(e&&e.maxHp?e:spawnMonster(e,0,0,0,null,false,false)));
+      return startBattleTransition(all,null,'Засада: '+all.map(e=>e.name||'враг').join(', ')+'.');
+    }
+    const m=currentMap();
+    let list=battleGroup(null);
+    if(which==='boss') list=[m.boss.def,...list];
+    else if(!list.length) list=[m.monsters.find(e=>e.alive)||m.boss.def];
+    return startBattleTransition(list,list[0]===m.boss.def?m:null,'Засада: '+list.map(e=>e.name).join(', ')+'.');
+  },
   toggleInventory:(open)=>toggleInventory(open),
   castSpell:(id,target)=>castSpell(id,target),
   heroAttack:()=>heroAttack(),
@@ -10930,6 +11220,31 @@ window.__mm6Debug={
   canInteract:()=>canInteractHere(),
   fleeBattle:()=>fleeBattle(),
   closeBattle:()=>closeBattleKeep(),
+  fadeReport:()=>({alpha:+Number(fadeState.alpha||0).toFixed(3),dir:fadeState.dir,
+    speed:fadeState.speed,pendingBlack:!!fadeAfterBlack,pendingClear:!!fadeAfterClear}),
+  battleFieldReport:()=>{
+    const b=game&&game.battle, g=battleGrid;
+    const counts={}; BATTLE_TERRAIN_KINDS.forEach(k=>counts[k]=0);
+    if(b&&b.terrain) b.terrain.forEach(line=>line.forEach(k=>{ if(counts[k]!==undefined) counts[k]++; }));
+    const point=cell=>{
+      const p=cellCenter(cell.col,cell.row);
+      return {col:cell.col,row:cell.row,x:+p.x.toFixed(2),y:+p.y.toFixed(2),
+        kind:b&&b.terrain&&b.terrain[cell.row]?b.terrain[cell.row][cell.col]:null,
+        land:landPctForCell(b,cell.col,cell.row)};
+    };
+    return {
+      grid:Object.assign({},g),
+      leftThird:+(W/3).toFixed(2),right:g.x0+g.cols*g.cellW,bottom:g.y0+g.rows*g.cellH,
+      cells:g.cols*g.rows,terrain:counts,
+      terrainRows:b&&b.terrain?b.terrain.map(line=>line.slice()):[],
+      landRules:Object.assign({},LAND_EFFECT_PCT),
+      heroes:party().map((h,i)=>point(ensureBattleHeroCell(b,i))),
+      enemies:(b?b.enemies:[]).map((e,i)=>point(ensureBattleEnemyCell(b,i))),
+      active:{hero:b?b.heroIdx:0,land:b?battleLandPct(b,'hero',b.heroIdx):0},
+      fade:{alpha:+Number(fadeState.alpha||0).toFixed(3),dir:fadeState.dir,speed:fadeState.speed},
+      lastHit:b&&b.lastHit?Object.assign({},b.lastHit):null
+    };
+  },
   toggleShop:(open,type)=>toggleShop(open,type),
   forceShop:(type)=>{
     if(!game||!SHOP_TYPES.some(s=>s.id===type)) return null;
@@ -11467,6 +11782,8 @@ window.__mm6Debug={
     selection:window.UnifiedLaunch?window.UnifiedLaunch.heroIndexes.slice():[],
     targetPoints:game&&game.battle?game.battle.enemies.map((e,i)=>battleEnemyPoint(game.battle,i)):[],
     heroPoints:game&&game.battle?party().map((h,i)=>battleHeroPoint(game.battle,i)):[],
+    grid:Object.assign({},battleGrid),
+    landRules:Object.assign({},LAND_EFFECT_PCT),
     history:game?game.history.length:0,
     settings:normalizeSettings(settings)
   }),

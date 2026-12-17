@@ -136,6 +136,19 @@ try {
   // --- PC: реальные клики мышью ---
   await playWith(click);
   await setupBattle();
+  const field = await ev('window.__mm6Debug.battleFieldReport()');
+  const grid = field.grid;
+  const inCell = p => p.x === grid.x0 + p.col * grid.cellW + grid.cellW / 2 &&
+    p.y === grid.y0 + p.row * grid.cellH + grid.cellH / 2;
+  const fieldOk = grid.cols === 15 && grid.rows === 8 && grid.cellW === 28 && grid.cellH === 24 &&
+    grid.x0 >= 640 / 3 && grid.x0 + grid.cols * grid.cellW <= 640 &&
+    field.heroes.length === 3 &&
+    field.heroes.every((p, i) => p.col === grid.cols - 1 - i && p.row === 3 + i && inCell(p)) &&
+    field.enemies.length === 2 &&
+    field.enemies.every((p, i) => p.col === 2 + Math.floor(i / 2) &&
+      p.row === (i % 2 ? 4 : 2) && inCell(p));
+  check('герои и враги стоят в центрах клеток сетки 15×8', fieldOk,
+    JSON.stringify({ grid, heroes: field.heroes, enemies: field.enemies }));
   const layers = await ev(`(()=>{const p=(id)=>getComputedStyle(document.getElementById(id)).pointerEvents;
     return {overlay:getComputedStyle(document.getElementById('unified-launch')).display,
       controls:p('controls'),party:p('party'),toast:p('toast')};})()`);
