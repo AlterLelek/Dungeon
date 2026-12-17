@@ -82,6 +82,27 @@ runCdp('SHOP STOCK PART 3', async api => {
     !!beforeKey && after === beforeKey.before - 1,
     JSON.stringify({ beforeKey, after }));
 
+  // Кнопка «Купить» и строка «в наличии N» видны прямо на плитках товарных лавок.
+  const visibleShops = ['weapons','armory','forge','armor','magic','jeweler','market'];
+  const shopCells = await api.ev(`(()=>{const out={};
+    for(const id of ${JSON.stringify(visibleShops)}){
+      window.__mm6Debug.forceShop(id);
+      const cells=[...document.querySelectorAll('#shopList .shopCell')];
+      const first=cells[0];
+      const stock=first&&first.querySelector('.shopCellStock');
+      const buy=first&&first.querySelector('.shopCellBuy');
+      out[id]={cells:cells.length,stock:stock&&stock.textContent||'',
+        buy:buy&&buy.textContent||'',disabled:buy?!!buy.disabled:null,
+        stockVisible:!!stock&&stock.getClientRects().length>0,
+        buyVisible:!!buy&&buy.getClientRects().length>0};
+    }
+    return out;})()`);
+  api.check('во всех товарных лавках на плитке видны «в наличии N» и кнопка «Купить»',
+    visibleShops.every(id => shopCells[id] && shopCells[id].cells > 0 &&
+      /в наличии|нет в наличии/.test(shopCells[id].stock) && shopCells[id].stockVisible &&
+      shopCells[id].buy === 'Купить' && shopCells[id].buyVisible),
+    JSON.stringify(shopCells));
+
   // Пустые вкладки не рисуются: в таверне нет оружия и брони.
   const tavern = await api.ev(`window.__mm6Debug.forceShop('tavern')`);
   await api.sleep(120);

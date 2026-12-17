@@ -32,6 +32,7 @@ const profile = await mkdtemp(join(tmpdir(), 'mm6-click-'));
 const chrome = spawn(chromePath, ['--headless=new', '--no-sandbox', '--disable-gpu',
   '--remote-debugging-port=' + debugPort, '--user-data-dir=' + profile, 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const apiSleep = sleep;
 let ws, seq = 0;
 const pending = new Map();
 const consoleErrors = [], badResponses = [];
@@ -262,6 +263,56 @@ try {
   check('тап по другому врагу только переключает цель',
     m2.targetIdx === 1 && m2.hp[1] === m1.hp[1],
     JSON.stringify({ target: m2.targetIdx, hp: m2.hp, armed: m2.armed }));
+
+  // --- Режимы боя: сетка, движение, столкновение → дуэль → возврат на сетку ---
+  await send('Emulation.clearDeviceMetricsOverride');
+  await send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  await ev(`(()=>{const d=window.__mm6Debug;d.closeBattle();
+    const mk=(name,hp)=>({name,alive:true,hp,maxHp:hp,atk:1,defVal:0,speed:1,def:{},gold:[0,0]});
+    d.startBattle([mk('Сетка A',10),mk('Сетка B',10)]);return true;})()`);
+  await waitFor(`(()=>{const b=window.__mm6State().battle;return !!b&&b.turn==='hero'&&!b.busy;})()`, 8000);
+  const gridMode = await ev(`(()=>{const b=window.__mm6State().battle,g=window.__mm6State();
+    const hi=b.heroIdx,h=g.party[hi],from={col:h.cellCol,row:h.cellRow};
+    const ok=window.__mm6Debug.gridMove(hi,from.col-1,from.row);
+    return {mode:b.battleMode,ok,from,to:{col:h.cellCol,row:h.cellRow},
+      report:window.__mm6Debug.battleFieldReport().mode};})()`);
+  check('бой начинается в режиме grid, gridMove двигает героя по клетке',
+    gridMode.mode === 'grid' && gridMode.ok &&
+    (gridMode.to.col !== gridMode.from.col || gridMode.to.row !== gridMode.from.row) &&
+    gridMode.report === 'grid',
+    JSON.stringify(gridMode));
+  await waitFor(`(()=>{const b=window.__mm6State().battle;return !!b&&b.turn==='hero'&&!b.busy;})()`, 8000);
+  const collide = await ev(`(()=>{const b=window.__mm6State().battle,g=window.__mm6State();
+    const hi=b.heroIdx,e=b.enemies.findIndex(x=>x.alive),cell=(()=>{
+      const c=b.enemies[e];return {col:c.cellCol,row:c.cellRow};})();
+    const near={col:Math.max(0,Math.min(14,cell.col+1)),row:cell.row};
+    const other=g.party.findIndex((h,i)=>i!==hi&&h.hp>0&&h.cellCol===near.col&&h.cellRow===near.row);
+    if(other>=0) near.col=Math.max(0,cell.col-1);
+    const ok=window.__mm6Debug.gridMove(hi,near.col,near.row);
+    return {ok,mode:b.battleMode,duel:b.duel&&{heroIdx:b.duel.heroIdx,enemyIdx:b.duel.enemyIdx},
+      field:window.__mm6Debug.battleFieldReport().duel};})()`);
+  check('столкновение на сетке переводит бой в дуэль 1v1 (герой слева, враг справа)',
+    collide.mode === 'duel' && !!collide.field &&
+    collide.field.hero.x < collide.field.enemy.x,
+    JSON.stringify(collide));
+  const duelKill = await ev(`(()=>{const g=window.__mm6State(),b=g.battle;
+    const ei=b.duel.enemyIdx;b.enemies[ei].hp=1;
+    window.__mm6Debug.heroAttack();
+    return {mode:b.battleMode,alive:b.enemies.map(e=>e.alive),targetIdx:b.targetIdx,
+      end:b.end};})()`);
+  check('победа в дуэли при живых врагах возвращает на сетку к следующему врагу',
+    duelKill.mode === 'grid' && duelKill.alive.some(Boolean) && !duelKill.end &&
+    duelKill.targetIdx === duelKill.alive.findIndex(Boolean),
+    JSON.stringify(duelKill));
+
+  await apiSleep(700);
+  const cleared = await ev(`(()=>{const g=window.__mm6State(),b=g.battle;if(!b)return {closed:true};
+    const ei=b.enemies.findIndex(e=>e.alive);if(ei<0)return {closed:false,mode:b.battleMode,end:b.end};
+    b.enemies[ei].hp=1;b.targetIdx=ei;b.turn='hero';b.busy=false;
+    window.__mm6Debug.heroAttack();
+    return {mode:b.battleMode,end:b.end,alive:b.enemies.map(e=>e.alive)};})()`);
+  check('последний враг завершает бой и возвращает на карту',
+    cleared.end === 'win' || cleared.end === 'lose', JSON.stringify(cleared));
 
   check('консоль без ошибок', consoleErrors.length === 0, JSON.stringify(consoleErrors));
   check('нет 4xx/5xx', badResponses.length === 0, JSON.stringify(badResponses));

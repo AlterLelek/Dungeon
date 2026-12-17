@@ -4453,10 +4453,12 @@ function assignBattleCells(b){
   });
 }
 function battleEnemyPoint(b,i){
+  if(b&&b.battleMode==='duel'&&b.duel&&i===b.duel.enemyIdx) return duelEnemyPoint(b);
   const cell=ensureBattleEnemyCell(b,i);
   return cellCenter(cell.col,cell.row);
 }
 function battleHeroPoint(b,i){
+  if(b&&b.battleMode==='duel'&&b.duel&&i===b.duel.heroIdx) return duelHeroPoint(b);
   const cell=ensureBattleHeroCell(b,i);
   return cellCenter(cell.col,cell.row);
 }
@@ -4500,6 +4502,14 @@ function battleHeroAtOrNearCell(b,col,row){
   }
   return best;
 }
+function duelHeroPoint(b){
+  const g=battleGrid;
+  return {x:g.x0+4*g.cellW+g.cellW/2,y:g.y0+4*g.cellH+g.cellH/2};
+}
+function duelEnemyPoint(b){
+  const g=battleGrid;
+  return {x:g.x0+10*g.cellW+g.cellW/2,y:g.y0+4*g.cellH+g.cellH/2};
+}
 function startBattleDuel(b,heroIdx,enemyIdx,initiator){
   if(!b||b.end) return false;
   const h=party()[heroIdx], e=b.enemies[enemyIdx];
@@ -4510,6 +4520,20 @@ function startBattleDuel(b,heroIdx,enemyIdx,initiator){
   clearArmedAction();
   if(initiator!=='enemy'){ b.turn='hero'; b.busy=false; }
   pushLog(heroName(h)+' сталкивается с '+e.name+' — поединок!',C_NEUTRAL,'neutral');
+  updateParty(); updateControls();
+  return true;
+}
+/* Поединок заканчивается, когда падает один из его участников. Если в отряде
+   или у врагов ещё есть живые — возвращаемся на сетку, иначе бой завершит checkBattleEnd. */
+function settleDuel(b){
+  if(!b||b.battleMode!=='duel'||!b.duel) return false;
+  const h=party()[b.duel.heroIdx], e=b.enemies[b.duel.enemyIdx];
+  const heroDown=!h||h.hp<=0, enemyDown=!e||!e.alive;
+  if(!heroDown&&!enemyDown) return false;
+  b.battleMode='grid';
+  b.duel=null;
+  clearArmedAction();
+  retargetAfterKill(b);
   updateParty(); updateControls();
   return true;
 }
@@ -4747,6 +4771,7 @@ function checkBattleEnd(){
 function nextTurn(){
   const b=game&&game.battle; if(!b||b.end) return;
   clearArmedAction();
+  if(b.battleMode==='duel') settleDuel(b);
   let guard=0;
   while(guard++<240){
     if(checkBattleEnd()) return;
@@ -4782,7 +4807,8 @@ function nextTurn(){
       addBattleFloater(battleEnemyPoint(b,u.idx),'-'+pd,C_HERO);
       pushLog('Яд снимает '+pd+' HP с '+m.name+'.',C_HERO,'hero');
       m.poison=Math.max(0,m.poison-1);
-      if(m.hp<=0){ onEnemyKilled(b,m); if(checkBattleEnd()) return; }
+      if(m.hp<=0){ onEnemyKilled(b,m); if(checkBattleEnd()) return;
+        if(b.battleMode==='duel'){ settleDuel(b); continue; } }
     }
     // Поджог школы Огня: тикает в ход врага и гаснет сам.
     if(m.burn>0&&m.alive){
@@ -4794,7 +4820,8 @@ function nextTurn(){
       }
       m.burnTurns=Math.max(0,(m.burnTurns||0)-1);
       if(!m.burnTurns) m.burn=0;
-      if(m.hp<=0){ onEnemyKilled(b,m); if(checkBattleEnd()) return; }
+      if(m.hp<=0){ onEnemyKilled(b,m); if(checkBattleEnd()) return;
+        if(b.battleMode==='duel'){ settleDuel(b); continue; } }
     }
     if(m.stun>0){ m.stun--; pushLog(m.name+' пропускает ход.',C_NEUTRAL,'neutral'); continue; }
     b.turn='enemy'; b.busy=true; updateParty(); updateControls();
@@ -4985,6 +5012,7 @@ function heroAttack(){
   /* Навык качает только реальный эффект: пустая атака (нет цели/нулевой урон) — ничего. */
   if(dmg>0){ awardSkill(h,skillForWeapon(w)); awardSkill(h,'accuracy'); }
   if(target.hp<=0) onEnemyKilled(b,target);
+  if(b.battleMode==='duel') settleDuel(b);
   sfx(dmg>0?'hit':'miss',school.schools[0]); updateParty();
   if(checkBattleEnd()) return true;
   setTimeout(()=>{ if(game&&game.battle===b&&!b.end) nextTurn(); },420);
@@ -5033,6 +5061,7 @@ function enemyAct(b,idx){
   b.anim={who:'enemy',idx,t:1,lunge:16};
   sfx(dmg>0?'hit':'miss'); updateParty();
   if(checkBattleEnd()) return;
+  if(b.battleMode==='duel') settleDuel(b);
   setTimeout(()=>{ if(game&&game.battle===b&&!b.end) nextTurn(); },460);
 }
 function castSpell(id,targetIdx){
@@ -5091,6 +5120,7 @@ function castSpell(id,targetIdx){
   sfx(school,school); if(s.power) shakeScreen();
   b.anim={who:'hero',idx:b.heroIdx,t:1,lunge:18,dx:-10};
   closeSpellMenu(); updateParty();
+  if(b.battleMode==='duel') settleDuel(b);
   if(checkBattleEnd()) return true;
   setTimeout(()=>{ if(game&&game.battle===b&&!b.end) nextTurn(); },420);
   return true;
@@ -5170,6 +5200,7 @@ function throwGrenade(element,targetIdx,uid){
   if(used){ used.count=(used.count||1)-1; if(used.count<=0) game.bag.splice(game.bag.indexOf(used),1); }
   b.anim={who:'hero',idx:b.heroIdx,t:1,lunge:14}; sfx('ui');
   updateParty(); updateControls();
+  if(b.battleMode==='duel') settleDuel(b);
   if(checkBattleEnd()) return true;
   setTimeout(()=>{ if(game&&game.battle===b&&!b.end) nextTurn(); },460);
   return true;
@@ -10260,6 +10291,7 @@ function drawBattleScenery(biome,now){
   noteTerrainTime('battle',performance.now()-t0);
 }
 function drawBattleGrid(b){
+  if(b&&b.battleMode==='duel') return;
   const g=battleGrid, terrain=b&&b.terrain?b.terrain:[];
   for(let row=0;row<g.rows;row++) for(let col=0;col<g.cols;col++){
     const kind=(terrain[row]&&terrain[row][col])||'grass';
@@ -10315,9 +10347,11 @@ function drawBattle(now,dt){
   }
   const animLunge=anim?animV*(anim.lunge==null?anim.jump||0:anim.lunge):0;
   const animDx=anim?animV*(anim.dx||0):0;
+  const duelPair=b.battleMode==='duel'&&b.duel?b.duel:null;
   // Враг выше текстового окна.
   b.enemies.forEach((e,i)=>{
     if(!e.alive) return;
+    if(duelPair&&i!==duelPair.enemyIdx) return;
     const p=battleEnemyPoint(b,i);
     const acting=!!(anim&&anim.who==='enemy'&&(anim.idx==null||anim.idx===i));
     const step=acting?animLunge:0;
@@ -10333,6 +10367,7 @@ function drawBattle(now,dt){
   }
   corpseDrawState.drawn=[]; corpseDrawState.at=now;
   party().forEach((h,i)=>{
+    if(duelPair&&i!==duelPair.heroIdx) return;
     const p=battleHeroPoint(b,i);
     if(h.hp<=0){
       if(!b.end){ drawHeroCorpse(p.x,p.y,BF.heroScale,h); corpseDrawState.drawn.push(i); }
@@ -10493,7 +10528,9 @@ cv.addEventListener('pointerdown',e=>{
   if(idx>=0){
     // Клик/тап по врагу только выбирает цель: он не бьёт и не тратит ману.
     // Удар/заклинание выполняются отдельной кнопкой или пробелом по выбранной цели.
-    b.targetIdx=idx; clearArmedAction(); sfx('ui');
+    b.targetIdx=idx;
+    if(b.battleMode==='duel'&&b.duel) b.duel.enemyIdx=idx;
+    clearArmedAction(); sfx('ui');
     toast('Цель: '+(b.enemies[idx]&&b.enemies[idx].name||'враг'));
     updateParty(); updateControls();
     return;
@@ -11410,9 +11447,9 @@ window.__mm6Debug={
     };
     return {
       mode:b?battleModeOf(b):'map',
-      duel:b&&b.duel?{heroIdx:b.duel.heroIdx,enemyIdx:b.duel.enemyIdx,
-        hero:point(ensureBattleHeroCell(b,b.duel.heroIdx)),
-        enemy:point(ensureBattleEnemyCell(b,b.duel.enemyIdx))}:null,
+      duel:b&&b.duel?(()=>{const hp=battleHeroPoint(b,b.duel.heroIdx),ep=battleEnemyPoint(b,b.duel.enemyIdx);
+        return {heroIdx:b.duel.heroIdx,enemyIdx:b.duel.enemyIdx,
+          hero:{x:+hp.x.toFixed(2),y:+hp.y.toFixed(2)},enemy:{x:+ep.x.toFixed(2),y:+ep.y.toFixed(2)}};})():null,
       grid:Object.assign({},g),
       leftThird:+(W/3).toFixed(2),right:g.x0+g.cols*g.cellW,bottom:g.y0+g.rows*g.cellH,
       cells:g.cols*g.rows,terrain:counts,

@@ -33,6 +33,16 @@ runCdp('INVENTORY PART 7', async api => {
     JSON.stringify(order.strip) === JSON.stringify(slotOrder),
     JSON.stringify(order));
 
+  const chips = await api.ev(`[...document.querySelectorAll('#invList .invSlotStrip [data-slot]')].map(b=>({
+    slot:b.dataset.slot,text:b.textContent.trim(),small:b.querySelectorAll('small').length,
+    img:b.querySelectorAll('img').length,children:b.children.length}))`);
+  const chipLabels = ['Голова','Амулет','Плащ','Торс','Пояс','Поручи','Перчатки','Кольцо',
+    'Руки','Вторая рука','Щит','Поножи','Сапоги','Мошна'];
+  api.check('чипы слотов показывают только название слота, без предметов, статов и иконок',
+    chips.length === 14 && chips.every((c, i) => c.text === chipLabels[i] &&
+      c.small === 0 && c.img === 0 && c.children === 1),
+    JSON.stringify(chips.filter((c, i) => c.text !== chipLabels[i] || c.small || c.img)));
+
   const grid = await api.ev(`window.__mm6Debug.inventoryGridReport()`);
   api.check('сетка инвентаря фиксирована 15×10 и не прокручивается',
     grid.columns === 15 && grid.rows === 10 && grid.cells === 150 &&
