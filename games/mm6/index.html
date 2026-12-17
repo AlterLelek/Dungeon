@@ -492,24 +492,27 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .recRow.got{border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.08);color:#ffe9b0}
 .recRow span:first-child{width:16px;text-align:center;flex:0 0 16px}
 /* Окно лавки: стабильная высота, чтобы переход между лавками не дёргал окно. */
-#shop{--shop-list-h:clamp(300px,42vh,360px)}
-#shop>.box{width:min(792px,96vw);min-height:min(92vh,700px);max-height:92vh;overflow:auto;
-  padding:14px 18px 16px;display:flex;flex-direction:column}
-/* Липкая шапка лавки: название, вкладки и ресурсы всегда видны при прокрутке. */
-#shopSticky{position:sticky;top:-16px;z-index:5;flex:0 0 auto;min-height:78px;padding:2px 0 6px;margin:-2px 0 6px;
+#shop{--shop-list-h:clamp(380px,calc(100vh - 280px),560px);overflow:hidden}
+#shop>.box{width:min(891px,98vw);height:min(98vh,875px);min-height:min(98vh,875px);max-height:min(98vh,875px);
+  overflow:hidden;padding:8px 16px 10px;display:flex;flex-direction:column}
+/* Липкая шапка лавки: название, вкладки и ресурсы всегда видны, высота не зависит от лавки. */
+#shopSticky{position:sticky;top:-8px;z-index:5;flex:0 0 auto;height:64px;min-height:64px;max-height:64px;
+  padding:1px 0 3px;margin:-1px 0 4px;
   background:linear-gradient(180deg,#161a33 0%,#161a33 82%,rgba(22,26,51,0) 100%)}
-#shopSticky .head{gap:6px}
+#shopSticky .head{gap:6px;min-height:28px}
+#shopSticky #shopClose{min-height:28px;padding:4px 8px}
 #shopSticky h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #shopRes{display:flex;gap:10px;flex:0 0 auto;font-size:11px;color:#fbbf24;white-space:nowrap}
 #shopRes b{color:#fff3c4}
-/* Горизонтальная шапка лавки: шесть вкладок в одну строку, продажа — полная вкладка. */
-#shopTabs{position:sticky;top:0;margin-bottom:4px;background:#161a33;padding:3px 0;
-  display:flex;flex-wrap:nowrap;gap:3px;overflow-x:auto;scrollbar-width:thin}
-#shopTabs .tab{flex:0 0 auto;min-height:32px;padding:5px 7px;white-space:nowrap}
+/* Горизонтальная шапка лавки: вкладки в одну строку, продажа — полная вкладка. */
+#shopTabs{position:sticky;top:0;margin-bottom:2px;background:#161a33;padding:1px 0;
+  display:flex;flex-wrap:nowrap;gap:3px;overflow-x:auto;scrollbar-width:none}
+#shopTabs::-webkit-scrollbar{display:none}
+#shopTabs .tab{flex:0 0 auto;min-height:28px;padding:3px 6px;white-space:nowrap}
 #shopTabs .tab:disabled{opacity:.38;cursor:not-allowed}
 /* Сцена лавки — постоянный слой: canvas фона и один и тот же DOM-узел продавца. */
-.shopScene{position:relative;margin:4px 0 8px}
-#shopArt{display:block;width:100%;height:auto;max-height:165px;border:1px solid rgba(251,191,36,.35);border-radius:9px;background:#0a0d1c}
+.shopScene{position:relative;margin:2px 0 4px}
+#shopArt{display:block;width:100%;height:auto;max-height:clamp(90px,19vh,165px);border:1px solid rgba(251,191,36,.35);border-radius:9px;background:#0a0d1c}
 #shopSeller{position:absolute;right:7%;bottom:38%;width:88px;height:88px;overflow:visible;pointer-events:none;
   --npc-cloak:#4a3524;--npc-trim:#fbbf24;--npc-hat:#6b3f25}
 #shopSeller g{transform-box:fill-box}
@@ -534,10 +537,10 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 #shopSeller.gesture-flag #sellFlag{animation:npcFlag 1.4s ease-in-out infinite}
 body.no-npc-gestures #shopSeller g{animation:none!important;transition:none!important}
 /* Ассортимент слева, разбивка по разделам справа — как два столбца инвентаря. */
-#shopBody{display:flex;gap:12px;align-items:flex-start}
-/* Список товаров/услуг: фиксированная высота, прокрутка внутри, окно не прыгает. */
-#shopList{flex:1;min-width:0;min-height:var(--shop-list-h);max-height:var(--shop-list-h);
-  overflow-y:auto;overflow-x:hidden}
+#shopBody{display:flex;gap:12px;align-items:flex-start;min-height:0}
+/* Список товаров/услуг: фиксированная высота без прокрутки, окно не прыгает. */
+#shopList{flex:1;min-width:0;height:var(--shop-list-h);min-height:var(--shop-list-h);max-height:var(--shop-list-h);
+  overflow:hidden}
 /* Товарные лавки: та же сетка 15×10, что инвентарь, без заголовков групп. */
 #shop[data-shop-layout="grid"] #shopList{display:block;min-width:0}
 #shop[data-shop-layout="grid"] #shopList .invGrid{max-width:100%}
@@ -576,7 +579,7 @@ body.no-npc-gestures #shopSeller g{animation:none!important;transition:none!impo
 .icardControls select{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.18);border-radius:6px;
   padding:4px 6px;color:#fff3d0;font-size:10px}
 #shopCategories{flex:0 0 clamp(150px,26%,210px);position:sticky;top:6px;
-  min-height:var(--shop-list-h);max-height:var(--shop-list-h);overflow-y:auto;
+  height:var(--shop-list-h);min-height:var(--shop-list-h);max-height:var(--shop-list-h);overflow:hidden;
   border:1px solid rgba(251,191,36,.28);border-radius:10px;
   padding:8px 9px;background:rgba(6,8,18,.82);font-size:10px;color:#9fb0d8;line-height:1.35}
 #shopCategories h3{margin:0 0 6px}
@@ -699,7 +702,28 @@ body.map-open #party .pface,body.map-open #worldNpcSprite{display:none}
   /* На узких окнах диалог раньше уходил левым краем за экран: right:230px + width:372px. */
   .npcDialogue:not(.in-shop){left:8px!important;right:8px!important;width:auto!important;max-width:none}
 }
-@media (max-width:620px){.invBody,#shopBody{flex-direction:column;align-items:stretch}.mannequin{width:100%;flex:none}.mq-stage{max-width:min(220px,72vw)}.invGrid{grid-template-columns:repeat(15,minmax(0,1fr))}#shopCategories{position:static;flex:none}.box{padding:13px}}
+@media (max-width:620px){.invBody,#shopBody{flex-direction:column;align-items:stretch}.mannequin{width:100%;flex:none}.mq-stage{max-width:min(220px,72vw)}.invGrid{grid-template-columns:repeat(15,minmax(0,1fr))}#shop{--shop-list-h:clamp(320px,calc(100vh - 420px),430px)}#shopBody{gap:6px}#shopCategories{position:static;flex:none;height:104px;min-height:104px;max-height:104px}.box{padding:13px}#shop>.box{padding:8px 12px 10px}}
+/* Низкий экран: компактная шапка и сцена, чтобы витрина и примечания помещались без прокрутки. */
+@media (max-height:600px){
+  #shop{--shop-list-h:clamp(220px,calc(100vh - 143px),380px)}
+  #shopSticky{height:52px;min-height:52px;max-height:52px;padding:0 0 2px;margin:0 0 2px}
+  #shopSticky .head{min-height:24px}
+  #shopSticky #shopClose{min-height:24px;padding:2px 6px}
+  #shopTabs{margin-bottom:1px;padding:0}
+  #shopTabs .tab{min-height:24px;padding:2px 5px}
+  .shopScene{margin:1px 0 2px}
+  #shopArt{max-height:56px}
+  #shopList .invGrid{grid-template-rows:repeat(10,23px)}
+  #shopList .shopCell[data-footprint="1x1"] .shopCellPrice,
+  #shopList .shopCell[data-footprint="1x1"] .shopCellStat{line-height:6px}
+  #shopList .shopCell[data-footprint="1x1"] .shopCellBuy{height:10px}
+  #shop[data-shop-layout="grid"] #shopList .invNote{padding:4px 6px;font-size:9px;line-height:1.2;margin-top:3px}
+  #shopList .rowItem{padding:4px 6px;margin:2px 0}
+  #shopList .sec{margin:4px 0 2px}
+  #shopList .shopGroupHead{margin:4px 0 2px}
+  #shopCategories{padding:5px 6px;font-size:9px;line-height:1.15}
+  .sc-row{padding:2px 0}
+}
 /* ===== РАЗМЕР ЭКРАНА: ПК / ГОРИЗОНТАЛЬ / ВЕРТИКАЛЬ ТЕЛЕФОНА ===== */
 @media (min-width:1100px) and (min-height:700px){
   #start .box{width:min(748px,92vw)}

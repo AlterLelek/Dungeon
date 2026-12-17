@@ -264,7 +264,7 @@ runCdp('SHOP PART 6', async api => {
       buyWidth:br&&cr?br.width/cr.width:null,
       lastBottom:+last.bottom.toFixed(1),
       lastInside:last.bottom<=gr.bottom+0.5&&last.top>=gr.top-0.5,
-      boxScrollable:box.scrollHeight>=box.clientHeight,
+      boxScrollable:box.scrollHeight<=box.clientHeight+1,
       listMin:cs.minHeight, listMax:cs.maxHeight,
       boxMin:boxCs.minHeight, boxMax:boxCs.maxHeight,
       stickyMin:stickyCs?stickyCs.minHeight:null};
@@ -280,7 +280,7 @@ runCdp('SHOP PART 6', async api => {
     labels.statTop < 12 && labels.statRight < 12 &&
     labels.buyBottom < 12 && labels.buyWidth > 0.85 &&
     labels.lastInside && labels.gridClip === false &&
-    labels.overflowY === 'auto' && labels.boxScrollable &&
+    labels.overflowY === 'hidden' && labels.boxScrollable &&
     labels.listMin !== '0px' && labels.listMin === labels.listMax &&
     labels.boxMin !== '0px' && labels.boxMax !== 'none' &&
     labels.stickyMin && labels.stickyMin !== '0px' && labels.stickyMin !== 'auto',
