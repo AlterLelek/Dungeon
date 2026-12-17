@@ -120,7 +120,10 @@ try {
     await ev(`(()=>{const g=window.__mm6State();g.battle=null;
       g.party.forEach(h=>{h.spells=['fire','shield'];h.mp=999;h.maxMp=999;h.hp=999;h.maxHp=999;});
       const list=${JSON.stringify(names)}.map(name=>({name,alive:true,hp:100000,maxHp:100000,atk:1,defVal:0,speed:1,def:{},gold:[0,0]}));
-      window.__mm6Debug.startBattle(list);return true;})()`);
+      window.__mm6Debug.startBattle(list);
+      const b=window.__mm6State().battle;
+      if(b){b.battleMode='duel';b.duel={heroIdx:b.heroIdx||0,enemyIdx:0,initiator:'hero'};}
+      return true;})()`);
     await waitFor(`(()=>{const b=window.__mm6State().battle;return !!b&&b.turn==='hero'&&!b.busy;})()`);
   };
 
@@ -158,6 +161,9 @@ try {
   await ev(`window.__mm6Debug.castSpell('shield')`);
   await waitFor(`(()=>{const b=window.__mm6State().battle;return !!b&&b.turn==='hero'&&!b.busy&&b.heroIdx!==${firstHero};})()`);
   const nextHero = await state();
+  // Для атаки по выбранной цели снова вступаем в дуэль с ней: в сетке удар доступен только в радиусе оружия.
+  await ev(`(()=>{const b=window.__mm6State().battle;b.battleMode='duel';
+    b.duel={heroIdx:b.heroIdx,enemyIdx:b.targetIdx,initiator:'hero'};return true;})()`);
   check('выбранная цель сохраняется между ходами',
     selected.targetIdx === 1 && nextHero.targetIdx === 1,
     JSON.stringify({ from: firstHero, to: nextHero.heroIdx, target: nextHero.targetIdx }));

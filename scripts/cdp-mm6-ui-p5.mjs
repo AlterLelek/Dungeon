@@ -144,7 +144,8 @@ try {
   await ev(`(()=>{const list=['Цель A','Цель B'].map(name=>({name,alive:true,hp:100000,maxHp:100000,
     atk:1,defVal:2,speed:1,def:{},gold:[0,0]}));
     window.__mm6Debug.startBattle(list);
-    const b=window.__mm6State().battle;b.targetIdx=0;b.heroIdx=0;b.turn='hero';b.busy=false;return true;})()`);
+    const b=window.__mm6State().battle;b.battleMode='duel';b.duel={heroIdx:0,enemyIdx:0,initiator:'hero'};
+    b.targetIdx=0;b.heroIdx=0;b.turn='hero';b.busy=false;return true;})()`);
   await waitFor(`(()=>{const b=window.__mm6State().battle;return !!b&&b.turn==='hero'&&!b.busy;})()`);
   const beforeHit = await battleState();
   await key(' ', 'Space', 32);

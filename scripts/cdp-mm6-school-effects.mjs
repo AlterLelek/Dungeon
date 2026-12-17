@@ -28,7 +28,10 @@ runCdp('SCHOOL EFFECTS PART 1', async api => {
     await api.ev(`window.__mm6Debug.closeBattle(); true`);
     await api.sleep(80);
     await api.ev(`(()=>{window.__mm6Debug.startBattle([{name:${JSON.stringify(enemyName)},
-      alive:true,hp:${hp},maxHp:${hp},atk:1,defVal:0,speed:1,def:{},gold:[0,0]}]);return true;})()`);
+      alive:true,hp:${hp},maxHp:${hp},atk:1,defVal:0,speed:1,def:{},gold:[0,0]}]);
+      const b=window.__mm6State().battle;
+      if(b){b.battleMode='duel';b.duel={heroIdx:b.heroIdx,enemyIdx:0,initiator:'hero'};}
+      return true;})()`);
     await api.waitFor(`(()=>{const b=window.__mm6State()&&window.__mm6State().battle;
       return !!b&&b.turn==='hero'&&!b.busy;})()`, 8000);
     await api.sleep(120);

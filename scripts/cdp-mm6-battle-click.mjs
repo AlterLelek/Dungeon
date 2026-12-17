@@ -123,7 +123,10 @@ try {
     await ev(`(()=>{window.__mm6Debug.startGame('normal',[0,1,2]);
       const g=window.__mm6State();g.party.forEach(h=>{h.spells=['fire','shield'];h.mp=999;h.maxMp=999;h.hp=999;h.maxHp=999;});
       const mk=(name)=>({name,alive:true,hp:100000,maxHp:100000,atk:1,defVal:0,speed:1,def:{},gold:[0,0]});
-      window.__mm6Debug.startBattle([mk('Враг A'),mk('Враг B')]);return true;})()`);
+      window.__mm6Debug.startBattle([mk('Враг A'),mk('Враг B')]);
+      const b=window.__mm6State().battle;
+      if(b){b.battleMode='duel';b.duel={heroIdx:b.heroIdx||0,enemyIdx:0,initiator:'hero'};}
+      return true;})()`);
     await waitHero();
   }
   async function playWith(input) {
@@ -309,6 +312,7 @@ try {
   const cleared = await ev(`(()=>{const g=window.__mm6State(),b=g.battle;if(!b)return {closed:true};
     const ei=b.enemies.findIndex(e=>e.alive);if(ei<0)return {closed:false,mode:b.battleMode,end:b.end};
     b.enemies[ei].hp=1;b.targetIdx=ei;b.turn='hero';b.busy=false;
+    b.battleMode='duel';b.duel={heroIdx:b.heroIdx,enemyIdx:ei,initiator:'hero'};
     window.__mm6Debug.heroAttack();
     return {mode:b.battleMode,end:b.end,alive:b.enemies.map(e=>e.alive)};})()`);
   check('последний враг завершает бой и возвращает на карту',
