@@ -152,6 +152,8 @@ try {
   const firstHero = (await state()).heroIdx;
   await clickEnemy(1);
   const selected = await state();
+  // Возвращаемся на сетку, чтобы ход перешёл следующему герою отряда, а не только паре дуэли.
+  await ev(`(()=>{const b=window.__mm6State().battle;b.battleMode='grid';b.duel=null;return true;})()`);
   // Обычное действие переводит ход дальше; цель должна пережить смену героя.
   await ev(`window.__mm6Debug.castSpell('shield')`);
   await waitFor(`(()=>{const b=window.__mm6State().battle;return !!b&&b.turn==='hero'&&!b.busy&&b.heroIdx!==${firstHero};})()`);
