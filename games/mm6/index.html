@@ -549,6 +549,19 @@ body.no-npc-gestures #shopSeller g{animation:none!important;transition:none!impo
 .shopCell .shopCellStat{right:2px;bottom:2px;border-color:rgba(147,197,253,.45);color:#93c5fd}
 .shopCell .shopCellPrice .coin{width:9px;height:9px;vertical-align:-1px}
 .shopCell .cnt{right:2px;top:1px;bottom:auto}
+/* Наличие и кнопка покупки видны прямо на плитке товара. */
+.shopCell .shopCellStock{position:absolute;right:2px;top:2px;z-index:4;pointer-events:none;
+  padding:0 3px;border-radius:4px;background:rgba(6,8,18,.9);border:1px solid rgba(74,222,128,.45);
+  color:#bbf7d0;font-size:6px;font-weight:700;line-height:9px;white-space:nowrap;
+  max-width:calc(100% - 4px);overflow:hidden;text-overflow:ellipsis}
+.shopCell .shopCellBuy{position:absolute;left:2px;right:2px;bottom:2px;z-index:5;height:12px;padding:0 2px;
+  border:1px solid rgba(251,191,36,.6);border-radius:4px;background:rgba(30,20,4,.94);color:#ffe9b0;
+  font-size:6px;font-weight:800;line-height:1;white-space:nowrap;cursor:pointer}
+.shopCell .shopCellBuy:hover{border-color:#fbbf24;background:rgba(251,191,36,.24)}
+.shopCell .shopCellBuy:disabled{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#7d869f;cursor:default}
+.shopCell.soldOut{filter:grayscale(.85);opacity:.55}
+.shopCell.soldOut .shopCellStock{border-color:rgba(248,113,113,.45);color:#fecaca}
+.shopCell .shopCellStock+.shopCellBuy{bottom:2px}
 /* Мелкие ячейки 1×1: цена сверху и стат снизу читаются шрифтом 6–7px. */
 .shopCell[data-footprint="1x1"] .shopCellPrice,
 .shopCell[data-footprint="1x1"] .shopCellStat{font-size:6px;line-height:8px;padding:0 2px;border-radius:4px}
@@ -5736,6 +5749,7 @@ function shopRow(icon,name,sub,buttons,mode,card,opts){
       key,iconMarkup,name:name||'',sub,subText,mode:mode||'',
       buttons:activeButtons,card:card||null,controls:options.controls||null,
       item:options.item||null,stockKey:stock&&stock.left>0?stock.key:null,
+      stockLeft:stock?stock.left:null,stockMode:!!stock,
       action:!!(options.action||!options.item),
       category:shopCurrentCategory()
     });
@@ -6491,6 +6505,29 @@ function renderShopGrid(){
     if(price!=null) cell.dataset.price=String(price);
     const actionHint=entry.mode==='ПРОДАЖА'?'двойной клик — продать':'двойной клик — купить';
     cell.title=(cell.title?cell.title+' — ':'')+actionHint;
+    if(entry.stockMode){
+      const stock=document.createElement('span');
+      stock.className='shopCellStock';
+      stock.dataset.shopStock=String(entry.stockLeft);
+      stock.textContent=entry.stockLeft>0?'в наличии '+entry.stockLeft:'нет в наличии';
+      cell.appendChild(stock);
+      if(entry.stockLeft<=0) cell.classList.add('soldOut');
+    }
+    const primary=entry.buttons.find(b=>b&&b.dataset&&b.dataset.price)||entry.buttons[0];
+    if(primary){
+      const buyBtn=document.createElement('button');
+      buyBtn.type='button';
+      buyBtn.className='act shopCellBuy';
+      buyBtn.textContent=entry.mode==='ПРОДАЖА'?'Продать':'Купить';
+      if(primary.disabled){
+        buyBtn.disabled=true;
+        buyBtn.title=primary.title||'Недоступно';
+      }else{
+        buyBtn.title=primary.title||'Купить товар';
+        buyBtn.onclick=e=>{ e.stopPropagation(); if(typeof primary.onclick==='function') primary.onclick(); };
+      }
+      cell.appendChild(buyBtn);
+    }
     const payload={key:entry.key,iconHtml:entry.iconMarkup,name:entry.name||'',subHtml:entry.sub,
       mode:entry.mode||'',buttons:entry.buttons,card:entry.card||null,controls:entry.controls||null};
     cell.addEventListener('mouseenter',()=>{ if(!shopCardPin) showShopDetail(entry.card,'hint',payload); });
