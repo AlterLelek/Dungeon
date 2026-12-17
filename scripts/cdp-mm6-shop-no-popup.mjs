@@ -17,8 +17,9 @@ const shopState = `(()=>{
 runCdp('SHOP NO POPUP PART 3', async api => {
   await api.startGame();
   await api.ev(`window.__mm6Debug.setPartyGold(5000); window.__mm6Debug.forceShop('weapons'); true`);
-  // Стартовое сообщение живёт 2.3 с: ждём его исчезновения, чтобы мерить только покупку.
-  await api.sleep(2500);
+  // Тост теперь живёт 10 с: снимаем стартовое сообщение вручную, чтобы мерить только покупку.
+  await api.ev(`(()=>{const t=document.getElementById('toast'); if(t) t.classList.remove('show'); return true;})()`);
+  await api.sleep(120);
   const before = await api.ev(shopState);
   // Кнопка покупки рисует цену SVG-монетой (.coinVal), а не эмодзи 🪙.
   // В сетке витрины она находится в карточке под списком после нажатия на плитку.
