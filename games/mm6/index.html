@@ -4460,6 +4460,138 @@ function battleHeroPoint(b,i){
   const cell=ensureBattleHeroCell(b,i);
   return cellCenter(cell.col,cell.row);
 }
+/* --- Режимы боя: map (вне боя) → grid (сетка) → duel (1v1) --- */
+function battleModeOf(b){ return (b&&b.battleMode)||'grid'; }
+function battleCellAtPoint(p){
+  const g=battleGrid;
+  if(!p||p.x<g.x0||p.y<g.y0||p.x>=g.x0+g.cols*g.cellW||p.y>=g.y0+g.rows*g.cellH) return null;
+  const shown=Math.floor((p.x-g.x0)/g.cellW);
+  const col=settings.battleMirror?g.cols-1-shown:shown;
+  const row=Math.floor((p.y-g.y0)/g.cellH);
+  if(col<0||col>=g.cols||row<0||row>=g.rows) return null;
+  return {col,row};
+}
+function battleCellOccupiedByHero(b,col,row,ignoreIdx){
+  for(let i=0;i<party().length;i++){
+    if(i===ignoreIdx) continue;
+    const h=party()[i]; if(!h||h.hp<=0) continue;
+    const c=ensureBattleHeroCell(b,i);
+    if(c.col===col&&c.row===row) return i;
+  }
+  return -1;
+}
+function battleEnemyAtOrNearCell(b,col,row){
+  let best=-1,bestD=99;
+  for(let i=0;i<b.enemies.length;i++){
+    const e=b.enemies[i]; if(!e||!e.alive) continue;
+    const c=ensureBattleEnemyCell(b,i);
+    const d=Math.max(Math.abs(c.col-col),Math.abs(c.row-row));
+    if(d<=1&&d<bestD){ bestD=d; best=i; }
+  }
+  return best;
+}
+function battleHeroAtOrNearCell(b,col,row){
+  let best=-1,bestD=99;
+  for(let i=0;i<party().length;i++){
+    const h=party()[i]; if(!h||h.hp<=0) continue;
+    const c=ensureBattleHeroCell(b,i);
+    const d=Math.max(Math.abs(c.col-col),Math.abs(c.row-row));
+    if(d<=1&&d<bestD){ bestD=d; best=i; }
+  }
+  return best;
+}
+function startBattleDuel(b,heroIdx,enemyIdx,initiator){
+  if(!b||b.end) return false;
+  const h=party()[heroIdx], e=b.enemies[enemyIdx];
+  if(!h||h.hp<=0||!e||!e.alive) return false;
+  b.battleMode='duel';
+  b.duel={heroIdx,enemyIdx,initiator:initiator||'hero'};
+  b.heroIdx=heroIdx; b.targetIdx=enemyIdx;
+  clearArmedAction();
+  if(initiator!=='enemy'){ b.turn='hero'; b.busy=false; }
+  pushLog(heroName(h)+' сталкивается с '+e.name+' — поединок!',C_NEUTRAL,'neutral');
+  updateParty(); updateControls();
+  return true;
+}
+function gridMove(heroArg,col,row){
+  const b=game&&game.battle;
+  if(!b||b.end||battleModeOf(b)!=='grid') return false;
+  if(b.turn!=='hero'||b.busy) return false;
+  let idx=-1;
+  if(typeof heroArg==='number') idx=heroArg;
+  else if(heroArg&&typeof heroArg==='object') idx=party().indexOf(heroArg);
+  if(idx<0&&heroArg==null) idx=b.heroIdx;
+  if(idx<0||idx!==b.heroIdx) return false;
+  const h=party()[idx]; if(!h||h.hp<=0) return false;
+  const c=Math.round(Number(col)), r=Math.round(Number(row));
+  if(!Number.isFinite(c)||!Number.isFinite(r)) return false;
+  const g=battleGrid;
+  if(c<0||r<0||c>=g.cols||r>=g.rows){ toast('Клетка за пределами поля.'); return false; }
+  if(b.terrain&&b.terrain[r]&&b.terrain[r][c]==='water'){ toast('Вода непроходима.'); return false; }
+  const other=battleCellOccupiedByHero(b,c,r,idx);
+  if(other>=0){ toast('Клетка занята союзником.'); return false; }
+  const from=ensureBattleHeroCell(b,idx);
+  if(from.col===c&&from.row===r) return false;
+  h.cellCol=c; h.cellRow=r;
+  pushLog(heroName(h)+' переходит в клетку '+c+','+r+'.',C_HERO,'hero');
+  updateParty();
+  const enemyIdx=battleEnemyAtOrNearCell(b,c,r);
+  if(enemyIdx>=0){ startBattleDuel(b,idx,enemyIdx,'hero'); return true; }
+  updateControls();
+  nextTurn();
+  return true;
+}
+function stepEnemyTowardHero(b,idx,heroIdx){
+  const g=battleGrid, e=b.enemies[idx], h=party()[heroIdx];
+  if(!g||!e||!h) return false;
+  const from=ensureBattleEnemyCell(b,idx), to=ensureBattleHeroCell(b,heroIdx);
+  const dc=Math.sign(to.col-from.col), dr=Math.sign(to.row-from.row);
+  const options=[];
+  if(dc||dr) options.push({col:from.col+dc,row:from.row+dr});
+  if(dc&&dr){ options.push({col:from.col+dc,row:from.row}); options.push({col:from.col,row:from.row+dr}); }
+  if(dc&&!dr){ options.push({col:from.col+dc,row:from.row-1}); options.push({col:from.col+dc,row:from.row+1}); }
+  if(dr&&!dc){ options.push({col:from.col-1,row:from.row+dr}); options.push({col:from.col+1,row:from.row+dr}); }
+  for(const c of options){
+    if(c.col<0||c.row<0||c.col>=g.cols||c.row>=g.rows) continue;
+    if(b.terrain&&b.terrain[c.row]&&b.terrain[c.row][c.col]==='water') continue;
+    if(battleCellOccupiedByHero(b,c.col,c.row,-1)>=0) continue;
+    let occupied=false;
+    for(let i=0;i<b.enemies.length;i++){
+      if(i===idx) continue;
+      const m=b.enemies[i]; if(!m||!m.alive) continue;
+      const mc=ensureBattleEnemyCell(b,i);
+      if(mc.col===c.col&&mc.row===c.row){ occupied=true; break; }
+    }
+    if(occupied) continue;
+    e.cellCol=c.col; e.cellRow=c.row;
+    pushLog(e.name+' шагает к герою.',C_ENEMY,'enemy');
+    return true;
+  }
+  return false;
+}
+function enemyGridTurn(b,idx){
+  if(!game||game.battle!==b||b.end) return;
+  const m=b.enemies[idx];
+  if(!m||!m.alive){ nextTurn(); return; }
+  if(checkBattleEnd()) return;
+  const cell=ensureBattleEnemyCell(b,idx);
+  const adj=battleHeroAtOrNearCell(b,cell.col,cell.row);
+  if(adj>=0){
+    startBattleDuel(b,adj,idx,'enemy');
+    enemyAct(b,idx);
+    return;
+  }
+  let best=-1,bestD=1e9;
+  party().forEach((h,i)=>{
+    if(!h||h.hp<=0) return;
+    const hc=ensureBattleHeroCell(b,i);
+    const d=Math.max(Math.abs(hc.col-cell.col),Math.abs(hc.row-cell.row));
+    if(d<bestD){ bestD=d; best=i; }
+  });
+  if(best>=0) stepEnemyTowardHero(b,idx,best);
+  updateParty(); updateControls();
+  setTimeout(()=>{ if(game&&game.battle===b&&!b.end) nextTurn(); },320);
+}
 /* --- Плавные переходы карта → бой → карта --- */
 function fadeToBlack(onBlack,onClear){
   fadeAfterBlack=typeof onBlack==='function'?onBlack:null;
@@ -4572,6 +4704,7 @@ function startBattle(list,mapRef,opts){
   const firstTarget=firstAliveEnemyIndex({enemies});
   const terrainMap=mapRef||currentMap();
   const b={enemies,fromMap:!mapRef,map:mapRef,units:[],order:[],clock:0,turnIndex:-1,
+    battleMode:'grid',duel:null,
     turn:'hero',heroIdx:0,lastHeroIdx:0,targetIdx:firstTarget,
     pendingXp:0,pendingLoot:[],kills:0,spectators,
     terrain:generateBattleTerrain(terrainMap?terrainMap.biome:'field',terrainMap?terrainMap.seed:1),
@@ -4618,6 +4751,10 @@ function nextTurn(){
   while(guard++<240){
     if(checkBattleEnd()) return;
     const ready=b.units.filter(u=>{
+      if(b.battleMode==='duel'&&b.duel){
+        if(u.side==='hero'&&u.idx!==b.duel.heroIdx) return false;
+        if(u.side==='enemy'&&u.idx!==b.duel.enemyIdx) return false;
+      }
       // Павший герой автоматически выпадает из ready и не получает ход.
       if(u.side==='hero'){ const h=party()[u.idx]; return h&&h.hp>0; }
       const e=b.enemies[u.idx]; return e&&e.alive;
@@ -4661,7 +4798,12 @@ function nextTurn(){
     }
     if(m.stun>0){ m.stun--; pushLog(m.name+' пропускает ход.',C_NEUTRAL,'neutral'); continue; }
     b.turn='enemy'; b.busy=true; updateParty(); updateControls();
-    setTimeout(()=>enemyAct(b,u.idx),520); return;
+    if(b.battleMode==='grid'){
+      setTimeout(()=>enemyGridTurn(b,u.idx),360);
+    }else{
+      setTimeout(()=>enemyAct(b,u.idx),520);
+    }
+    return;
   }
   checkBattleEnd();
 }
@@ -4793,7 +4935,12 @@ function schoolCombatReport(){
 function heroAttack(){
   clearArmedAction();
   const reason=attackBlockReason(); if(reason){ toast(reason); return false; }
-  const b=game.battle, h=party()[b.heroIdx], target=selectedTarget(b);
+  const b=game.battle;
+  if(b.battleMode==='grid'){
+    const t=selectedTarget(b);
+    if(t) startBattleDuel(b,b.heroIdx,b.enemies.indexOf(t),'hero');
+  }
+  const h=party()[b.heroIdx], target=selectedTarget(b);
   b.busy=true;
   const w=equippedWeapon(h);
   let attack=heroAtk(h);
@@ -4847,7 +4994,9 @@ function enemyAct(b,idx){
   if(!game||game.battle!==b||b.end) return;
   const m=b.enemies[idx]; if(!m||!m.alive) return;
   const targets=aliveHeroes(); if(!targets.length){ finishBattle(false); return; }
-  const h=settings.criticalAI?targets.slice().sort((a,c)=>a.hp-c.hp)[0]:pick(targets);
+  let h=settings.criticalAI?targets.slice().sort((a,c)=>a.hp-c.hp)[0]:pick(targets);
+  if(b.battleMode==='duel'&&b.duel&&party()[b.duel.heroIdx]&&party()[b.duel.heroIdx].hp>0)
+    h=party()[b.duel.heroIdx];
   const hIdx=party().indexOf(h);
   /* Промах стрелы ~15-20% проверяется до формулы урона: урона нет, защита не качается. */
   if(m.ranged&&Math.random()<clamp(Number(m.missChance)||ARCHER_VARIANT.missChance,ARCHER_MISS_RANGE[0],ARCHER_MISS_RANGE[1])){
@@ -10349,6 +10498,11 @@ cv.addEventListener('pointerdown',e=>{
     updateParty(); updateControls();
     return;
   }
+  if(battleModeOf(b)==='grid'){
+    const left=pointerCanvasPos(e);
+    const cell=battleCellAtPoint(left);
+    if(cell&&gridMove(b.heroIdx,cell.col,cell.row)) return;
+  }
   // Щёлчок по пустому месту никогда не превращается в атаку — только подсказка о цели.
   toast('Выберите цель: щёлкните по врагу или стрелками влево/вправо.');
 });
@@ -10428,7 +10582,15 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(game.battle){
-    if(e.key===' '){ e.preventDefault(); heroAttack(); }
+    if(battleModeOf(game.battle)==='grid'&&['w','a','s','d','ц','ф','ы','в'].includes(k)){
+      e.preventDefault();
+      const b=game.battle, cell=ensureBattleHeroCell(b,b.heroIdx);
+      if(k==='w'||k==='ц') gridMove(b.heroIdx,cell.col,cell.row-1);
+      else if(k==='s'||k==='ы') gridMove(b.heroIdx,cell.col,cell.row+1);
+      else if(k==='a'||k==='ф') gridMove(b.heroIdx,cell.col-1,cell.row);
+      else if(k==='d'||k==='в') gridMove(b.heroIdx,cell.col+1,cell.row);
+    }
+    else if(e.key===' '){ e.preventDefault(); heroAttack(); }
     else if(e.key==='ArrowLeft'){ e.preventDefault(); cycleTarget(-1); }
     else if(e.key==='ArrowRight'){ e.preventDefault(); cycleTarget(1); }
     else if(e.key==='ArrowUp'){ e.preventDefault(); scrollBattleLog(-1); }
@@ -11224,6 +11386,12 @@ window.__mm6Debug={
   toggleInventory:(open)=>toggleInventory(open),
   castSpell:(id,target)=>castSpell(id,target),
   heroAttack:()=>heroAttack(),
+  gridMove:(hero,col,row)=>gridMove(hero,col,row),
+  battleModeReport:()=>{
+    const b=game&&game.battle;
+    return b?{mode:battleModeOf(b),duel:b.duel?Object.assign({},b.duel):null,
+      turn:b.turn,heroIdx:b.heroIdx,targetIdx:b.targetIdx,busy:!!b.busy}:null;
+  },
   tryMove:(dx,dy)=>tryMove(dx,dy),
   canInteract:()=>canInteractHere(),
   fleeBattle:()=>fleeBattle(),
@@ -11241,6 +11409,10 @@ window.__mm6Debug={
         land:landPctForCell(b,cell.col,cell.row)};
     };
     return {
+      mode:b?battleModeOf(b):'map',
+      duel:b&&b.duel?{heroIdx:b.duel.heroIdx,enemyIdx:b.duel.enemyIdx,
+        hero:point(ensureBattleHeroCell(b,b.duel.heroIdx)),
+        enemy:point(ensureBattleEnemyCell(b,b.duel.enemyIdx))}:null,
       grid:Object.assign({},g),
       leftThird:+(W/3).toFixed(2),right:g.x0+g.cols*g.cellW,bottom:g.y0+g.rows*g.cellH,
       cells:g.cols*g.rows,terrain:counts,
@@ -11874,6 +12046,7 @@ window.__mm6Debug={
   }
 };
 bindSettings(); syncSettings();
+window.gridMove=gridMove;
 window.addEventListener('resize',()=>{ syncToastPlacement(); syncDialoguePlacement(); syncEnemyHudPlacement(); syncTurnQueuePosition(); });
 renderStart();
 
