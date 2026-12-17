@@ -4557,7 +4557,7 @@ function startBattleDuel(b,heroIdx,enemyIdx,initiator){
   b.duel={heroIdx,enemyIdx,initiator:initiator||'hero'};
   b.heroIdx=heroIdx; b.targetIdx=enemyIdx;
   clearArmedAction();
-  if(initiator!=='enemy'){ b.turn='hero'; b.busy=false; }
+  if(initiator!=='enemy'){ b.turn='hero'; }
   pushLog(heroName(h)+' сталкивается с '+e.name+' — поединок!',C_NEUTRAL,'neutral');
   updateParty(); updateControls();
   return true;
@@ -4774,7 +4774,7 @@ function startBattle(list,mapRef,opts){
     pendingXp:0,pendingLoot:[],kills:0,spectators,
     terrain:generateBattleTerrain(terrainMap?terrainMap.biome:'field',terrainMap?terrainMap.seed:1),
     budget:battleBudget({levels:enemies.map(e=>e.level||1),heroes:party().length,elites:enemies.filter(e=>e.elite).length}),
-    busy:false,attacking:false,actSeq:0,end:null,log:[],anim:null,floaters:[],boss:mapRef?mapRef.boss.def:null};
+    busy:false,attacking:false,actSeq:0,attackTimer:0,actionTurn:null,inNextTurn:false,end:null,log:[],anim:null,floaters:[],boss:mapRef?mapRef.boss.def:null};
   game.battle=b;
   assignBattleCells(b);
   party().forEach((h,i)=>b.units.push({side:'hero',idx:i,speed:heroSpeedValue(h),next:0}));
@@ -4809,88 +4809,119 @@ function checkBattleEnd(){
   if(!b.enemies.some(e=>e.alive)){ finishBattle(true); return true; }
   return false;
 }
+function clearAttackTimer(b){
+  if(!b) return;
+  if(b.attackTimer!=null){ clearTimeout(b.attackTimer); b.attackTimer=null; }
+}
+function scheduleBattleTimer(b,ms,fn){
+  if(!b) return null;
+  clearAttackTimer(b);
+  const timer=setTimeout(()=>{
+    if(b.attackTimer===timer) b.attackTimer=null;
+    if(!game||game.battle!==b||b.end) return;
+    if(typeof fn==='function') fn();
+  },ms);
+  b.attackTimer=timer;
+  return timer;
+}
 function beginAction(b){
-  if(!b||b.attacking) return 0;
+  if(!b||b.attacking||b.busy) return 0;
   b.attacking=true; b.busy=true;
+  b.actionTurn=b.turn;
   b.actSeq=(Number(b.actSeq)||0)+1;
   return b.actSeq;
 }
 function finishAction(b,token,ms){
-  setTimeout(()=>{
-    if(!game||game.battle!==b||b.end) return;
+  const turn=b?b.actionTurn:null;
+  scheduleBattleTimer(b,ms,()=>{
+    if(!b||!game||game.battle!==b||b.end) return;
     if(Number(b.actSeq)!==token) return;
+    if(turn!=null&&b.turn!==turn) return;
     b.attacking=false;
-    nextTurn();
-  },ms);
+    nextTurn({turn,seq:token});
+  });
 }
-function nextTurn(){
+function nextTurn(expected){
   const b=game&&game.battle; if(!b||b.end) return;
-  b.attacking=false;
-  b.actSeq=(Number(b.actSeq)||0)+1;
-  clearArmedAction();
-  if(b.battleMode==='duel') settleDuel(b);
-  let guard=0;
-  while(guard++<240){
-    if(checkBattleEnd()) return;
-    const ready=b.units.filter(u=>{
-      if(b.battleMode==='duel'&&b.duel){
-        if(u.side==='hero'&&u.idx!==b.duel.heroIdx) return false;
-        if(u.side==='enemy'&&u.idx!==b.duel.enemyIdx) return false;
-      }
-      // Павший герой автоматически выпадает из ready и не получает ход.
-      if(u.side==='hero'){ const h=party()[u.idx]; return h&&h.hp>0; }
-      const e=b.enemies[u.idx]; return e&&e.alive;
-    });
-    if(!ready.length){ checkBattleEnd(); return; }
-    ready.sort((a,c)=>(a.next-c.next)||(a.side==='hero'?-1:1)||(a.idx-c.idx));
-    const u=ready[0], speed=Math.max(1,u.side==='hero'?heroSpeedValue(party()[u.idx]):monsterSpeedValue(b.enemies[u.idx]));
-    b.clock=u.next; b.turnIndex=b.units.indexOf(u);
-    u.next+=100/speed;
-    if(u.side==='hero'){
-      const h=party()[u.idx];
-      if(h.poison>0&&h.hp>0){
-        const pd=Math.min(h.poison,h.hp); h.hp-=pd;
-        pushLog('Яд снимает '+pd+' HP с '+heroName(h)+'.',C_ENEMY,'enemy');
-      }
-      tickFloorBurn(b); tickStatuses(h); tickSkillCooldowns();
-      b.turn='hero'; b.heroIdx=u.idx; b.lastHeroIdx=u.idx; b.busy=false;
-      updateParty(); updateControls(); return;
-    }
-    const m=b.enemies[u.idx];
-    // Яд от заклинаний, трав и жидкостей должен наносить видимый урон в ход врага.
-    if(m.poison>0){
-      const pd=Math.min(m.poison,Math.max(1,m.hp));
-      m.hp=Math.max(0,m.hp-pd);
-      addBattleFloater(battleEnemyPoint(b,u.idx),'-'+pd,C_HERO);
-      pushLog('Яд снимает '+pd+' HP с '+m.name+'.',C_HERO,'hero');
-      m.poison=Math.max(0,m.poison-1);
-      if(m.hp<=0){ onEnemyKilled(b,m); if(checkBattleEnd()) return;
-        if(b.battleMode==='duel'){ settleDuel(b); continue; } }
-    }
-    // Поджог школы Огня: тикает в ход врага и гаснет сам.
-    if(m.burn>0&&m.alive){
-      const bd=Math.min(m.burn,Math.max(0,m.hp));
-      if(bd>0){
-        m.hp=Math.max(0,m.hp-bd);
-        addBattleFloater(battleEnemyPoint(b,u.idx),'-'+bd,schoolColor('flame'));
-        pushLog('Пламя снимает '+bd+' HP с '+m.name+'.',schoolColor('flame'),'hero');
-      }
-      m.burnTurns=Math.max(0,(m.burnTurns||0)-1);
-      if(!m.burnTurns) m.burn=0;
-      if(m.hp<=0){ onEnemyKilled(b,m); if(checkBattleEnd()) return;
-        if(b.battleMode==='duel'){ settleDuel(b); continue; } }
-    }
-    if(m.stun>0){ m.stun--; pushLog(m.name+' пропускает ход.',C_NEUTRAL,'neutral'); continue; }
-    b.turn='enemy'; b.busy=true; updateParty(); updateControls();
-    const turnSeq=b.actSeq;
-    if(b.battleMode==='grid'){
-      setTimeout(()=>{ if(game&&game.battle===b&&!b.end&&b.actSeq===turnSeq) enemyGridTurn(b,u.idx); },360);
-    }else{
-      setTimeout(()=>{ if(game&&game.battle===b&&!b.end&&b.actSeq===turnSeq) enemyAct(b,u.idx); },520);
-    }
-    return;
+  if(b.inNextTurn) return;
+  if(expected){
+    if(expected.turn!=null&&b.turn!==expected.turn) return;
+    if(expected.seq!=null&&Number(b.actSeq)!==Number(expected.seq)) return;
   }
-  checkBattleEnd();
+  b.inNextTurn=true;
+  try {
+    clearAttackTimer(b);
+    b.attacking=false;
+    b.actSeq=(Number(b.actSeq)||0)+1;
+    b.actionTurn=null;
+    clearArmedAction();
+    if(b.battleMode==='duel') settleDuel(b);
+    let guard=0;
+    while(guard++<240){
+      if(checkBattleEnd()) return;
+      const ready=b.units.filter(u=>{
+        if(b.battleMode==='duel'&&b.duel){
+          if(u.side==='hero'&&u.idx!==b.duel.heroIdx) return false;
+          if(u.side==='enemy'&&u.idx!==b.duel.enemyIdx) return false;
+        }
+        // Павший герой автоматически выпадает из ready и не получает ход.
+        if(u.side==='hero'){ const h=party()[u.idx]; return h&&h.hp>0; }
+        const e=b.enemies[u.idx]; return e&&e.alive;
+      });
+      if(!ready.length){ checkBattleEnd(); return; }
+      ready.sort((a,c)=>(a.next-c.next)||(a.side==='hero'?-1:1)||(a.idx-c.idx));
+      const u=ready[0], speed=Math.max(1,u.side==='hero'?heroSpeedValue(party()[u.idx]):monsterSpeedValue(b.enemies[u.idx]));
+      b.clock=u.next; b.turnIndex=b.units.indexOf(u);
+      u.next+=100/speed;
+      if(u.side==='hero'){
+        const h=party()[u.idx];
+        if(h.poison>0&&h.hp>0){
+          const pd=Math.min(h.poison,h.hp); h.hp-=pd;
+          pushLog('Яд снимает '+pd+' HP с '+heroName(h)+'.',C_ENEMY,'enemy');
+        }
+        tickFloorBurn(b); tickStatuses(h); tickSkillCooldowns();
+        b.turn='hero'; b.heroIdx=u.idx; b.lastHeroIdx=u.idx; b.busy=false;
+        updateParty(); updateControls(); return;
+      }
+      const m=b.enemies[u.idx];
+      // Яд от заклинаний, трав и жидкостей должен наносить видимый урон в ход врага.
+      if(m.poison>0){
+        const pd=Math.min(m.poison,Math.max(1,m.hp));
+        m.hp=Math.max(0,m.hp-pd);
+        addBattleFloater(battleEnemyPoint(b,u.idx),'-'+pd,C_HERO);
+        pushLog('Яд снимает '+pd+' HP с '+m.name+'.',C_HERO,'hero');
+        m.poison=Math.max(0,m.poison-1);
+        if(m.hp<=0){ onEnemyKilled(b,m); if(checkBattleEnd()) return;
+          if(b.battleMode==='duel'){ settleDuel(b); continue; } }
+      }
+      // Поджог школы Огня: тикает в ход врага и гаснет сам.
+      if(m.burn>0&&m.alive){
+        const bd=Math.min(m.burn,Math.max(0,m.hp));
+        if(bd>0){
+          m.hp=Math.max(0,m.hp-bd);
+          addBattleFloater(battleEnemyPoint(b,u.idx),'-'+bd,schoolColor('flame'));
+          pushLog('Пламя снимает '+bd+' HP с '+m.name+'.',schoolColor('flame'),'hero');
+        }
+        m.burnTurns=Math.max(0,(m.burnTurns||0)-1);
+        if(!m.burnTurns) m.burn=0;
+        if(m.hp<=0){ onEnemyKilled(b,m); if(checkBattleEnd()) return;
+          if(b.battleMode==='duel'){ settleDuel(b); continue; } }
+      }
+      if(m.stun>0){ m.stun--; pushLog(m.name+' пропускает ход.',C_NEUTRAL,'neutral'); continue; }
+      b.turn='enemy'; b.busy=true; updateParty(); updateControls();
+      const turnSeq=b.actSeq;
+      scheduleBattleTimer(b,b.battleMode==='grid'?360:520,()=>{
+        if(!game||game.battle!==b||b.end||b.actSeq!==turnSeq||b.turn!=='enemy') return;
+        b.busy=false;
+        if(b.battleMode==='grid') enemyGridTurn(b,u.idx);
+        else enemyAct(b,u.idx);
+      });
+      return;
+    }
+    checkBattleEnd();
+  } finally {
+    b.inNextTurn=false;
+  }
 }
 function instrumental(name){
   const table={'Кулаки':'Кулаками','Кинжал':'Кинжалом','Меч':'Мечом','Топор':'Топором','Молот':'Молотом',
@@ -4958,7 +4989,7 @@ function fleeBlockReason(){
   const b=game&&game.battle;
   if(!b) return 'Бегство доступно только в бою.';
   if(b.end) return 'Бой завершён — бегство не нужно.';
-  if(b.busy||b.turn!=='hero') return 'Дождитесь своего хода — бегство недоступно.';
+  if(b.busy||b.attacking||b.turn!=='hero') return 'Дождитесь своего хода — бегство недоступно.';
   return '';
 }
 const UNDEAD_NAME_RE=/скелет|призрак|зомби|мумия|лич|некромант|вампир/i;
@@ -5019,10 +5050,11 @@ function schoolCombatReport(){
 }
 function heroAttack(){
   clearArmedAction();
+  const b=game&&game.battle;
+  if(!b||b.end||b.busy||b.attacking) return false;
   const reason=attackBlockReason(); if(reason){ toast(reason); return false; }
-  const b=game.battle;
   const h=party()[b.heroIdx], target=selectedTarget(b);
-  if(!h||!target||!target.alive){ toast('Выберите цель: щёлкните по врагу.'); return false; }
+  if(!h||!target||!target.alive||target.hp<=0) return false;
   const enemyIdx=b.enemies.indexOf(target);
   const w=equippedWeapon(h);
   if(b.battleMode==='grid'){
@@ -5036,6 +5068,7 @@ function heroAttack(){
   }
   if(b.battleMode==='grid') startBattleDuel(b,b.heroIdx,enemyIdx,'hero');
   const token=beginAction(b);
+  if(!token) return false;
   let attack=heroAtk(h);
   if(w&&w.enchant){
     if(w.enchant.stat==='light'&&UNDEAD_NAME_RE.test(target.name)) attack+=w.enchant.value;
@@ -5084,22 +5117,23 @@ function heroAttack(){
   return true;
 }
 function enemyAct(b,idx){
-  if(!game||game.battle!==b||b.end) return;
-  if(b.turn!=='enemy'||b.attacking) return;
-  const m=b.enemies[idx]; if(!m||!m.alive) return;
-  const targets=aliveHeroes(); if(!targets.length){ finishBattle(false); return; }
+  if(!b||!game||game.battle!==b||b.end) return false;
+  if(b.busy||b.turn!=='enemy'||b.attacking) return false;
+  const m=b.enemies[idx]; if(!m||!m.alive) return false;
+  const targets=aliveHeroes(); if(!targets.length){ finishBattle(false); return true; }
   let h=settings.criticalAI?targets.slice().sort((a,c)=>a.hp-c.hp)[0]:pick(targets);
   if(b.battleMode==='duel'&&b.duel&&party()[b.duel.heroIdx]&&party()[b.duel.heroIdx].hp>0)
     h=party()[b.duel.heroIdx];
   const hIdx=party().indexOf(h);
   const token=beginAction(b);
+  if(!token) return false;
   /* Промах стрелы ~15-20% проверяется до формулы урона: урона нет, защита не качается. */
   if(m.ranged&&Math.random()<clamp(Number(m.missChance)||ARCHER_VARIANT.missChance,ARCHER_MISS_RANGE[0],ARCHER_MISS_RANGE[1])){
     pushLog(m.name+' выпустил стрелу, но промахнулся по '+h.def.name+'.',C_NEUTRAL,'neutral');
     addBattleFloater(battleHeroPoint(b,hIdx),'мимо',C_NEUTRAL);
     awardSkill(h,'dodge'); b.anim={who:'enemy',idx,t:1,lunge:8}; sfx('miss');
     finishAction(b,token,460);
-    return;
+    return true;
   }
   const magicHit=!!m.magic;
   const variantSpell=m.spells&&m.spells.length?spell(pick(m.spells)):null;
@@ -5127,15 +5161,16 @@ function enemyAct(b,idx){
   if(h.hp<=0) b.killerName=m.name;
   b.anim={who:'enemy',idx,t:1,lunge:16};
   sfx(dmg>0?'hit':'miss'); updateParty();
-  if(checkBattleEnd()){ b.attacking=false; return; }
+  if(checkBattleEnd()){ b.attacking=false; return true; }
   if(b.battleMode==='duel') settleDuel(b);
   finishAction(b,token,460);
+  return true;
 }
 function castSpell(id,targetIdx){
   clearArmedAction();
   const b=game&&game.battle;
-  if(!b||b.end){ toast('Заклинания доступны в бою.'); return false; }
-  if(b.turn!=='hero'||b.busy){ toast('Сейчас не ваш ход.'); return false; }
+  if(!b||b.end||b.busy||b.attacking) return false;
+  if(b.turn!=='hero'){ toast('Сейчас не ваш ход.'); return false; }
   const s=spell(id); if(!spellHasEffect(s)){ toast('У этого заклинания нет эффекта.'); return false; }
   const h=party()[b.heroIdx];
   if(!h||h.spells.indexOf(id)<0){ toast('Заклинание не изучено.'); return false; }
@@ -5145,13 +5180,14 @@ function castSpell(id,targetIdx){
   if(spellNeedsTarget(s)&&!target){ toast('Выберите цель: щёлкните по врагу или стрелками влево/вправо.'); return false; }
   const cost=Math.max(1,Math.ceil(s.mp*(h.mpDiscount||1)));
   if(h.mp<cost){ toast('Не хватает маны: нужно '+cost+'.'); return false; }
+  const token=Number(b.actSeq)||0;
   h.mp-=cost;
   const failInfo=loadInfo(h);
   if(!failInfo.magicBlocked&&failInfo.failChance>0&&Math.random()*100<failInfo.failChance){
     pushLog('«'+heroName(h)+' пытался применить «'+s.name+'», но метал сковал чары: провал ('+failInfo.failChance+'%). Мана потрачена.»',C_NEUTRAL,'neutral');
     b.anim={who:'hero',idx:b.heroIdx,t:1,lunge:10,dx:-6}; sfx('miss');
     closeSpellMenu(); updateParty();
-    setTimeout(()=>{ if(game&&game.battle===b&&!b.end) nextTurn(); },420);
+    finishAction(b,token,420);
     return true;
   }
   const tier=(SPELL_TIERS.find(t=>t.id===s.tier)||SPELL_TIERS[1]).name;
@@ -5188,8 +5224,8 @@ function castSpell(id,targetIdx){
   b.anim={who:'hero',idx:b.heroIdx,t:1,lunge:18,dx:-10};
   closeSpellMenu(); updateParty();
   if(b.battleMode==='duel') settleDuel(b);
-  if(checkBattleEnd()) return true;
-  setTimeout(()=>{ if(game&&game.battle===b&&!b.end) nextTurn(); },420);
+  if(checkBattleEnd()){ b.attacking=false; return true; }
+  finishAction(b,token,420);
   return true;
 }
 /* --- Гранаты: стихийный урон идёт мимо формулы attack-defense из COMBAT_SPEC. --- */
@@ -5223,8 +5259,8 @@ function tickFloorBurn(b){
 }
 function throwGrenade(element,targetIdx,uid){
   const b=game&&game.battle, g=GRENADES[element];
-  if(!b||b.end||!g){ toast('Гранату можно бросить только в бою.'); return false; }
-  if(b.turn!=='hero'||b.busy){ toast('Сейчас не ваш ход.'); return false; }
+  if(!b||b.end||b.busy||b.attacking||!g) return false;
+  if(b.turn!=='hero'){ toast('Сейчас не ваш ход.'); return false; }
   const live=b.enemies.map((e,i)=>({e,i})).filter(o=>o.e.alive);
   if(!live.length) return false;
   const h=party()[b.heroIdx||0];
@@ -5239,6 +5275,7 @@ function throwGrenade(element,targetIdx,uid){
       return false;
     }
   }
+  const token=Number(b.actSeq)||0;
   pushLog(heroName(h)+' бросает «'+g.name+' гранату» ('+g.damage+' урона, '+g.effect+').',C_HERO,'hero');
   if(g.effect==='aoe_floor_burn'){
     live.forEach(o=>grenadeDamage(b,o.e,g.damage,g));
@@ -5277,8 +5314,8 @@ function throwGrenade(element,targetIdx,uid){
   b.anim={who:'hero',idx:b.heroIdx,t:1,lunge:14}; sfx('ui');
   updateParty(); updateControls();
   if(b.battleMode==='duel') settleDuel(b);
-  if(checkBattleEnd()) return true;
-  setTimeout(()=>{ if(game&&game.battle===b&&!b.end) nextTurn(); },460);
+  if(checkBattleEnd()){ b.attacking=false; return true; }
+  finishAction(b,token,460);
   return true;
 }
 function fleeBattle(){
@@ -5291,6 +5328,7 @@ function fleeBattle(){
     let left=loss;
     party().forEach(h=>{ if(h.hp<=0||left<=0) return;
       const part=Math.min(h.hp,Math.max(1,Math.ceil(left/2))); h.hp-=part; left-=part; });
+    clearAttackTimer(b); b.attacking=false; b.busy=true;
     b.end='flee';
     /* Сбежал — не поумнел: kill-очки не воплощаются в опыт. */
     b.pendingXp=0; if(game) game.pendingXp=0;
@@ -5302,12 +5340,16 @@ function fleeBattle(){
   }
   pushLog('Побег не удался — враг атакует!',C_NEUTRAL,'neutral');
   const live=b.enemies.map((e,i)=>({e,i})).filter(o=>o.e.alive).sort((a,b)=>b.e.speed-a.e.speed);
-  if(live.length){ b.busy=false; b.turn='enemy'; enemyAct(b,live[0].i); }
+  if(live.length){
+    clearAttackTimer(b); b.attacking=false; b.busy=false; b.turn='enemy';
+    if(!enemyAct(b,live[0].i)) nextTurn({turn:'enemy'});
+  }
   return false;
 }
 function closeBattleKeep(){
   if(!game||!game.battle) return;
   clearArmedAction();
+  clearAttackTimer(game.battle);
   if(fadeAfterBlack||fadeState.dir>0){ fadeAfterBlack=null; fadeAfterClear=null; fadeState.alpha=0; fadeState.dir=0; }
   game.battle.pendingXp=0; game.pendingXp=0;
   game.battle=null; game.msg='Вы отступили. Враги остались на карте.';
@@ -5683,6 +5725,7 @@ function showBattleEndOverlay(kind,onDone){
 function finishBattle(win){
   const b=game&&game.battle; if(!b||b.end) return;
   clearArmedAction();
+  clearAttackTimer(b);
   b.end=win?'win':'lose';
   wearBattleGear();
   clearStatuses();
@@ -10707,7 +10750,7 @@ document.addEventListener('keydown',e=>{
       else if(k==='a'||k==='ф') gridMove(b.heroIdx,cell.col-1,cell.row);
       else if(k==='d'||k==='в') gridMove(b.heroIdx,cell.col+1,cell.row);
     }
-    else if(e.key===' '){ e.preventDefault(); heroAttack(); }
+    else if(e.key===' '){ e.preventDefault(); const b=game.battle; if(b&&!b.end&&!b.busy&&!b.attacking) heroAttack(); }
     else if(e.key==='ArrowLeft'){ e.preventDefault(); cycleTarget(-1); }
     else if(e.key==='ArrowRight'){ e.preventDefault(); cycleTarget(1); }
     else if(e.key==='ArrowUp'){ e.preventDefault(); scrollBattleLog(-1); }
@@ -11667,9 +11710,10 @@ window.__mm6Debug={
     const b=startBattle([e],null); if(!b) return null;
     const h=party()[0], before=h.hp, old=Math.random;
     const logStart=b.log.length;
-    b.turn='enemy'; b.busy=true; b.attacking=false;
+    b.turn='enemy'; b.busy=false; b.attacking=false;
     Math.random=()=>0.01;
     try{ enemyAct(b,0); } finally{ Math.random=old; }
+    clearAttackTimer(b);
     b.attacking=false; b.busy=false; b.turn='hero'; b.actSeq=(Number(b.actSeq)||0)+1;
     const logs=b.log.slice(logStart).map(x=>x.text);
     return {before,after:h.hp,missed:h.hp===before&&logs.some(t=>/промах/.test(t)),logs};
