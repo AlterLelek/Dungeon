@@ -4255,7 +4255,7 @@ function updateControls(){
   $('controls').classList.toggle('hidden',phase!=='play'||blocked);
   $('party').classList.toggle('hidden',phase!=='play');
   const b=game.battle, inBattle=!!b;
-  const heroTurn=inBattle&&!b.end&&!b.busy&&b.turn==='hero';
+  const heroTurn=inBattle&&!b.end&&!b.busy&&b.phase==='idle'&&b.turn==='hero';
   const attackReason=attackBlockReason(), spellReason=spellBlockReason(), fleeReason=fleeBlockReason();
   // Без цели кнопка «Атака» остаётся нажимаемой: клик просит выбрать врага,
   // а не молча блокируется, как это было с фишкой на canvas.
@@ -4774,7 +4774,8 @@ function startBattle(list,mapRef,opts){
     pendingXp:0,pendingLoot:[],kills:0,spectators,
     terrain:generateBattleTerrain(terrainMap?terrainMap.biome:'field',terrainMap?terrainMap.seed:1),
     budget:battleBudget({levels:enemies.map(e=>e.level||1),heroes:party().length,elites:enemies.filter(e=>e.elite).length}),
-    busy:false,attacking:false,actSeq:0,attackTimer:0,actionTurn:null,inNextTurn:false,end:null,log:[],anim:null,floaters:[],boss:mapRef?mapRef.boss.def:null};
+    busy:false,attacking:false,actSeq:0,attackTimer:0,phase:'idle',phaseTimer:null,replyChain:null,
+    actionTurn:null,inNextTurn:false,end:null,log:[],anim:null,floaters:[],boss:mapRef?mapRef.boss.def:null};
   game.battle=b;
   assignBattleCells(b);
   party().forEach((h,i)=>b.units.push({side:'hero',idx:i,speed:heroSpeedValue(h),next:0}));
@@ -4812,15 +4813,35 @@ function checkBattleEnd(){
 function clearAttackTimer(b){
   if(!b) return;
   if(b.attackTimer!=null){ clearTimeout(b.attackTimer); b.attackTimer=null; }
+  if(b.phaseTimer!=null){ clearTimeout(b.phaseTimer); b.phaseTimer=null; }
+}
+function clearPhaseTimer(b){
+  if(!b) return;
+  if(b.phaseTimer!=null){ clearTimeout(b.phaseTimer); b.phaseTimer=null; }
+  if(b.attackTimer===b.phaseTimer) b.attackTimer=null;
 }
 function scheduleBattleTimer(b,ms,fn){
   if(!b) return null;
   clearAttackTimer(b);
   const timer=setTimeout(()=>{
     if(b.attackTimer===timer) b.attackTimer=null;
+    if(b.phaseTimer===timer) b.phaseTimer=null;
     if(!game||game.battle!==b||b.end) return;
     if(typeof fn==='function') fn();
   },ms);
+  b.attackTimer=timer;
+  return timer;
+}
+function schedulePhaseTimer(b,ms,fn){
+  if(!b) return null;
+  clearAttackTimer(b);
+  const timer=setTimeout(()=>{
+    if(b.phaseTimer===timer) b.phaseTimer=null;
+    if(b.attackTimer===timer) b.attackTimer=null;
+    if(!game||game.battle!==b||b.end) return;
+    if(typeof fn==='function') fn();
+  },ms);
+  b.phaseTimer=timer;
   b.attackTimer=timer;
   return timer;
 }
@@ -4838,6 +4859,8 @@ function finishAction(b,token,ms){
     if(Number(b.actSeq)!==token) return;
     if(turn!=null&&b.turn!==turn) return;
     b.attacking=false;
+    b.phase='idle';
+    b.replyChain=null;
     nextTurn({turn,seq:token});
   });
 }
@@ -4852,6 +4875,8 @@ function nextTurn(expected){
   try {
     clearAttackTimer(b);
     b.attacking=false;
+    b.phase='idle';
+    b.replyChain=null;
     b.actSeq=(Number(b.actSeq)||0)+1;
     b.actionTurn=null;
     clearArmedAction();
@@ -4913,6 +4938,7 @@ function nextTurn(expected){
       scheduleBattleTimer(b,b.battleMode==='grid'?360:520,()=>{
         if(!game||game.battle!==b||b.end||b.actSeq!==turnSeq||b.turn!=='enemy') return;
         b.busy=false;
+        b.phase='enemy_reply';
         if(b.battleMode==='grid') enemyGridTurn(b,u.idx);
         else enemyAct(b,u.idx);
       });
@@ -4960,6 +4986,7 @@ function attackBlockReason(ignoreTarget){
   const b=game&&game.battle;
   if(!b) return 'Атака доступна только в бою.';
   if(b.end) return 'Бой завершён — атака недоступна.';
+  if(b.phase&&b.phase!=='idle') return 'Дождитесь завершения удара.';
   if(b.attacking||b.busy) return 'Дождитесь завершения удара.';
   if(b.turn!=='hero') return 'Сейчас ход врага.';
   const h=party()[b.heroIdx]; if(!h||h.hp<=0) return 'Герой без сознания — атака недоступна.';
@@ -4970,6 +4997,7 @@ function spellBlockReason(){
   const b=game&&game.battle;
   if(!b) return 'Магия доступна только в бою.';
   if(b.end) return 'Бой завершён — магия недоступна.';
+  if(b.phase&&b.phase!=='idle') return 'Дождитесь завершения удара.';
   if(b.busy||b.turn!=='hero') return 'Сейчас ход врага.';
   const h=party()[b.heroIdx]; if(!h) return 'Герой не выбран.';
   if(!h.spells||!h.spells.some(id=>spellHasEffect(spell(id)))) return 'Заклинаний не изучено.';
@@ -4989,6 +5017,7 @@ function fleeBlockReason(){
   const b=game&&game.battle;
   if(!b) return 'Бегство доступно только в бою.';
   if(b.end) return 'Бой завершён — бегство не нужно.';
+  if(b.phase&&b.phase!=='idle') return 'Дождитесь своего хода — бегство недоступно.';
   if(b.busy||b.attacking||b.turn!=='hero') return 'Дождитесь своего хода — бегство недоступно.';
   return '';
 }
@@ -5048,10 +5077,85 @@ function schoolCombatReport(){
     mechanics:SCHOOL_MECHANICS
   };
 }
+function isFastEnemy(e,h){
+  if(!e) return false;
+  if(e.fast===true||e.acts===2) return true;
+  return !!h&&monsterSpeedValue(e)>heroSpeedValue(h)+2;
+}
+function advanceEnemyInitiative(b,idx,heroIdx){
+  if(!b||!Array.isArray(b.units)||!b.enemies[idx]) return;
+  const list=b.units.filter(u=>u.side==='enemy'&&u.idx===idx);
+  const u=list.find(x=>!x.bonusAct)||list[0];
+  if(!u) return;
+  const speed=Math.max(1,monsterSpeedValue(b.enemies[idx]));
+  const heroUnit=b.units.find(x=>x.side==='hero'&&x.idx===heroIdx);
+  const base=Math.max(Number(u.next)||0,heroUnit?Number(heroUnit.next)||0:(Number(b.clock)||0));
+  u.next=base+100/speed;
+}
+function finishReplyChain(b){
+  if(!b) return;
+  b.attacking=false;
+  schedulePhaseTimer(b,460,()=>{
+    if(!b||!game||game.battle!==b||b.end) return;
+    b.replyChain=null;
+    b.phase='idle';
+    b.attacking=false;
+    nextTurn();
+  });
+}
+function scheduleBonusReply(b){
+  if(!b||!b.replyChain) return finishReplyChain(b);
+  const chain=b.replyChain;
+  chain.bonusDone=true;
+  b.phase='enemy_bonus';
+  pushLog('Быстрый враг бьёт дважды.',C_ENEMY,'enemy');
+  b.attacking=false;
+  schedulePhaseTimer(b,460,()=>{
+    if(!b||!game||game.battle!==b||b.end) return;
+    const m=b.enemies[chain.enemyIdx];
+    if(!m||!m.alive||!aliveHeroes().length){ finishReplyChain(b); return; }
+    b.busy=false; b.attacking=false;
+    if(!enemyAct(b,chain.enemyIdx)) finishReplyChain(b);
+  });
+}
+function completeEnemyAct(b,token,m){
+  if(!b) return;
+  if(b.replyChain){
+    const chain=b.replyChain;
+    if(b.phase==='enemy_reply'&&chain.fast&&!chain.bonusDone&&m&&m.alive&&aliveHeroes().length){
+      scheduleBonusReply(b);
+      return;
+    }
+    finishReplyChain(b);
+    return;
+  }
+  finishAction(b,token,460);
+}
+function beginEnemyReply(b){
+  if(!b||!game||game.battle!==b||b.end) return;
+  const chain=b.replyChain;
+  if(!chain){ b.phase='idle'; return; }
+  const m=b.enemies[chain.enemyIdx];
+  if(!m||!m.alive||!aliveHeroes().length){
+    b.replyChain=null; b.phase='idle'; b.attacking=false;
+    nextTurn();
+    return;
+  }
+  advanceEnemyInitiative(b,chain.enemyIdx,chain.heroIdx);
+  b.phase='enemy_reply';
+  b.turn='enemy';
+  b.attacking=false;
+  b.busy=false;
+  if(!enemyAct(b,chain.enemyIdx)){
+    b.replyChain=null; b.phase='idle'; b.attacking=false;
+    nextTurn();
+  }
+}
 function heroAttack(){
   clearArmedAction();
   const b=game&&game.battle;
   if(!b||b.end||b.busy||b.attacking) return false;
+  if(b.phase&&b.phase!=='idle') return false;
   const reason=attackBlockReason(); if(reason){ toast(reason); return false; }
   const h=party()[b.heroIdx], target=selectedTarget(b);
   if(!h||!target||!target.alive||target.hp<=0) return false;
@@ -5069,6 +5173,7 @@ function heroAttack(){
   if(b.battleMode==='grid') startBattleDuel(b,b.heroIdx,enemyIdx,'hero');
   const token=beginAction(b);
   if(!token) return false;
+  b.phase='hero_attack';
   let attack=heroAtk(h);
   if(w&&w.enchant){
     if(w.enchant.stat==='light'&&UNDEAD_NAME_RE.test(target.name)) attack+=w.enchant.value;
@@ -5112,18 +5217,31 @@ function heroAttack(){
   if(target.hp<=0) onEnemyKilled(b,target);
   if(b.battleMode==='duel') settleDuel(b);
   sfx(dmg>0?'hit':'miss',school.schools[0]); updateParty();
-  if(checkBattleEnd()){ b.attacking=false; return true; }
-  finishAction(b,token,420);
+  if(checkBattleEnd()){ b.attacking=false; b.phase='idle'; b.replyChain=null; return true; }
+  if(target.hp<=0||!target.alive){
+    b.phase='idle';
+    b.replyChain=null;
+    b.attacking=false;
+    nextTurn();
+    return true;
+  }
+  b.replyChain={enemyIdx,heroIdx:b.heroIdx,fast:isFastEnemy(target,h),bonusDone:false};
+  schedulePhaseTimer(b,420,()=>beginEnemyReply(b));
   return true;
 }
 function enemyAct(b,idx){
   if(!b||!game||game.battle!==b||b.end) return false;
+  if(b.phase!=='enemy_reply'&&b.phase!=='enemy_bonus') return false;
   if(b.busy||b.turn!=='enemy'||b.attacking) return false;
   const m=b.enemies[idx]; if(!m||!m.alive) return false;
   const targets=aliveHeroes(); if(!targets.length){ finishBattle(false); return true; }
   let h=settings.criticalAI?targets.slice().sort((a,c)=>a.hp-c.hp)[0]:pick(targets);
   if(b.battleMode==='duel'&&b.duel&&party()[b.duel.heroIdx]&&party()[b.duel.heroIdx].hp>0)
     h=party()[b.duel.heroIdx];
+  if(b.replyChain&&Number.isInteger(b.replyChain.heroIdx)){
+    const rh=party()[b.replyChain.heroIdx];
+    if(rh&&rh.hp>0) h=rh;
+  }
   const hIdx=party().indexOf(h);
   const token=beginAction(b);
   if(!token) return false;
@@ -5132,7 +5250,7 @@ function enemyAct(b,idx){
     pushLog(m.name+' выпустил стрелу, но промахнулся по '+h.def.name+'.',C_NEUTRAL,'neutral');
     addBattleFloater(battleHeroPoint(b,hIdx),'мимо',C_NEUTRAL);
     awardSkill(h,'dodge'); b.anim={who:'enemy',idx,t:1,lunge:8}; sfx('miss');
-    finishAction(b,token,460);
+    completeEnemyAct(b,token,m);
     return true;
   }
   const magicHit=!!m.magic;
@@ -5161,15 +5279,16 @@ function enemyAct(b,idx){
   if(h.hp<=0) b.killerName=m.name;
   b.anim={who:'enemy',idx,t:1,lunge:16};
   sfx(dmg>0?'hit':'miss'); updateParty();
-  if(checkBattleEnd()){ b.attacking=false; return true; }
+  if(checkBattleEnd()){ b.attacking=false; b.phase='idle'; b.replyChain=null; return true; }
   if(b.battleMode==='duel') settleDuel(b);
-  finishAction(b,token,460);
+  completeEnemyAct(b,token,m);
   return true;
 }
 function castSpell(id,targetIdx){
   clearArmedAction();
   const b=game&&game.battle;
   if(!b||b.end||b.busy||b.attacking) return false;
+  if(b.phase&&b.phase!=='idle') return false;
   if(b.turn!=='hero'){ toast('Сейчас не ваш ход.'); return false; }
   const s=spell(id); if(!spellHasEffect(s)){ toast('У этого заклинания нет эффекта.'); return false; }
   const h=party()[b.heroIdx];
@@ -5224,7 +5343,7 @@ function castSpell(id,targetIdx){
   b.anim={who:'hero',idx:b.heroIdx,t:1,lunge:18,dx:-10};
   closeSpellMenu(); updateParty();
   if(b.battleMode==='duel') settleDuel(b);
-  if(checkBattleEnd()){ b.attacking=false; return true; }
+  if(checkBattleEnd()){ b.attacking=false; b.phase='idle'; return true; }
   finishAction(b,token,420);
   return true;
 }
@@ -5260,6 +5379,7 @@ function tickFloorBurn(b){
 function throwGrenade(element,targetIdx,uid){
   const b=game&&game.battle, g=GRENADES[element];
   if(!b||b.end||b.busy||b.attacking||!g) return false;
+  if(b.phase&&b.phase!=='idle') return false;
   if(b.turn!=='hero'){ toast('Сейчас не ваш ход.'); return false; }
   const live=b.enemies.map((e,i)=>({e,i})).filter(o=>o.e.alive);
   if(!live.length) return false;
@@ -5314,7 +5434,7 @@ function throwGrenade(element,targetIdx,uid){
   b.anim={who:'hero',idx:b.heroIdx,t:1,lunge:14}; sfx('ui');
   updateParty(); updateControls();
   if(b.battleMode==='duel') settleDuel(b);
-  if(checkBattleEnd()){ b.attacking=false; return true; }
+  if(checkBattleEnd()){ b.attacking=false; b.phase='idle'; return true; }
   finishAction(b,token,460);
   return true;
 }
@@ -5322,6 +5442,7 @@ function fleeBattle(){
   clearArmedAction();
   const reason=fleeBlockReason(); if(reason){ toast(reason); return false; }
   const b=game.battle;
+  if(!b||(b.phase&&b.phase!=='idle')) return false;
   if(Math.random()<FLEE_CHANCE){
     const maxSum=party().reduce((s,h)=>s+h.maxHp,0);
     const loss=Math.max(2,Math.ceil(maxSum*.05));
@@ -5342,7 +5463,8 @@ function fleeBattle(){
   const live=b.enemies.map((e,i)=>({e,i})).filter(o=>o.e.alive).sort((a,b)=>b.e.speed-a.e.speed);
   if(live.length){
     clearAttackTimer(b); b.attacking=false; b.busy=false; b.turn='enemy';
-    if(!enemyAct(b,live[0].i)) nextTurn({turn:'enemy'});
+    b.phase='enemy_reply'; b.replyChain=null;
+    if(!enemyAct(b,live[0].i)){ b.phase='idle'; nextTurn({turn:'enemy'}); }
   }
   return false;
 }
@@ -11710,11 +11832,12 @@ window.__mm6Debug={
     const b=startBattle([e],null); if(!b) return null;
     const h=party()[0], before=h.hp, old=Math.random;
     const logStart=b.log.length;
-    b.turn='enemy'; b.busy=false; b.attacking=false;
+    b.turn='enemy'; b.busy=false; b.attacking=false; b.phase='enemy_reply'; b.replyChain=null;
     Math.random=()=>0.01;
     try{ enemyAct(b,0); } finally{ Math.random=old; }
     clearAttackTimer(b);
-    b.attacking=false; b.busy=false; b.turn='hero'; b.actSeq=(Number(b.actSeq)||0)+1;
+    b.attacking=false; b.busy=false; b.phase='idle'; b.replyChain=null;
+    b.turn='hero'; b.actSeq=(Number(b.actSeq)||0)+1;
     const logs=b.log.slice(logStart).map(x=>x.text);
     return {before,after:h.hp,missed:h.hp===before&&logs.some(t=>/промах/.test(t)),logs};
   },
