@@ -8425,38 +8425,9 @@ function renderInventory(){
     chip.className='invSlotChip'+(busy?' busy':(it?' filled':''))+(invSlot===s.id?' sel':'');
     chip.dataset.slot=s.id;
     chip.title=s.label+': '+(busy?'занято древком '+it.name:(it?it.name+' — '+esc(itemStatsText(it,h)):s.hint));
-    const layers=s.id==='weapon'&&it?itemLayerSpecs(it):[];
-    if(layers.length){
-      chip.classList.add('withIcon');
-      const stack=document.createElement('span'); stack.className='itemStack';
-      layers.forEach(l=>{
-        const img=document.createElement('img'); img.alt='';
-        if(l.role) img.dataset.role=l.role;
-        if(l.element) img.dataset.element=l.element;
-        if(l.quality){
-          img.dataset.quality=l.quality;
-          const mask="url('"+l.mask+"')";
-          img.style.webkitMaskImage=mask; img.style.maskImage=mask;
-          img.style.webkitMaskSize='contain'; img.style.maskSize='contain';
-          img.style.webkitMaskRepeat='no-repeat'; img.style.maskRepeat='no-repeat';
-          img.style.webkitMaskPosition='center'; img.style.maskPosition='center';
-        }
-        img.src=l.src; stack.appendChild(img);
-      });
-      chip.appendChild(stack);
-    }
     const name=document.createElement('b');
-    name.textContent=s.label+(it?' · '+it.name:'');
+    name.textContent=s.label;
     chip.appendChild(name);
-    const sub=document.createElement('small');
-    if(it){
-      const parts=[];
-      if(it.type==='armor') parts.push('защита +'+(it.armorDef||0));
-      parts.push('вес '+itemWeight(it));
-      if(isStartingRags(it)) parts.push('стартовая');
-      sub.textContent=parts.join(' · ');
-    }else sub.textContent=s.hint;
-    chip.appendChild(sub);
     chip.onclick=()=>{ invSlot=s.id; invArmedSlot=null; renderInventory(); };
     strip.appendChild(chip);
   });
