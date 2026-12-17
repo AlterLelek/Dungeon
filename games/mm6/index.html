@@ -491,8 +491,12 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 .recRow{display:flex;gap:8px;align-items:center;padding:6px 8px;border:1px solid rgba(255,255,255,.08);border-radius:8px;background:rgba(255,255,255,.025);font-size:11px;color:#8b94b2}
 .recRow.got{border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.08);color:#ffe9b0}
 .recRow span:first-child{width:16px;text-align:center;flex:0 0 16px}
+/* Окно лавки: стабильная высота, чтобы переход между лавками не дёргал окно. */
+#shop{--shop-list-h:clamp(300px,42vh,360px)}
+#shop>.box{width:min(792px,96vw);min-height:min(92vh,700px);max-height:92vh;overflow:auto;
+  padding:14px 18px 16px;display:flex;flex-direction:column}
 /* Липкая шапка лавки: название, вкладки и ресурсы всегда видны при прокрутке. */
-#shopSticky{position:sticky;top:-16px;z-index:5;padding:2px 0 6px;margin:-2px 0 6px;
+#shopSticky{position:sticky;top:-16px;z-index:5;flex:0 0 auto;min-height:78px;padding:2px 0 6px;margin:-2px 0 6px;
   background:linear-gradient(180deg,#161a33 0%,#161a33 82%,rgba(22,26,51,0) 100%)}
 #shopSticky .head{gap:6px}
 #shopSticky h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -531,41 +535,34 @@ h3{margin:12px 0 6px;color:#9fb0d8;font-size:10px;letter-spacing:2px;text-transf
 body.no-npc-gestures #shopSeller g{animation:none!important;transition:none!important}
 /* Ассортимент слева, разбивка по разделам справа — как два столбца инвентаря. */
 #shopBody{display:flex;gap:12px;align-items:flex-start}
-/* Список по умолчанию (церковь, гостиница, лавка, ратуша): прежние строки .rowItem
-   без фиксированной высоты и обрезки — окно лавки прокручивается целиком. */
-#shopList{flex:1;min-width:0}
+/* Список товаров/услуг: фиксированная высота, прокрутка внутри, окно не прыгает. */
+#shopList{flex:1;min-width:0;min-height:var(--shop-list-h);max-height:var(--shop-list-h);
+  overflow-y:auto;overflow-x:hidden}
 /* Товарные лавки: та же сетка 15×10, что инвентарь, без заголовков групп. */
 #shop[data-shop-layout="grid"] #shopList{display:block;min-width:0}
 #shop[data-shop-layout="grid"] #shopList .invGrid{max-width:100%}
 #shop[data-shop-layout="grid"] #shopList .invNote{margin-top:6px}
 .shopCell{cursor:pointer}
-/* Цена и основной стат живут внутри футпринта: цена сверху-слева золотом,
-   стат снизу-справа синим. */
+/* Два поля на плитке: сверху ТТХ цифрой (и цена, если помещается),
+   снизу — полная кнопка «Купить». */
 .shopCell .shopCellPrice,.shopCell .shopCellStat{position:absolute;z-index:3;pointer-events:none;
   padding:0 4px;border-radius:5px;background:rgba(6,8,18,.82);border:1px solid rgba(251,191,36,.4);
   color:#fbbf24;font-size:9px;font-weight:800;line-height:14px;white-space:nowrap;
-  text-shadow:0 1px 2px #000;max-width:calc(100% - 6px);overflow:hidden;text-overflow:ellipsis}
+  text-shadow:0 1px 2px #000;max-width:calc(50% - 3px);overflow:hidden;text-overflow:ellipsis}
 .shopCell .shopCellPrice{left:2px;top:2px}
-.shopCell .shopCellStat{right:2px;bottom:2px;border-color:rgba(147,197,253,.45);color:#93c5fd}
+.shopCell .shopCellStat{right:2px;top:2px;border-color:rgba(147,197,253,.45);color:#93c5fd}
 .shopCell .shopCellPrice .coin{width:9px;height:9px;vertical-align:-1px}
 .shopCell .cnt{right:2px;top:1px;bottom:auto}
-/* Наличие и кнопка покупки видны прямо на плитке товара. */
-.shopCell .shopCellStock{position:absolute;right:2px;top:2px;z-index:4;pointer-events:none;
-  padding:0 3px;border-radius:4px;background:rgba(6,8,18,.9);border:1px solid rgba(74,222,128,.45);
-  color:#bbf7d0;font-size:6px;font-weight:700;line-height:9px;white-space:nowrap;
-  max-width:calc(100% - 4px);overflow:hidden;text-overflow:ellipsis}
-.shopCell .shopCellBuy{position:absolute;left:2px;right:2px;bottom:2px;z-index:5;height:12px;padding:0 2px;
+.shopCell .shopCellBuy{position:absolute;left:2px;right:2px;bottom:2px;z-index:5;height:14px;min-height:0;padding:0 2px;
   border:1px solid rgba(251,191,36,.6);border-radius:4px;background:rgba(30,20,4,.94);color:#ffe9b0;
-  font-size:6px;font-weight:800;line-height:1;white-space:nowrap;cursor:pointer}
+  font-size:7px;font-weight:800;line-height:1;white-space:nowrap;cursor:pointer}
 .shopCell .shopCellBuy:hover{border-color:#fbbf24;background:rgba(251,191,36,.24)}
 .shopCell .shopCellBuy:disabled{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#7d869f;cursor:default}
-.shopCell.soldOut{filter:grayscale(.85);opacity:.55}
-.shopCell.soldOut .shopCellStock{border-color:rgba(248,113,113,.45);color:#fecaca}
-.shopCell .shopCellStock+.shopCellBuy{bottom:2px}
-/* Мелкие ячейки 1×1: цена сверху и стат снизу читаются шрифтом 6–7px. */
+/* Мелкие ячейки 1×1: ТТХ и цена сверху, кнопка снизу — компактными шрифтами. */
 .shopCell[data-footprint="1x1"] .shopCellPrice,
-.shopCell[data-footprint="1x1"] .shopCellStat{font-size:6px;line-height:8px;padding:0 2px;border-radius:4px}
+.shopCell[data-footprint="1x1"] .shopCellStat{font-size:6px;line-height:8px;padding:0 2px;border-radius:4px;max-width:calc(50% - 2px)}
 .shopCell[data-footprint="1x1"] .shopCellPrice .coin{width:6px;height:6px;vertical-align:0}
+.shopCell[data-footprint="1x1"] .shopCellBuy{height:11px;font-size:6px}
 /* Действия (тренер, ремонт, слухи) — отдельный список под товарной сеткой. */
 .shopActions{display:flex;flex-direction:column;gap:4px;margin-top:8px}
 .shopActions .rowItem{background:rgba(255,255,255,.03)}
@@ -578,7 +575,9 @@ body.no-npc-gestures #shopSeller g{animation:none!important;transition:none!impo
 .icardControls{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 2px}
 .icardControls select{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.18);border-radius:6px;
   padding:4px 6px;color:#fff3d0;font-size:10px}
-#shopCategories{flex:0 0 clamp(150px,26%,210px);position:sticky;top:6px;border:1px solid rgba(251,191,36,.28);border-radius:10px;
+#shopCategories{flex:0 0 clamp(150px,26%,210px);position:sticky;top:6px;
+  min-height:var(--shop-list-h);max-height:var(--shop-list-h);overflow-y:auto;
+  border:1px solid rgba(251,191,36,.28);border-radius:10px;
   padding:8px 9px;background:rgba(6,8,18,.82);font-size:10px;color:#9fb0d8;line-height:1.35}
 #shopCategories h3{margin:0 0 6px}
 .sc-row{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.07)}
@@ -1264,7 +1263,7 @@ function syncToastPlacement(){
   }
 }
 function toast(text,type,speaker,opts){
-  const duration=opts&&Number.isFinite(Number(opts.duration))?Math.max(0,Number(opts.duration)):3200;
+  const duration=opts&&Number.isFinite(Number(opts.duration))?Math.max(0,Number(opts.duration)):10000;
   if(!type&&!speaker&&game&&game.shopOpen){
     // Служебные сообщения внутри лавки не превращаются в окно с портретом NPC:
     // они уходят в журнал и не перекрывают шапку/вкладки окна магазина.
@@ -1278,7 +1277,7 @@ function toast(text,type,speaker,opts){
     logMessage(text,'npc',speaker,'toast');
     return;
   }
-  const t=$('toast'); if(t){ t.textContent=text; t.style.maxWidth=''; syncToastPlacement(); t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2300); }
+  const t=$('toast'); if(t){ t.textContent=text; t.style.maxWidth=''; syncToastPlacement(); t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),duration); }
   logMessage(text,type,speaker,'toast');
 }
 /* Деловые сообщения лавки идут только в журнал: покупка не открывает диалог
@@ -1411,7 +1410,7 @@ function showNpcDialogue(text,speaker,kind,duration){
     else if(er.bottom>br.bottom) host.scrollTop+=(er.bottom-br.bottom)+8;
   }
   clearTimeout(npcDialogueTimer);
-  const hold=Number.isFinite(Number(duration))&&Number(duration)>0?Number(duration):3200;
+  const hold=Number.isFinite(Number(duration))&&Number(duration)>0?Number(duration):10000;
   npcDialogueTimer=setTimeout(()=>{ el.classList.add('hidden'); clearWorldNpc(); },hold);
   return true;
 }
@@ -5986,9 +5985,8 @@ function shopRow(icon,name,sub,buttons,mode,card,opts){
   const options=opts||{};
   const iconMarkup=iconHtml(icon);
   const stock=shopStockFor(name,mode,card);
-  if(stock){
-    sub+=' · '+(stock.left>0?'в наличии '+stock.left:'нет в наличии');
-    if(stock.left<=0) buttons.forEach(b=>{ if(b&&!b.disabled){ b.disabled=true; b.title='Товар распродан'; b.appendChild(document.createTextNode(' ⚠')); } });
+  if(stock&&stock.left<=0){
+    buttons.forEach(b=>{ if(b&&!b.disabled){ b.disabled=true; b.title='Товар распродан'; b.appendChild(document.createTextNode(' ⚠')); } });
   }
   const activeButtons=buttons.filter(Boolean);
   activeButtons.forEach(b=>shopRowButtons.push(b));
@@ -6642,18 +6640,16 @@ function itemPrimaryStat(it){
   }
   return null;
 }
-/* Цифры (цена и стат) накладываются только на экипировку и свитки.
-   Травы, зелья, жидкости, еда, материалы, гранаты и ёмкости — только иконка. */
-function shopCellShowsNumbers(entry){
-  const type=entry&&entry.item&&entry.item.type;
-  return type==='weapon'||type==='armor'||type==='scroll';
-}
+/* Поле ТТХ на плитке: только цифра (защита/атака/урон/лечение/мана),
+   без подписей вроде «ЗАЩИТА». */
 function shopCellStat(entry){
-  if(!shopCellShowsNumbers(entry)) return null;
-  return itemPrimaryStat(entry&&entry.item);
+  const st=itemPrimaryStat(entry&&entry.item);
+  if(!st) return null;
+  const m=String(st.value==null?'':st.value).match(/-?\d+/);
+  if(!m) return null;
+  return {label:st.label,value:m[0],short:m[0]};
 }
 function shopCellPrice(entry){
-  if(!shopCellShowsNumbers(entry)) return null;
   for(const b of (entry&&entry.buttons)||[]){
     const raw=Number(b&&b.dataset&&b.dataset.price);
     if(Number.isFinite(raw)&&raw>0) return raw;
@@ -6711,7 +6707,19 @@ function renderShopGrid(){
   const entries=shopPending.filter(e=>!shopCategory||e.category===shopCategory);
   const goods=entries.filter(e=>!e.action&&!e.groupTitle);
   const actions=entries.filter(e=>e.action||e.groupTitle);
-  const cells=goods.map(entry=>{
+  // Остаток N разворачивается в N отдельных ячеек (по одной на единицу).
+  // Купленная единица исчезает из сетки после перерисовки.
+  const unitGoods=[];
+  goods.forEach(entry=>{
+    const units=entry.stockMode?Math.max(0,Math.floor(Number(entry.stockLeft)||0)):1;
+    if(entry.stockMode&&units<=0) return;
+    for(let i=0;i<units;i++){
+      unitGoods.push(Object.assign({},entry,{
+        key:entry.stockMode?entry.key+'#'+i:entry.key
+      }));
+    }
+  });
+  const cells=unitGoods.map(entry=>{
     const model=shopGridModel(entry);
     model.__shopEntry=entry;
     return model;
@@ -6762,14 +6770,7 @@ function renderShopGrid(){
     if(price!=null) cell.dataset.price=String(price);
     const actionHint=entry.mode==='ПРОДАЖА'?'двойной клик — продать':'двойной клик — купить';
     cell.title=(cell.title?cell.title+' — ':'')+actionHint;
-    if(entry.stockMode){
-      const stock=document.createElement('span');
-      stock.className='shopCellStock';
-      stock.dataset.shopStock=String(entry.stockLeft);
-      stock.textContent=entry.stockLeft>0?'в наличии '+entry.stockLeft:'нет в наличии';
-      cell.appendChild(stock);
-      if(entry.stockLeft<=0) cell.classList.add('soldOut');
-    }
+    if(price!=null) cell.title+=' — цена '+price;
     const primary=entry.buttons.find(b=>b&&b.dataset&&b.dataset.price)||entry.buttons[0];
     if(primary){
       const buyBtn=document.createElement('button');
@@ -6915,7 +6916,7 @@ function renderShop(){
     const scrollTake=Math.max(3,Math.min(6,Math.ceil(scrollPool.length/2)));
     shopRotateList(scrollPool,rotation,scrollTake).forEach(s=>{
       const price=Math.max(1,Math.round(s.cost*stock.price*(stock.spellDiscount||.9)));
-      const item={type:'scroll',id:s.id,name:s.name,icon:s.icon};
+      const item={type:'scroll',id:s.id,name:s.name,icon:s.icon,spell:s.spell};
       shopRow(s.icon,s.name,'Заклинание: '+(spell(s.spell)||{}).name+' · '+(SPELL_TIERS.find(t=>t.id===(spell(s.spell)||{}).tier)||{}).name,
         [shopButton('🪙 '+price,()=>buy(price,()=>{
           addItem({id:s.id,type:'scroll',name:s.name,icon:s.icon,spell:s.spell,cost:price,sell:Math.floor(price*.5)});
@@ -7056,7 +7057,7 @@ function renderShop(){
   if(def.id==='tavern'){
     shopSec('Слухи','rumors');
     shopRow('🗣','Слушать разговоры','Посетители делятся новостями и сплетнями',[shopButton('Слушать',()=>{
-      const rumor=pick(TAVERN_RUMORS); npcSay('Слух: '+rumor,'Хозяин таверны','tavern',{speak:true,duration:5000}); sfx('ui');
+      const rumor=pick(TAVERN_RUMORS); npcSay('Слух: '+rumor,'Хозяин таверны','tavern',{speak:true,duration:10000}); sfx('ui');
     })],'СЛУХИ');
     renderSkillTrainers('tavern');
   }

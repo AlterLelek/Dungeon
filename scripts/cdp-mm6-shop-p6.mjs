@@ -220,8 +220,8 @@ runCdp('SHOP PART 6', async api => {
     fit.every(r => r.boxIn && r.tabsIn && r.buttonsIn && !r.dlgVisible && !r.toastVisible),
     JSON.stringify(fit.filter(r => !r.boxIn || !r.tabsIn || !r.buttonsIn || r.dlgVisible || r.toastVisible)));
 
-  // Нижняя панель описания убрана. На плитке цена подписана сверху-слева
-  // золотом, основной стат — снизу-справа синим; сетка не обрезана.
+  // Нижняя панель описания убрана. На плитке два поля: сверху ТТХ цифрой
+  // (и цена золотом), снизу — полная кнопка «Купить»; высоты окна стабильны.
   await api.ev(`window.__mm6Debug.forceShop('weapons')`);
   await api.sleep(80);
   const labels = await api.ev(`(()=>{
@@ -234,36 +234,55 @@ runCdp('SHOP PART 6', async api => {
     const detail=document.getElementById('shopDetail');
     const price=cell.querySelector('.shopCellPrice');
     const stat=cell.querySelector('.shopCellStat');
+    const buy=cell.querySelector('.shopCellBuy');
     const cr=cell.getBoundingClientRect();
     const pr=price?price.getBoundingClientRect():null;
     const sr=stat?stat.getBoundingClientRect():null;
+    const br=buy?buy.getBoundingClientRect():null;
     const box=document.querySelector('#shop .box');
+    const boxCs=getComputedStyle(box);
     const cs=getComputedStyle(list);
+    const sticky=document.getElementById('shopSticky');
+    const stickyCs=sticky?getComputedStyle(sticky):null;
     const last=cells[cells.length-1].getBoundingClientRect();
     const gr=grid?grid.getBoundingClientRect():cr;
     return {overflowY:cs.overflowY, listClip:list.scrollHeight>list.clientHeight+1,
       gridClip:grid?grid.scrollHeight>grid.clientHeight+1:null,
       detailVisible:!!detail&&detail.getClientRects().length>0,
       detailDisplay:detail?getComputedStyle(detail).display:null,
-      hasPrice:!!price, hasStat:!!stat,
+      hasPrice:!!price, hasStat:!!stat, hasBuy:!!buy,
+      stockCount:list.querySelectorAll('.shopCellStock').length,
       priceColor:price?getComputedStyle(price).color:null,
       statColor:stat?getComputedStyle(stat).color:null,
       priceTop:pr?Math.abs(pr.top-cr.top):null,
-      statBottom:sr?Math.abs(cr.bottom-sr.bottom):null,
+      statTop:sr?Math.abs(sr.top-cr.top):null,
       priceLeft:pr?pr.left-cr.left:null,
       statRight:sr?cr.right-sr.right:null,
+      statText:stat?stat.textContent.trim():null,
+      buyText:buy?buy.textContent.trim():null,
+      buyBottom:br?Math.abs(cr.bottom-br.bottom):null,
+      buyWidth:br&&cr?br.width/cr.width:null,
       lastBottom:+last.bottom.toFixed(1),
       lastInside:last.bottom<=gr.bottom+0.5&&last.top>=gr.top-0.5,
-      boxScrollable:box.scrollHeight>=box.clientHeight};
+      boxScrollable:box.scrollHeight>=box.clientHeight,
+      listMin:cs.minHeight, listMax:cs.maxHeight,
+      boxMin:boxCs.minHeight, boxMax:boxCs.maxHeight,
+      stickyMin:stickyCs?stickyCs.minHeight:null};
   })()`);
-  api.check('нижняя панель описания скрыта, цена сверху золотая, стат снизу синий',
+  api.check('нижняя панель скрыта, ТТХ цифрой сверху, полная кнопка «Купить» снизу, высоты стабильны',
     !!labels && !labels.detailVisible && labels.detailDisplay === 'none' &&
-    labels.hasPrice && labels.hasStat &&
+    labels.hasPrice && labels.hasStat && labels.hasBuy &&
+    labels.stockCount === 0 && /^\d+$/.test(labels.statText || '') &&
+    labels.buyText === 'Купить' &&
     labels.priceColor === 'rgb(251, 191, 36)' &&
     labels.statColor === 'rgb(147, 197, 253)' &&
     labels.priceTop < 12 && labels.priceLeft < 12 &&
-    labels.statBottom < 12 && labels.statRight < 12 &&
-    labels.lastInside && !labels.listClip && labels.gridClip === false &&
-    labels.overflowY === 'visible' && labels.boxScrollable,
+    labels.statTop < 12 && labels.statRight < 12 &&
+    labels.buyBottom < 12 && labels.buyWidth > 0.85 &&
+    labels.lastInside && labels.gridClip === false &&
+    labels.overflowY === 'auto' && labels.boxScrollable &&
+    labels.listMin !== '0px' && labels.listMin === labels.listMax &&
+    labels.boxMin !== '0px' && labels.boxMax !== 'none' &&
+    labels.stickyMin && labels.stickyMin !== '0px' && labels.stickyMin !== 'auto',
     JSON.stringify(labels));
 });
