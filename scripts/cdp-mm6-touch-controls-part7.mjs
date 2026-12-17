@@ -66,7 +66,10 @@ runCdp('TOUCH CONTROLS PART 7', async api => {
 
   await api.ev(`(()=>{const d=window.__mm6Debug; d.setDebugRng(0.5);
     d.startBattle(['Черт','Скелет','Зелёный Паук'].map(name=>({name,alive:true,hp:1000,maxHp:1000,
-      atk:1,defVal:1,speed:1,def:{},gold:[0,0]}))); return true;})()`);
+      atk:1,defVal:1,speed:1,def:{},gold:[0,0]})));
+    const b=window.__mm6State().battle;
+    if(b){b.battleMode='duel';b.duel={heroIdx:b.heroIdx||0,enemyIdx:0,initiator:'hero'};}
+    return true;})()`);
   await api.waitFor(`(()=>{const b=window.__mm6State()&&window.__mm6State().battle;
     return !!b&&b.turn==='hero'&&!b.busy;})()`, 8000);
   const battle = await api.ev('window.__mm6Debug.controlsReport()');

@@ -81,7 +81,7 @@ runCdp('AUDIO PART 8', async api => {
 
   const battle = await api.ev(`(()=>{const d=window.__mm6Debug;d.resetAudioFx();
     d.startBattle();const b=window.__mm6State().battle;
-    if(b){b.turn='hero';b.heroIdx=0;b.busy=false;b.targetIdx=0;}
+    if(b){b.battleMode='duel';b.duel={heroIdx:0,enemyIdx:0,initiator:'hero'};b.turn='hero';b.heroIdx=0;b.busy=false;b.targetIdx=0;}
     const ok=d.heroAttack();return {ok,report:d.audioPart8Report()};})()`);
   api.check('атака героя использует событие попадания или промаха',
     battle.ok === true && battle.report.recent.some(e => e === 'hit' || e === 'miss'),

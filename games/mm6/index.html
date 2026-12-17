@@ -1049,6 +1049,7 @@ const battleGrid={x0:214,y0:46,cellW:28,cellH:24,cols:15,rows:8};
 const BATTLE_TERRAIN_FILL={grass:'#2f6f3d',forest:'#1f4d2a',swamp:'#31532f',
   stone:'#5a6470',water:'#1d4ed8'};
 const LAND_EFFECT_PCT={grass:10,forest:30,swamp:20,stone:40,water:0};
+const LAND_EFFECT_NAME={grass:'Поле',forest:'Лес',swamp:'Болото',stone:'Скалы',water:'Вода'};
 /* Плавное затемнение поля боя и карты: alpha меняется на dir*speed за миллисекунду. */
 const BATTLE_FADE_MS=300;
 let fadeState={alpha:0,dir:0,speed:1/BATTLE_FADE_MS};
@@ -1626,7 +1627,19 @@ function weaponKind(name){
   if(n.includes('булав')||n.includes('палиц')) return 'mace';
   if(n.includes('посох')||n.includes('палочк')||n.includes('книга')||n.includes('кольцо')||n.includes('амулет')) return 'staff';
   if(n.includes('кинжал')||n.includes('нож')) return 'dagger';
+  if(n.includes('стрел')||n.includes('болт')) return 'arrow';
   return 'sword';
+}
+/* Дистанция оружия в клетках сетки: ближний бой — 1, посох/стрелы — 2,
+   лук/арбалет и метательное (гранаты) — 3. В дуэли дистанция не важна. */
+function attackRange(item){
+  if(!item) return 1;
+  if(item.type==='grenade'||item.throwable) return 3;
+  const kind=item.wkind||item.kind||weaponKind(item.name||'');
+  if(kind==='bow'||kind==='arbalest') return 3;
+  if(kind==='staff') return 2;
+  if(kind==='arrow'||item.type==='ammo') return 2;
+  return 1;
 }
 function qualityOf(css,name){
   if(css&&css.includes('magic')) return 3;
@@ -4151,7 +4164,9 @@ if($('enemyHud')) $('enemyHud').addEventListener('click',ev=>{
   const i=Number(card.dataset.enemy), e=b.enemies[i];
   if(!e||!e.alive) return;
   b.targetIdx=i; clearArmedAction(); sfx('ui');
-  toast('Цель: '+(e.name||'враг'));
+  const far=gridTooFarText(b,i);
+  if(far){ toast(far); pushLog(far,C_NEUTRAL,'neutral'); }
+  else toast('Цель: '+(e.name||'враг'));
   updateParty(); updateControls();
 });
 // Полная очередь ходов: текущий ход всегда сверху, следующие — под ним.
@@ -4386,12 +4401,37 @@ function generateBattleTerrain(biome,seed){
   });
   return terrain;
 }
-function landPctForCell(b,col,row){
+function landKindForCell(b,col,row){
   const g=battleGrid;
-  if(!(col>=0&&col<g.cols&&row>=0&&row<g.rows)) return 0;
-  const kind=b&&b.terrain&&b.terrain[row]?b.terrain[row][col]:null;
+  if(!(col>=0&&col<g.cols&&row>=0&&row<g.rows)) return null;
+  return b&&b.terrain&&b.terrain[row]?b.terrain[row][col]:null;
+}
+function landPctForCell(b,col,row){
+  const kind=landKindForCell(b,col,row);
   if(!kind||kind==='water') return 0;
   return LAND_EFFECT_PCT[kind]||0;
+}
+function battleLandEffectText(b,side,idx){
+  const cell=side==='hero'?ensureBattleHeroCell(b,idx):ensureBattleEnemyCell(b,idx);
+  const kind=landKindForCell(b,cell.col,cell.row)||'grass';
+  const name=LAND_EFFECT_NAME[kind]||'Поле';
+  const pct=side==='hero'?battleLandPct(b,'hero',idx):battleLandPct(b,'enemy',idx);
+  return {kind,name,pct,short:name+' +'+pct+'%',log:name+': +'+pct+'% к защите'};
+}
+function battleGridDistance(b,heroIdx,enemyIdx){
+  if(!b||!party()[heroIdx]||!b.enemies||!b.enemies[enemyIdx]) return 0;
+  const hc=ensureBattleHeroCell(b,heroIdx), ec=ensureBattleEnemyCell(b,enemyIdx);
+  return Math.abs(hc.col-ec.col)+Math.abs(hc.row-ec.row);
+}
+function tooFarMessage(dist,range){
+  return 'Слишком далеко: дистанция '+dist+', у вас '+range;
+}
+function gridTooFarText(b,enemyIdx){
+  if(!b||b.battleMode!=='grid') return '';
+  const h=party()[b.heroIdx]; if(!h) return '';
+  const range=attackRange(equippedWeapon(h));
+  const dist=battleGridDistance(b,b.heroIdx,enemyIdx);
+  return dist>range?tooFarMessage(dist,range):'';
 }
 function battleLandPct(b,side,idx){
   if(side==='hero'){
@@ -4595,6 +4635,7 @@ function stepEnemyTowardHero(b,idx,heroIdx){
 }
 function enemyGridTurn(b,idx){
   if(!game||game.battle!==b||b.end) return;
+  if(b.turn!=='enemy'||b.attacking) return;
   const m=b.enemies[idx];
   if(!m||!m.alive){ nextTurn(); return; }
   if(checkBattleEnd()) return;
@@ -4612,9 +4653,10 @@ function enemyGridTurn(b,idx){
     const d=Math.max(Math.abs(hc.col-cell.col),Math.abs(hc.row-cell.row));
     if(d<bestD){ bestD=d; best=i; }
   });
+  const token=beginAction(b);
   if(best>=0) stepEnemyTowardHero(b,idx,best);
   updateParty(); updateControls();
-  setTimeout(()=>{ if(game&&game.battle===b&&!b.end) nextTurn(); },320);
+  finishAction(b,token,320);
 }
 /* --- Плавные переходы карта → бой → карта --- */
 function fadeToBlack(onBlack,onClear){
@@ -4733,7 +4775,7 @@ function startBattle(list,mapRef,opts){
     pendingXp:0,pendingLoot:[],kills:0,spectators,
     terrain:generateBattleTerrain(terrainMap?terrainMap.biome:'field',terrainMap?terrainMap.seed:1),
     budget:battleBudget({levels:enemies.map(e=>e.level||1),heroes:party().length,elites:enemies.filter(e=>e.elite).length}),
-    busy:false,end:null,log:[],anim:null,floaters:[],boss:mapRef?mapRef.boss.def:null};
+    busy:false,attacking:false,actSeq:0,end:null,log:[],anim:null,floaters:[],boss:mapRef?mapRef.boss.def:null};
   game.battle=b;
   assignBattleCells(b);
   party().forEach((h,i)=>b.units.push({side:'hero',idx:i,speed:heroSpeedValue(h),next:0}));
@@ -4768,8 +4810,24 @@ function checkBattleEnd(){
   if(!b.enemies.some(e=>e.alive)){ finishBattle(true); return true; }
   return false;
 }
+function beginAction(b){
+  if(!b||b.attacking) return 0;
+  b.attacking=true; b.busy=true;
+  b.actSeq=(Number(b.actSeq)||0)+1;
+  return b.actSeq;
+}
+function finishAction(b,token,ms){
+  setTimeout(()=>{
+    if(!game||game.battle!==b||b.end) return;
+    if(Number(b.actSeq)!==token) return;
+    b.attacking=false;
+    nextTurn();
+  },ms);
+}
 function nextTurn(){
   const b=game&&game.battle; if(!b||b.end) return;
+  b.attacking=false;
+  b.actSeq=(Number(b.actSeq)||0)+1;
   clearArmedAction();
   if(b.battleMode==='duel') settleDuel(b);
   let guard=0;
@@ -4825,10 +4883,11 @@ function nextTurn(){
     }
     if(m.stun>0){ m.stun--; pushLog(m.name+' пропускает ход.',C_NEUTRAL,'neutral'); continue; }
     b.turn='enemy'; b.busy=true; updateParty(); updateControls();
+    const turnSeq=b.actSeq;
     if(b.battleMode==='grid'){
-      setTimeout(()=>enemyGridTurn(b,u.idx),360);
+      setTimeout(()=>{ if(game&&game.battle===b&&!b.end&&b.actSeq===turnSeq) enemyGridTurn(b,u.idx); },360);
     }else{
-      setTimeout(()=>enemyAct(b,u.idx),520);
+      setTimeout(()=>{ if(game&&game.battle===b&&!b.end&&b.actSeq===turnSeq) enemyAct(b,u.idx); },520);
     }
     return;
   }
@@ -4871,7 +4930,7 @@ function attackBlockReason(ignoreTarget){
   const b=game&&game.battle;
   if(!b) return 'Атака доступна только в бою.';
   if(b.end) return 'Бой завершён — атака недоступна.';
-  if(b.busy) return 'Дождитесь завершения удара.';
+  if(b.attacking||b.busy) return 'Дождитесь завершения удара.';
   if(b.turn!=='hero') return 'Сейчас ход врага.';
   const h=party()[b.heroIdx]; if(!h||h.hp<=0) return 'Герой без сознания — атака недоступна.';
   if(!ignoreTarget&&!selectedTarget(b)) return 'Выберите цель: щёлкните по врагу или стрелками влево/вправо.';
@@ -4963,19 +5022,26 @@ function heroAttack(){
   clearArmedAction();
   const reason=attackBlockReason(); if(reason){ toast(reason); return false; }
   const b=game.battle;
-  if(b.battleMode==='grid'){
-    const t=selectedTarget(b);
-    if(t) startBattleDuel(b,b.heroIdx,b.enemies.indexOf(t),'hero');
-  }
   const h=party()[b.heroIdx], target=selectedTarget(b);
-  b.busy=true;
+  if(!h||!target||!target.alive){ toast('Выберите цель: щёлкните по врагу.'); return false; }
+  const enemyIdx=b.enemies.indexOf(target);
   const w=equippedWeapon(h);
+  if(b.battleMode==='grid'){
+    const range=attackRange(w);
+    const dist=battleGridDistance(b,b.heroIdx,enemyIdx);
+    if(dist>range){
+      const msg=tooFarMessage(dist,range);
+      toast(msg); pushLog(msg,C_NEUTRAL,'neutral'); updateControls();
+      return false;
+    }
+  }
+  if(b.battleMode==='grid') startBattleDuel(b,b.heroIdx,enemyIdx,'hero');
+  const token=beginAction(b);
   let attack=heroAtk(h);
   if(w&&w.enchant){
     if(w.enchant.stat==='light'&&UNDEAD_NAME_RE.test(target.name)) attack+=w.enchant.value;
   }
   // Замороженное правило: урон = max(0, атака - защита). Эффект клетки повышает защиту цели.
-  const enemyIdx=b.enemies.indexOf(target);
   const landPct=battleLandPct(b,'enemy',enemyIdx);
   const defenseBase=Math.max(0,target.defVal);
   const defense=effectiveDefense(defenseBase,landPct);
@@ -4997,7 +5063,7 @@ function heroAttack(){
   // Выпад делает только бьющий герой: выдвигается вверх-влево, к вражескому строю.
   b.anim={who:'hero',idx:b.heroIdx,t:1,lunge:18,dx:-10};
   pushLog(combatLog(h.def.name,genderVerb(h.def.name,'ударил','ударила'),weaponText,attack,defense,dmg,target.name),C_HERO,'hero');
-  if(landPct>0) pushLog('Land effect: +'+landPct+'% защиты',C_NEUTRAL,'neutral');
+  if(landPct>0) pushLog(battleLandEffectText(b,'enemy',enemyIdx).log,C_NEUTRAL,'neutral');
   if(school.schools.length){
     pushLog('Школа '+school.schools.map(schoolName).join(' + ')+': '+school.effects.join(', ')+
       (school.bonus?' · +'+school.bonus+' урона':''),schoolColor(school.schools[0]),'hero');
@@ -5014,24 +5080,26 @@ function heroAttack(){
   if(target.hp<=0) onEnemyKilled(b,target);
   if(b.battleMode==='duel') settleDuel(b);
   sfx(dmg>0?'hit':'miss',school.schools[0]); updateParty();
-  if(checkBattleEnd()) return true;
-  setTimeout(()=>{ if(game&&game.battle===b&&!b.end) nextTurn(); },420);
+  if(checkBattleEnd()){ b.attacking=false; return true; }
+  finishAction(b,token,420);
   return true;
 }
 function enemyAct(b,idx){
   if(!game||game.battle!==b||b.end) return;
+  if(b.turn!=='enemy'||b.attacking) return;
   const m=b.enemies[idx]; if(!m||!m.alive) return;
   const targets=aliveHeroes(); if(!targets.length){ finishBattle(false); return; }
   let h=settings.criticalAI?targets.slice().sort((a,c)=>a.hp-c.hp)[0]:pick(targets);
   if(b.battleMode==='duel'&&b.duel&&party()[b.duel.heroIdx]&&party()[b.duel.heroIdx].hp>0)
     h=party()[b.duel.heroIdx];
   const hIdx=party().indexOf(h);
+  const token=beginAction(b);
   /* Промах стрелы ~15-20% проверяется до формулы урона: урона нет, защита не качается. */
   if(m.ranged&&Math.random()<clamp(Number(m.missChance)||ARCHER_VARIANT.missChance,ARCHER_MISS_RANGE[0],ARCHER_MISS_RANGE[1])){
     pushLog(m.name+' выпустил стрелу, но промахнулся по '+h.def.name+'.',C_NEUTRAL,'neutral');
     addBattleFloater(battleHeroPoint(b,hIdx),'мимо',C_NEUTRAL);
     awardSkill(h,'dodge'); b.anim={who:'enemy',idx,t:1,lunge:8}; sfx('miss');
-    setTimeout(()=>{ if(game&&game.battle===b&&!b.end) nextTurn(); },460);
+    finishAction(b,token,460);
     return;
   }
   const magicHit=!!m.magic;
@@ -5046,7 +5114,7 @@ function enemyAct(b,idx){
   const verb=magicHit?genderVerb(m.name,'колдовал','колдовала')+' чарами':attackVerb(m);
   b.lastHit={attacker:m.name,weapon:magicHit?'чары':attackVerb(m),raw:attack,defense,defenseBase,landPct,final:dmg,crit:false};
   pushLog(combatLog(m.name,verb,'',attack,defense,dmg,h.def.name),C_ENEMY,'enemy');
-  if(landPct>0) pushLog('Land effect: +'+landPct+'% защиты',C_NEUTRAL,'neutral');
+  if(landPct>0) pushLog(battleLandEffectText(b,'hero',hIdx).log,C_NEUTRAL,'neutral');
   h.hp=Math.max(0,h.hp-dmg);
   /* Выдержанный удар качает защиту; полностью заблокированный — уклонение. */
   if(dmg>0&&h.hp>0) awardSkill(h,'defense');
@@ -5060,9 +5128,9 @@ function enemyAct(b,idx){
   if(h.hp<=0) b.killerName=m.name;
   b.anim={who:'enemy',idx,t:1,lunge:16};
   sfx(dmg>0?'hit':'miss'); updateParty();
-  if(checkBattleEnd()) return;
+  if(checkBattleEnd()){ b.attacking=false; return; }
   if(b.battleMode==='duel') settleDuel(b);
-  setTimeout(()=>{ if(game&&game.battle===b&&!b.end) nextTurn(); },460);
+  finishAction(b,token,460);
 }
 function castSpell(id,targetIdx){
   clearArmedAction();
@@ -5163,6 +5231,15 @@ function throwGrenade(element,targetIdx,uid){
   const h=party()[b.heroIdx||0];
   const wanted=Number.isInteger(targetIdx)?b.enemies[targetIdx]:selectedTarget(b);
   const target=(wanted&&wanted.alive?wanted:live[0].e);
+  if(b.battleMode==='grid'){
+    const range=attackRange({type:'grenade',element});
+    const dist=battleGridDistance(b,b.heroIdx||0,b.enemies.indexOf(target));
+    if(dist>range){
+      const msg=tooFarMessage(dist,range);
+      toast(msg); pushLog(msg,C_NEUTRAL,'neutral'); updateControls();
+      return false;
+    }
+  }
   pushLog(heroName(h)+' бросает «'+g.name+' гранату» ('+g.damage+' урона, '+g.effect+').',C_HERO,'hero');
   if(g.effect==='aoe_floor_burn'){
     live.forEach(o=>grenadeDamage(b,o.e,g.damage,g));
@@ -10325,11 +10402,11 @@ function drawBattleGrid(b){
     ctx.setLineDash([]); ctx.restore();
   }
   // Надпись эффекта местности активного героя — справа от бейджа «ХОД ОТРЯДА».
-  const pct=battleLandPct(b,'hero',b.heroIdx);
+  const land=battleLandEffectText(b,'hero',b.heroIdx);
   const labelW=150, labelX=right-labelW, labelY=12;
   roundRect(labelX,labelY,labelW,22,6); ctx.fillStyle='rgba(6,8,18,.86)'; ctx.fill();
   ctx.strokeStyle='rgba(251,191,36,.35)'; ctx.lineWidth=1; ctx.stroke();
-  fitText('LAND EFFECT: +'+pct+'%',labelW-12,10,'#fde68a',labelX+6,labelY+11);
+  fitText(land.short,labelW-12,10,'#fde68a',labelX+6,labelY+11);
 }
 function drawBattle(now,dt){
   const b=game.battle;
@@ -10531,7 +10608,9 @@ cv.addEventListener('pointerdown',e=>{
     b.targetIdx=idx;
     if(b.battleMode==='duel'&&b.duel) b.duel.enemyIdx=idx;
     clearArmedAction(); sfx('ui');
-    toast('Цель: '+(b.enemies[idx]&&b.enemies[idx].name||'враг'));
+    const far=gridTooFarText(b,idx);
+    if(far){ toast(far); pushLog(far,C_NEUTRAL,'neutral'); }
+    else toast('Цель: '+(b.enemies[idx]&&b.enemies[idx].name||'враг'));
     updateParty(); updateControls();
     return;
   }
@@ -11427,7 +11506,17 @@ window.__mm6Debug={
   battleModeReport:()=>{
     const b=game&&game.battle;
     return b?{mode:battleModeOf(b),duel:b.duel?Object.assign({},b.duel):null,
-      turn:b.turn,heroIdx:b.heroIdx,targetIdx:b.targetIdx,busy:!!b.busy}:null;
+      turn:b.turn,heroIdx:b.heroIdx,targetIdx:b.targetIdx,busy:!!b.busy,
+      attacking:!!b.attacking}:null;
+  },
+  attackRange:(item)=>attackRange(item),
+  attackRangeReport:()=>{
+    const b=game&&game.battle, h=b?party()[b.heroIdx]:null, w=h?equippedWeapon(h):null;
+    const idx=b&&Number.isInteger(b.targetIdx)?b.targetIdx:-1;
+    const range=attackRange(w);
+    const dist=b&&idx>=0?battleGridDistance(b,b.heroIdx,idx):0;
+    return {range,dist,tooFar:!!b&&b.battleMode==='grid'&&dist>range,
+      text:dist>range?tooFarMessage(dist,range):''};
   },
   tryMove:(dx,dy)=>tryMove(dx,dy),
   canInteract:()=>canInteractHere(),
@@ -11455,9 +11544,11 @@ window.__mm6Debug={
       cells:g.cols*g.rows,terrain:counts,
       terrainRows:b&&b.terrain?b.terrain.map(line=>line.slice()):[],
       landRules:Object.assign({},LAND_EFFECT_PCT),
+      landNames:Object.assign({},LAND_EFFECT_NAME),
       heroes:party().map((h,i)=>point(ensureBattleHeroCell(b,i))),
       enemies:(b?b.enemies:[]).map((e,i)=>point(ensureBattleEnemyCell(b,i))),
-      active:{hero:b?b.heroIdx:0,land:b?battleLandPct(b,'hero',b.heroIdx):0},
+      active:{hero:b?b.heroIdx:0,land:b?battleLandPct(b,'hero',b.heroIdx):0,
+        text:b&&party()[b.heroIdx]?battleLandEffectText(b,'hero',b.heroIdx):null},
       fade:{alpha:+Number(fadeState.alpha||0).toFixed(3),dir:fadeState.dir,speed:fadeState.speed},
       lastHit:b&&b.lastHit?Object.assign({},b.lastHit):null
     };
@@ -11575,8 +11666,10 @@ window.__mm6Debug={
     const b=startBattle([e],null); if(!b) return null;
     const h=party()[0], before=h.hp, old=Math.random;
     const logStart=b.log.length;
+    b.turn='enemy'; b.busy=true; b.attacking=false;
     Math.random=()=>0.01;
     try{ enemyAct(b,0); } finally{ Math.random=old; }
+    b.attacking=false; b.busy=false; b.turn='hero'; b.actSeq=(Number(b.actSeq)||0)+1;
     const logs=b.log.slice(logStart).map(x=>x.text);
     return {before,after:h.hp,missed:h.hp===before&&logs.some(t=>/промах/.test(t)),logs};
   },
@@ -11663,7 +11756,8 @@ window.__mm6Debug={
   combatReport:()=>combatReport(),
   schoolCombatReport:()=>schoolCombatReport(),
   schoolPower:(item,school,base)=>effectPower(item,school,base),
-  battleInputReport:()=>({armed:armedAction?Object.assign({},armedAction):null,chips:[]}),
+  battleInputReport:()=>({armed:armedAction?Object.assign({},armedAction):null,chips:[],
+    attacking:!!(game&&game.battle&&game.battle.attacking)}),
   mapStateWindowReport:()=>mapStateWindow,
   minimapCaptionReport:()=>minimapCaption,
   overlapReport:()=>visibleWindowsReport(),
