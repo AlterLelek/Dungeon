@@ -2491,14 +2491,23 @@ function isOffhandMarker(h,slotId){
   if(!h||!h.equip||slotId!=='offhand'||!h.equip.weapon||h.equip.offhand!==h.equip.weapon) return false;
   return !!twoHandedWeapon(h);
 }
+function isRobeArmor(it){
+  if(!it||it.type!=='armor') return false;
+  return it.base==='robe'||it.armorCategory==='robe'||/роб[аыуе]|манти/i.test(it.name||'');
+}
+function armorEquipSlot(it){
+  if(!it||it.type!=='armor') return 'body';
+  const raw=(it.slot==='feet'?'boots':it.slot)||'body';
+  return raw==='cloak'&&isRobeArmor(it)?'body':raw;
+}
 function mannequinSlotForItem(it){
   if(!it) return null;
   if(isAmuletItem(it)) return 'amulet';
   if(isRingItem(it)) return 'ring';
   if(it.type==='weapon') return 'weapon';
   if(it.type==='armor'){
-    const slot=(it.slot==='feet'?'boots':it.slot)||'body';
-    if(slot==='cloak') return 'cloak';
+    const slot=armorEquipSlot(it);
+    if(slot==='body'||slot==='cloak') return slot;
     if(ARMOR_SLOTS.some(s=>s.id===slot)) return slot;
     return null;
   }
@@ -2602,8 +2611,7 @@ function equipOnHero(h,slot,it){
     if(h.equip.offhand&&!isOffhandMarker(h,OFFHAND_SLOT)){ clearEquipSlot(h,OFFHAND_SLOT); offhandDropped=true; }
   }
   clearEquipSlot(h,target);
-  const armorSlot=it.slot==='feet'?'boots':(it.slot||'body');
-  const assignKey=target===OFFHAND_SLOT?OFFHAND_SLOT:(it.type==='armor'?armorSlot:
+  const assignKey=target===OFFHAND_SLOT?OFFHAND_SLOT:(it.type==='armor'?armorEquipSlot(it):
     (target==='amulet'||target==='ring'||target==='belt'||target==='pouch'?target:'weapon'));
   h.equip[assignKey]=it.uid;
   it.owner=h.slot;
@@ -2735,12 +2743,40 @@ function equippedArmors(h){
   if(h.equip.armor&&!uids.includes(h.equip.armor)) uids.push(h.equip.armor);
   return game.bag.filter(i=>uids.includes(i.uid));
 }
-function armorTotal(h){ return equippedArmors(h).reduce((s,a)=>s+effectiveArmorDef(a),0); }
+function equippedRings(h){
+  if(!h||!h.equip||!game) return [];
+  const out=[];
+  Object.keys(h.equip).forEach(k=>{
+    if(k==='weapon'||!h.equip[k]) return;
+    const it=game.bag.find(i=>i.uid===h.equip[k]);
+    if(it&&isRingItem(it)&&!out.includes(it)) out.push(it);
+  });
+  return out;
+}
+function ringAttackBonus(h){
+  return equippedRings(h).reduce((sum,it)=>{
+    let a=Number(it.atk)||0;
+    const dmg=it.dmg!==undefined?Number(it.dmg):Number(it.baseDmg);
+    a+=Number(dmg)||0;
+    if(it.enchant&&it.enchant.stat==='atk') a+=Number(it.enchant.value)||0;
+    return sum+a;
+  },0);
+}
+function ringDefenseBonus(h){
+  return equippedRings(h).reduce((sum,it)=>{
+    const base=Number(it.armorDef!==undefined?it.armorDef:it.def)||0;
+    const ench=it.enchant&&it.enchant.stat==='def'?Number(it.enchant.value)||0:0;
+    return sum+base+ench;
+  },0);
+}
+function armorTotal(h){ return equippedArmors(h).reduce((s,a)=>s+effectiveArmorDef(a),0)+ringDefenseBonus(h); }
 /* Набор героя — его класс; бонус считается по надетым вещам того же набора. */
 function heroSetKey(h){ return (h&&((h.def&&h.def.set)||h.set))||'any'; }
 function equippedGear(h){
   const w=equippedWeapon(h);
-  return [w,...equippedArmors(h)].filter(Boolean);
+  const jewel=[h&&h.equip&&h.equip.ring,h&&h.equip&&h.equip.amulet]
+    .filter(Boolean).map(uid=>game.bag.find(i=>i.uid===uid)).filter(Boolean);
+  return [w,...equippedArmors(h),...equippedRings(h),...jewel].filter((it,i,a)=>it&&a.indexOf(it)===i);
 }
 function heroSetBonus(h){ return setBonusRule(equippedGear(h),heroSetKey(h)); }
 // Кулаки не предмет: их атака зависит от класса и никогда не равна единице.
@@ -2751,7 +2787,7 @@ function fistAttackValue(h){
 }
 function heroAtk(h){
   const w=equippedWeapon(h), base=w?effectiveWeaponDamage(w):fistAttackValue(h);
-  let a=base+h.bonus.atk+statusSum(h,'atk')+heroSetBonus(h).atk;
+  let a=base+h.bonus.atk+statusSum(h,'atk')+heroSetBonus(h).atk+ringAttackBonus(h);
   if(w&&w.enchant&&w.enchant.stat==='atk') a+=w.enchant.value;
   return Math.max(2,a);
 }
@@ -7882,8 +7918,8 @@ const SCHOOL_VARIANTS={
 const MANNEQUIN_SLOTS=[
   {id:'helmet',label:'Голова',hint:'шлем',x:40,y:4,w:20,h:10},
   {id:'amulet',label:'Амулет',hint:'амулет',x:44,y:15,w:12,h:3},
-  {id:'cloak',label:'Плащ',hint:'плащ или роба',x:30,y:19,w:40,h:4},
-  {id:'body',label:'Торс',hint:'мантия или доспех',x:30,y:24,w:40,h:25.5},
+  {id:'cloak',label:'Плащ',hint:'плащ',x:30,y:19,w:40,h:4},
+  {id:'body',label:'Торс',hint:'роба, мантия или доспех',x:30,y:24,w:40,h:25.5},
   {id:'belt',label:'Пояс',hint:'пояс',x:30,y:50,w:40,h:4},
   {id:'bracers',label:'Поручи',hint:'поручи',x:71,y:42,w:14,h:16},
   {id:'hands',label:'Перчатки',hint:'перчатки',x:71,y:58,w:14,h:8},

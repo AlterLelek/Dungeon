@@ -159,7 +159,7 @@ const WEAPON_BASES = [
 const ARMOR_BASES = [
   { base: 'breastplate', name: 'Панцирь', gender: 'm', defense: 3, weight: 8, drop: 30, folder: 'armor', sprite: 'breastplate.svg', slot: 'body', categories: ['light_metal', 'heavy'] },
   { base: 'chainmail', name: 'Кольчуга', gender: 'f', defense: 2, weight: 6, drop: 34, folder: 'armor', sprite: 'chainmail.svg', slot: 'body', categories: ['light_metal'] },
-  { base: 'robe', name: 'Роба', gender: 'f', defense: 1, weight: 2, drop: 38, folder: 'armor', sprite: 'robe.svg', slot: 'cloak', categories: ['robe', 'cloth'] },
+  { base: 'robe', name: 'Роба', gender: 'f', defense: 1, weight: 2, drop: 38, folder: 'armor', sprite: 'robe.svg', slot: 'body', categories: ['robe', 'cloth'] },
   { base: 'shield', name: 'Щит', gender: 'm', defense: 2, weight: 5, drop: 36, folder: 'armor', sprite: 'shield.svg', slot: 'shield', categories: ['cloth', 'leather', 'light_metal'] },
   { base: 'helmet', name: 'Шлем', gender: 'm', defense: 2, weight: 5, drop: 36, folder: 'head', sprite: 'helmet.svg', slot: 'helmet', categories: ['cloth', 'leather', 'light_metal'] },
   { base: 'hood', name: 'Капюшон', gender: 'm', defense: 1, weight: 1, drop: 40, folder: 'head', sprite: 'hood.svg', slot: 'helmet', categories: ['cloth', 'robe'] },
