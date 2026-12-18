@@ -22,7 +22,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run OpenCode
-        uses: sst/opencode/github@latest
+        uses: sst/opencode/github@github-v1
         with:
           model: opencode/deepseek-v4.1-flash-free
           prompt: |
