@@ -10587,14 +10587,72 @@ function drawBattleScenery(biome,now){
   Object.assign(row,{cached:field.cached,biome,season},field.stats);
   noteTerrainTime('battle',performance.now()-t0);
 }
+/* Знаки местности в углах клетки: центр клетки остаётся чистым цветом типа,
+   поэтому тип читается и по заливке, и по рисунку. */
+function drawBattleCellMarks(kind,x,y,w,h){
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
+  if(kind==='grass'){
+    ctx.strokeStyle='rgba(214,244,198,.24)'; ctx.lineWidth=1; ctx.lineCap='round';
+    [[x+4,y+20],[x+23,y+6]].forEach(([bx,by])=>{
+      ctx.beginPath();
+      ctx.moveTo(bx,by); ctx.lineTo(bx-1.5,by-3);
+      ctx.moveTo(bx,by); ctx.lineTo(bx,by-3.5);
+      ctx.moveTo(bx,by); ctx.lineTo(bx+1.5,by-3);
+      ctx.stroke();
+    });
+  } else if(kind==='forest'){
+    // Две ели в углах: тёмная крона и светлая грань.
+    [[x+4,y+21,4],[x+23,y+9,4]].forEach(([bx,by,sz])=>{
+      const top=by-sz*2;
+      ctx.fillStyle='rgba(8,26,14,.55)';
+      ctx.beginPath(); ctx.moveTo(bx,top); ctx.lineTo(bx-sz,by); ctx.lineTo(bx+sz,by); ctx.closePath(); ctx.fill();
+      ctx.fillStyle='rgba(150,220,160,.24)';
+      ctx.beginPath(); ctx.moveTo(bx,top); ctx.lineTo(bx-sz*.7,by-1); ctx.lineTo(bx,by-1); ctx.closePath(); ctx.fill();
+    });
+  } else if(kind==='swamp'){
+    // Кочки и пузырьки болота.
+    ctx.strokeStyle='rgba(170,200,110,.48)'; ctx.lineWidth=1; ctx.lineCap='round';
+    [[x+2,y+18,x+7],[x+3,y+21,x+6],[x+20,y+6,x+25],[x+21,y+3,x+24]].forEach(([x1,yy,x2])=>{
+      ctx.beginPath(); ctx.moveTo(x1,yy); ctx.lineTo(x2,yy); ctx.stroke();
+    });
+    ctx.fillStyle='rgba(6,14,8,.55)';
+    [[x+22,y+8],[x+25,y+5],[x+5,y+15]].forEach(([bx,by])=>{
+      ctx.beginPath(); ctx.arc(bx,by,1.2,0,Math.PI*2); ctx.fill();
+    });
+  } else if(kind==='stone'){
+    // Трещины и грани камня.
+    ctx.strokeStyle='rgba(18,22,28,.45)'; ctx.lineWidth=1; ctx.lineJoin='round';
+    ctx.beginPath(); ctx.moveTo(x+2,y+15); ctx.lineTo(x+5,y+18); ctx.lineTo(x+3,y+21); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x+22,y+4); ctx.lineTo(x+26,y+7); ctx.lineTo(x+24,y+9); ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.2)';
+    ctx.beginPath(); ctx.moveTo(x+20,y+5); ctx.lineTo(x+23,y+3); ctx.stroke();
+  } else if(kind==='water'){
+    // Волны у верхнего и нижнего края клетки.
+    ctx.strokeStyle='rgba(191,219,254,.55)'; ctx.lineWidth=1; ctx.lineCap='round';
+    [[x+1,y+5,x+7],[x+20,y+19,x+26]].forEach(([x1,yy,x2])=>{
+      ctx.beginPath();
+      ctx.moveTo(x1,yy);
+      ctx.quadraticCurveTo((x1+x2)/2,yy-2.5,x2,yy);
+      ctx.stroke();
+    });
+    ctx.strokeStyle='rgba(255,255,255,.34)';
+    ctx.beginPath(); ctx.moveTo(x+3,y+8); ctx.lineTo(x+6,y+8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x+22,y+22); ctx.lineTo(x+25,y+22); ctx.stroke();
+  }
+  ctx.restore();
+}
 function drawBattleGrid(b){
   if(b&&b.battleMode==='duel') return;
   const g=battleGrid, terrain=b&&b.terrain?b.terrain:[];
   for(let row=0;row<g.rows;row++) for(let col=0;col<g.cols;col++){
-    const kind=(terrain[row]&&terrain[row][col])||'grass';
+    const raw=terrain[row]&&terrain[row][col];
+    const kind=BATTLE_TERRAIN_FILL[raw]?raw:'grass';
     const c=cellCenter(col,row);
-    ctx.fillStyle=BATTLE_TERRAIN_FILL[kind]||BATTLE_TERRAIN_FILL.grass;
-    ctx.fillRect(Math.round(c.x-g.cellW/2),Math.round(c.y-g.cellH/2),g.cellW,g.cellH);
+    const x=Math.round(c.x-g.cellW/2), y=Math.round(c.y-g.cellH/2);
+    ctx.fillStyle=BATTLE_TERRAIN_FILL[kind];
+    ctx.fillRect(x,y,g.cellW,g.cellH);
+    drawBattleCellMarks(kind,x,y,g.cellW,g.cellH);
   }
   const left=g.x0, top=g.y0, right=g.x0+g.cols*g.cellW, bottom=g.y0+g.rows*g.cellH;
   ctx.save();
@@ -11763,6 +11821,7 @@ window.__mm6Debug={
       grid:Object.assign({},g),
       leftThird:+(W/3).toFixed(2),right:g.x0+g.cols*g.cellW,bottom:g.y0+g.rows*g.cellH,
       cells:g.cols*g.rows,terrain:counts,
+      terrainColors:Object.assign({},BATTLE_TERRAIN_FILL),
       terrainRows:b&&b.terrain?b.terrain.map(line=>line.slice()):[],
       landRules:Object.assign({},LAND_EFFECT_PCT),
       landNames:Object.assign({},LAND_EFFECT_NAME),
