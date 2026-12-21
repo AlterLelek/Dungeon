@@ -10642,6 +10642,69 @@ function drawBattleCellMarks(kind,x,y,w,h){
   }
   ctx.restore();
 }
+/* --- Дуэль: рельеф под ногами участников --- */
+function duelFeetKind(b,side,idx){
+  if(!b) return null;
+  const cell=side==='hero'?ensureBattleHeroCell(b,idx):ensureBattleEnemyCell(b,idx);
+  return landKindForCell(b,cell.col,cell.row);
+}
+function drawDuelFeetGround(kind,x,y,s){
+  if(!kind||kind==='grass'||kind==='forest') return;
+  ctx.save();
+  if(kind==='water'){
+    // Лужа по щиколотку: овал цвета воды (#1d4ed8) и светлые круги на воде.
+    ctx.fillStyle='rgba(29,78,216,.72)';
+    ctx.beginPath(); ctx.ellipse(x,y+1,27*s,5.2*s,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(191,219,254,.55)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.ellipse(x,y+1,27*s,5.2*s,0,0,Math.PI*2); ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.34)';
+    ctx.beginPath(); ctx.ellipse(x-8*s,y,10*s,2.4*s,0,Math.PI*.1,Math.PI*.9); ctx.stroke();
+  } else if(kind==='swamp'){
+    // Болото: тёмно-зелёный овал (#31532f) с кочками.
+    ctx.fillStyle='rgba(49,83,47,.82)';
+    ctx.beginPath(); ctx.ellipse(x,y+1,27*s,5.4*s,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(22,38,20,.75)';
+    [[-16,-1,2.2],[14,2,2.6],[4,-2,1.8]].forEach(([dx,dy,r])=>{
+      ctx.beginPath(); ctx.ellipse(x+dx*s,y+dy*s,r*s,r*.8*s,0,0,Math.PI*2); ctx.fill();
+    });
+    ctx.strokeStyle='rgba(170,200,110,.55)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(x-20*s,y+2*s); ctx.lineTo(x-13*s,y+2*s); ctx.stroke();
+  } else if(kind==='stone'){
+    // Скалы: серые камни под ногами.
+    [[-19,1,7,4.5],[17,2,8,5],[0,4,9,4]].forEach(([dx,dy,rx,ry],i)=>{
+      ctx.fillStyle=i===1?'#6b7684':'#5a6470';
+      ctx.strokeStyle='rgba(20,26,34,.7)'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.ellipse(x+dx*s,y+dy*s,rx*s,ry*s,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    });
+  }
+  ctx.restore();
+}
+function drawDuelAnkleWater(x,y,s){
+  // Вода по щиколотку поверх нижней части фигуры: около 13% роста.
+  ctx.save();
+  ctx.fillStyle='rgba(29,78,216,.6)';
+  ctx.beginPath(); ctx.ellipse(x,y-2*s,20*s,3.2*s,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='rgba(191,219,254,.6)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.ellipse(x,y-2*s,20*s,3.2*s,0,Math.PI*.05,Math.PI*.95); ctx.stroke();
+  ctx.restore();
+}
+function drawDuelGround(b,duelPair){
+  if(!b||!duelPair) return;
+  const hp=duelHeroPoint(b), ep=duelEnemyPoint(b);
+  drawDuelFeetGround(duelFeetKind(b,'hero',duelPair.heroIdx),hp.x,hp.y,BF.heroScale);
+  drawDuelFeetGround(duelFeetKind(b,'enemy',duelPair.enemyIdx),ep.x,ep.y,BF.enemyScale);
+}
+/* Надпись эффекта местности активного героя — справа от бейджа «ХОД ОТРЯДА».
+   Показывается и на сетке, и в дуэли. */
+function drawBattleLandLabel(b){
+  const g=battleGrid, right=g.x0+g.cols*g.cellW;
+  const land=battleLandEffectText(b,'hero',b.heroIdx);
+  const negative=land.pct<0;
+  const labelW=150, labelX=right-labelW, labelY=12;
+  roundRect(labelX,labelY,labelW,22,6); ctx.fillStyle='rgba(6,8,18,.86)'; ctx.fill();
+  ctx.strokeStyle=negative?'rgba(248,113,113,.45)':'rgba(251,191,36,.35)'; ctx.lineWidth=1; ctx.stroke();
+  fitText(land.short,labelW-12,10,negative?'#fca5a5':'#fde68a',labelX+6,labelY+11);
+}
 function drawBattleGrid(b){
   if(b&&b.battleMode==='duel') return;
   const g=battleGrid, terrain=b&&b.terrain?b.terrain:[];
@@ -10679,13 +10742,6 @@ function drawBattleGrid(b){
     ctx.strokeRect(Math.round(c.x-g.cellW/2)+1.5,Math.round(c.y-g.cellH/2)+1.5,g.cellW-3,g.cellH-3);
     ctx.setLineDash([]); ctx.restore();
   }
-  // Надпись эффекта местности активного героя — справа от бейджа «ХОД ОТРЯДА».
-  const land=battleLandEffectText(b,'hero',b.heroIdx);
-  const negative=land.pct<0;
-  const labelW=150, labelX=right-labelW, labelY=12;
-  roundRect(labelX,labelY,labelW,22,6); ctx.fillStyle='rgba(6,8,18,.86)'; ctx.fill();
-  ctx.strokeStyle=negative?'rgba(248,113,113,.45)':'rgba(251,191,36,.35)'; ctx.lineWidth=1; ctx.stroke();
-  fitText(land.short,labelW-12,10,negative?'#fca5a5':'#fde68a',labelX+6,labelY+11);
 }
 function drawBattle(now,dt){
   const b=game.battle;
@@ -10704,6 +10760,8 @@ function drawBattle(now,dt){
   const animLunge=anim?animV*(anim.lunge==null?anim.jump||0:anim.lunge):0;
   const animDx=anim?animV*(anim.dx||0):0;
   const duelPair=b.battleMode==='duel'&&b.duel?b.duel:null;
+  if(duelPair) drawDuelGround(b,duelPair);
+  drawBattleLandLabel(b);
   // Враг выше текстового окна.
   b.enemies.forEach((e,i)=>{
     if(!e.alive) return;
@@ -10711,7 +10769,10 @@ function drawBattle(now,dt){
     const p=battleEnemyPoint(b,i);
     const acting=!!(anim&&anim.who==='enemy'&&(anim.idx==null||anim.idx===i));
     const step=acting?animLunge:0;
-    drawMonsterArt(p.x+(acting?animDx:0),p.y+step,BF.enemyScale,e,now);
+    const ex=p.x+(acting?animDx:0), ey=p.y+step;
+    drawMonsterArt(ex,ey,BF.enemyScale,e,now);
+    if(duelPair&&i===duelPair.enemyIdx&&duelFeetKind(b,'enemy',i)==='water')
+      drawDuelAnkleWater(ex,ey,BF.enemyScale);
   });
   const target=selectedTarget(b);
   if(target&&target.alive){
@@ -10731,7 +10792,10 @@ function drawBattle(now,dt){
     }
     const acting=!!(anim&&anim.who==='hero'&&(anim.idx==null||anim.idx===i));
     const step=acting?animLunge:0;
-    drawHeroFigure(p.x+(acting?animDx:0),p.y-step,BF.heroScale,h,now);
+    const hx=p.x+(acting?animDx:0), hy=p.y-step;
+    drawHeroFigure(hx,hy,BF.heroScale,h,now);
+    if(duelPair&&i===duelPair.heroIdx&&duelFeetKind(b,'hero',i)==='water')
+      drawDuelAnkleWater(hx,hy,BF.heroScale);
   });
   if(b.floaters&&b.floaters.length){
     b.floaters=b.floaters.filter(f=>f.t>0);
@@ -11815,9 +11879,12 @@ window.__mm6Debug={
     };
     return {
       mode:b?battleModeOf(b):'map',
-      duel:b&&b.duel?(()=>{const hp=battleHeroPoint(b,b.duel.heroIdx),ep=battleEnemyPoint(b,b.duel.enemyIdx);
+      duel:b&&b.duel?(()=>{const hp=duelHeroPoint(b),ep=duelEnemyPoint(b);
+        const hc=ensureBattleHeroCell(b,b.duel.heroIdx), ec=ensureBattleEnemyCell(b,b.duel.enemyIdx);
         return {heroIdx:b.duel.heroIdx,enemyIdx:b.duel.enemyIdx,
-          hero:{x:+hp.x.toFixed(2),y:+hp.y.toFixed(2)},enemy:{x:+ep.x.toFixed(2),y:+ep.y.toFixed(2)}};})():null,
+          hero:{x:+hp.x.toFixed(2),y:+hp.y.toFixed(2)},enemy:{x:+ep.x.toFixed(2),y:+ep.y.toFixed(2)},
+          heroCell:{col:hc.col,row:hc.row},enemyCell:{col:ec.col,row:ec.row},
+          heroKind:landKindForCell(b,hc.col,hc.row),enemyKind:landKindForCell(b,ec.col,ec.row)};})():null,
       grid:Object.assign({},g),
       leftThird:+(W/3).toFixed(2),right:g.x0+g.cols*g.cellW,bottom:g.y0+g.rows*g.cellH,
       cells:g.cols*g.rows,terrain:counts,
