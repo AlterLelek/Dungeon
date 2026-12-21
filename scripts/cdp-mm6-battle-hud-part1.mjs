@@ -75,9 +75,9 @@ runCdp('BATTLE HUD PART 1', async api => {
     grid.x0 >= 640 / 3 && grid.x0 + grid.cols * grid.cellW <= 640 &&
     grid.y0 + grid.rows * grid.cellH <= layout.msg.y &&
     heroesOk && enemiesOk &&
-    Object.values(field.terrain).every(n => n > 0) &&
-    field.heroes.every(p => p.kind !== 'water') &&
-    field.enemies.every(p => p.kind !== 'water'),
+    field.terrainRows.length === 8 && field.terrainRows.every(r => r.length === 15) &&
+    Object.values(field.terrain).reduce((a, b) => a + b, 0) === 120 &&
+    !!field.active && !!field.active.text && !!field.active.text.short,
     JSON.stringify({ grid, heroes: field.heroes, enemies: field.enemies, terrain: field.terrain }));
   const gridBottom = grid.y0 + grid.rows * grid.cellH;
   api.check('окно лога ниже сетки боя и опущено больше четверти поля',

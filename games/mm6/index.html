@@ -1071,7 +1071,7 @@ const BF={enemyScale:.7125,heroScale:.7125,msgY:274,msgH:70,
 const battleGrid={x0:214,y0:46,cellW:28,cellH:24,cols:15,rows:8};
 const BATTLE_TERRAIN_FILL={grass:'#2f6f3d',forest:'#1f4d2a',swamp:'#31532f',
   stone:'#5a6470',water:'#1d4ed8'};
-const LAND_EFFECT_PCT={grass:10,forest:30,swamp:20,stone:40,water:0};
+const LAND_EFFECT_PCT={grass:10,forest:30,swamp:20,stone:40,water:-10};
 const LAND_EFFECT_NAME={grass:'Поле',forest:'Лес',swamp:'Болото',stone:'Скалы',water:'Вода'};
 /* Плавное затемнение поля боя и карты: alpha меняется на dir*speed за миллисекунду. */
 const BATTLE_FADE_MS=300;
@@ -4394,70 +4394,48 @@ function battleEnemyCell(i){
   // Шахматный строй: чётные впереди, нечётные на ряд глубже; до девяти активных врагов.
   return {col:Math.min(battleGrid.cols-2,2+Math.floor(i/2)),row:i%2?4:2};
 }
-function battleTerrainHash(a,b,c){
-  let h=Math.imul((a|0)+0x9e3779b9,0x85ebca6b);
-  h=Math.imul(h^((b|0)+0x7f4a7c15),0xc2b2ae35);
-  h=Math.imul(h^((c|0)+0x165667b1),0x27d4eb2f);
-  h^=h>>>15; h=Math.imul(h,0x2c1b3c6d); h^=h>>>12; h=Math.imul(h,0x297a2d39); h^=h>>>15;
-  return h>>>0;
-}
 const BATTLE_TERRAIN_KINDS=['grass','forest','swamp','stone','water'];
-function battleBiomeWeights(biome){
-  switch(biome){
-    case 'forest': return {grass:.24,forest:.46,swamp:.12,stone:.1,water:.08};
-    case 'swamp': return {grass:.18,forest:.18,swamp:.42,stone:.07,water:.15};
-    case 'mountains': return {grass:.18,forest:.1,swamp:.06,stone:.56,water:.1};
-    case 'city': return {grass:.2,forest:.05,swamp:.05,stone:.6,water:.1};
-    case 'port': return {grass:.18,forest:.05,swamp:.1,stone:.35,water:.32};
-    case 'village': return {grass:.4,forest:.15,swamp:.05,stone:.3,water:.1};
-    default: return {grass:.4,forest:.22,swamp:.1,stone:.2,water:.08};
+/* Тип клетки карты → тип клетки поля боя. Неизвестные объекты и постройки
+   считаются травой; за границей карты подставляется та же трава. */
+const BATTLE_MAP_TERRAIN={
+  mountain:'stone',rock:'stone',
+  tree:'forest',forest:'forest',
+  swamp:'swamp',
+  water:'water',ice:'water',
+  grass:'grass',road:'grass',sand:'grass',flowers:'grass',
+  bridge:'grass',gate:'grass',shop:'grass',boss:'grass'
+};
+function battleTerrainKindForMapCell(cell,biome){
+  if(cell&&cell.t){
+    const raw=String(cell.t).toLowerCase();
+    return BATTLE_MAP_TERRAIN[raw]||'grass';
   }
+  if(cell&&cell.water) return 'water';
+  const b=String((cell&&cell.biome)||biome||'').toLowerCase();
+  if(b==='forest') return 'forest';
+  if(b==='swamp') return 'swamp';
+  if(b==='mountains'||b==='mountain') return 'stone';
+  return 'grass';
 }
-function battleSpawnLane(col,row){
+function battleTerrainWindowStart(px,py){
   const g=battleGrid;
-  // Клетки героев (12–14 × 3–5) и шеренги врагов (2–11 × 2,4) всегда сухие.
-  if(col>=g.cols-3&&col<=g.cols-1&&row>=3&&row<=5) return true;
-  if(col>=2&&col<=g.cols-4&&(row===2||row===4)) return true;
-  return false;
+  return {col:Math.round(Number(px)||0)-Math.floor(g.cols/2),
+    row:Math.round(Number(py)||0)-Math.floor(g.rows/2)};
 }
-function generateBattleTerrain(biome,seed){
-  const g=battleGrid, weights=battleBiomeWeights(biome), s=(Number(seed)||1)|0;
+function generateBattleTerrain(biome,seed,mapRef,px,py){
+  const g=battleGrid;
+  const m=mapRef||currentMap();
+  const origin=battleTerrainWindowStart(px,py);
   const terrain=[];
   for(let row=0;row<g.rows;row++){
     const line=[];
     for(let col=0;col<g.cols;col++){
-      const h=battleTerrainHash(s,col*131+row*17+7,row*97+col*29+3);
-      const roll=(h%10000)/10000;
-      let acc=0,kind='grass';
-      for(const k of BATTLE_TERRAIN_KINDS){ acc+=weights[k]||0; if(roll<acc){ kind=k; break; } }
-      line.push(kind);
+      const mx=origin.col+col,my=origin.row+row;
+      const cell=m&&Array.isArray(m.cells)&&Array.isArray(m.cells[my])?m.cells[my][mx]:null;
+      line.push(cell?battleTerrainKindForMapCell(cell,m.biome||biome):'grass');
     }
     terrain.push(line);
   }
-  /* Клетки строёв всегда сухие: вода непроходима, а бойцы не должны в ней стоять. */
-  for(let row=0;row<g.rows;row++) for(let col=0;col<g.cols;col++){
-    if(!battleSpawnLane(col,row)||terrain[row][col]!=='water') continue;
-    const h=battleTerrainHash(s,col+911,row+577);
-    terrain[row][col]=['grass','forest','swamp','stone'][h%4];
-  }
-  /* Каждый бой показывает все пять типов рельефа; заменяем только дубли. */
-  const used={}; BATTLE_TERRAIN_KINDS.forEach(k=>used[k]=0);
-  terrain.forEach(line=>line.forEach(k=>used[k]++));
-  const free=[];
-  for(let row=0;row<g.rows;row++) for(let col=0;col<g.cols;col++)
-    if(!battleSpawnLane(col,row)) free.push({col,row});
-  let cursor=free.length?battleTerrainHash(s,4219,7919)%free.length:0;
-  BATTLE_TERRAIN_KINDS.forEach(kind=>{
-    if(used[kind]>0||!free.length) return;
-    for(let step=0;step<free.length;step++){
-      const cell=free[(cursor+step*7)%free.length], prev=terrain[cell.row][cell.col];
-      if(used[prev]<=1) continue;
-      terrain[cell.row][cell.col]=kind;
-      used[prev]--; used[kind]++;
-      cursor=(cursor+step*7+1)%free.length;
-      return;
-    }
-  });
   return terrain;
 }
 function landKindForCell(b,col,row){
@@ -4467,15 +4445,44 @@ function landKindForCell(b,col,row){
 }
 function landPctForCell(b,col,row){
   const kind=landKindForCell(b,col,row);
-  if(!kind||kind==='water') return 0;
+  if(!kind) return 0;
   return LAND_EFFECT_PCT[kind]||0;
+}
+function landPctForHeroCell(b,side,idx){
+  if(side==='hero'){
+    if(!b||!party()[idx]) return 0;
+    const cell=ensureBattleHeroCell(b,idx);
+    return landPctForCell(b,cell.col,cell.row);
+  }
+  if(!b||!b.enemies||!b.enemies[idx]) return 0;
+  const cell=ensureBattleEnemyCell(b,idx);
+  return landPctForCell(b,cell.col,cell.row);
 }
 function battleLandEffectText(b,side,idx){
   const cell=side==='hero'?ensureBattleHeroCell(b,idx):ensureBattleEnemyCell(b,idx);
   const kind=landKindForCell(b,cell.col,cell.row)||'grass';
   const name=LAND_EFFECT_NAME[kind]||'Поле';
-  const pct=side==='hero'?battleLandPct(b,'hero',idx):battleLandPct(b,'enemy',idx);
+  const pct=landPctForHeroCell(b,side,idx);
+  if(kind==='water'||pct<0){
+    return {kind,name,pct,short:name+' −'+Math.abs(pct)+'%',log:'Вода: −1 скорость, −1 защита'};
+  }
   return {kind,name,pct,short:name+' +'+pct+'%',log:name+': +'+pct+'% к защите'};
+}
+/* Вода: скорость −1 у любого бойца, стоящего на водной клетке. */
+function battleUnitSpeed(b,side,idx){
+  if(side==='hero'){
+    const h=party()[idx]; if(!h) return 1;
+    const wet=landPctForHeroCell(b,'hero',idx)<0;
+    return Math.max(1,heroSpeedValue(h)-(wet?1:0));
+  }
+  const e=b&&b.enemies?b.enemies[idx]:null; if(!e) return 1;
+  const wet=landPctForHeroCell(b,'enemy',idx)<0;
+  return Math.max(1,monsterSpeedValue(e)-(wet?1:0));
+}
+function syncBattleUnitSpeed(b,side,idx){
+  if(!b||!Array.isArray(b.units)) return;
+  const speed=battleUnitSpeed(b,side,idx);
+  b.units.forEach(u=>{ if(u&&u.side===side&&u.idx===idx) u.speed=speed; });
 }
 function battleGridDistance(b,heroIdx,enemyIdx){
   if(!b||!party()[heroIdx]||!b.enemies||!b.enemies[enemyIdx]) return 0;
@@ -4493,18 +4500,12 @@ function gridTooFarText(b,enemyIdx){
   return dist>range?tooFarMessage(dist,range):'';
 }
 function battleLandPct(b,side,idx){
-  if(side==='hero'){
-    if(!party()[idx]) return 0;
-    const cell=ensureBattleHeroCell(b,idx);
-    return landPctForCell(b,cell.col,cell.row);
-  }
-  if(!b||!b.enemies||!b.enemies[idx]) return 0;
-  const cell=ensureBattleEnemyCell(b,idx);
-  return landPctForCell(b,cell.col,cell.row);
+  return landPctForHeroCell(b,side,idx);
 }
 function effectiveDefense(baseDef,landPct){
   const base=Math.max(0,Number(baseDef)||0);
-  const pct=Math.max(0,Number(landPct)||0);
+  const pct=Number(landPct)||0;
+  if(pct<0) return Math.max(0,base-1);
   return base+Math.round(base*pct/100);
 }
 function ensureBattleEnemyCell(b,i){
@@ -4513,22 +4514,8 @@ function ensureBattleEnemyCell(b,i){
   const g=battleGrid;
   const valid=Number.isInteger(e.cellCol)&&Number.isInteger(e.cellRow)&&
     e.cellCol>=0&&e.cellCol<g.cols&&e.cellRow>=0&&e.cellRow<g.rows;
-  const dry=valid&&!(b.terrain&&b.terrain[e.cellRow]&&b.terrain[e.cellRow][e.cellCol]==='water');
-  if(dry) return {col:e.cellCol,row:e.cellRow};
-  const base=battleEnemyCell(i);
-  let cell=base;
-  if(b.terrain&&b.terrain[base.row]&&b.terrain[base.row][base.col]==='water'){
-    let found=null;
-    for(let d=1;d<g.cols-2&&!found;d++) for(const dc of [d,-d]){
-      const c=base.col+dc;
-      if(c<0||c>=g.cols) continue;
-      if(b.terrain[base.row][c]!=='water'){ found={col:c,row:base.row}; break; }
-    }
-    if(!found) for(let row=0;row<g.rows&&!found;row++) for(let col=0;col<g.cols&&!found;col++)
-      if(!battleSpawnLane(col,row)&&b.terrain[row][col]!=='water'&&
-        !(col>=g.cols-3&&row>=3&&row<=5)) found={col,row};
-    cell=found||base;
-  }
+  if(valid) return {col:e.cellCol,row:e.cellRow};
+  const cell=battleEnemyCell(i);
   e.cellCol=cell.col; e.cellRow=cell.row;
   return cell;
 }
@@ -4537,19 +4524,14 @@ function ensureBattleHeroCell(b,i){
   if(!h) return base;
   const valid=Number.isInteger(h.cellCol)&&Number.isInteger(h.cellRow)&&
     h.cellCol>=0&&h.cellCol<g.cols&&h.cellRow>=0&&h.cellRow<g.rows;
-  const dry=valid&&!(b&&b.terrain&&b.terrain[h.cellRow]&&b.terrain[h.cellRow][h.cellCol]==='water');
-  const cell=dry?{col:h.cellCol,row:h.cellRow}:base;
+  const cell=valid?{col:h.cellCol,row:h.cellRow}:base;
   h.cellCol=cell.col; h.cellRow=cell.row;
   return cell;
 }
 function assignBattleCells(b){
   if(!b) return;
   party().forEach((h,i)=>{ const cell=battleHeroCell(i); h.cellCol=cell.col; h.cellRow=cell.row; });
-  b.enemies.forEach((e,i)=>{
-    const cell=battleEnemyCell(i);
-    e.cellCol=cell.col; e.cellRow=cell.row;
-    if(b.terrain&&b.terrain[cell.row]&&b.terrain[cell.row][cell.col]==='water') ensureBattleEnemyCell(b,i);
-  });
+  b.enemies.forEach((e,i)=>{ const cell=battleEnemyCell(i); e.cellCol=cell.col; e.cellRow=cell.row; });
 }
 function battleEnemyPoint(b,i){
   if(b&&b.battleMode==='duel'&&b.duel&&i===b.duel.enemyIdx) return duelEnemyPoint(b);
@@ -4650,13 +4632,14 @@ function gridMove(heroArg,col,row){
   if(!Number.isFinite(c)||!Number.isFinite(r)) return false;
   const g=battleGrid;
   if(c<0||r<0||c>=g.cols||r>=g.rows){ toast('Клетка за пределами поля.'); return false; }
-  if(b.terrain&&b.terrain[r]&&b.terrain[r][c]==='water'){ toast('Вода непроходима.'); return false; }
   const other=battleCellOccupiedByHero(b,c,r,idx);
   if(other>=0){ toast('Клетка занята союзником.'); return false; }
   const from=ensureBattleHeroCell(b,idx);
   if(from.col===c&&from.row===r) return false;
   h.cellCol=c; h.cellRow=r;
+  syncBattleUnitSpeed(b,'hero',idx);
   pushLog(heroName(h)+' переходит в клетку '+c+','+r+'.',C_HERO,'hero');
+  if(landPctForCell(b,c,r)<0) pushLog(battleLandEffectText(b,'hero',idx).log,C_NEUTRAL,'neutral');
   updateParty();
   const enemyIdx=battleEnemyAtOrNearCell(b,c,r);
   if(enemyIdx>=0){ startBattleDuel(b,idx,enemyIdx,'hero'); return true; }
@@ -4676,7 +4659,6 @@ function stepEnemyTowardHero(b,idx,heroIdx){
   if(dr&&!dc){ options.push({col:from.col-1,row:from.row+dr}); options.push({col:from.col+1,row:from.row+dr}); }
   for(const c of options){
     if(c.col<0||c.row<0||c.col>=g.cols||c.row>=g.rows) continue;
-    if(b.terrain&&b.terrain[c.row]&&b.terrain[c.row][c.col]==='water') continue;
     if(battleCellOccupiedByHero(b,c.col,c.row,-1)>=0) continue;
     let occupied=false;
     for(let i=0;i<b.enemies.length;i++){
@@ -4687,7 +4669,9 @@ function stepEnemyTowardHero(b,idx,heroIdx){
     }
     if(occupied) continue;
     e.cellCol=c.col; e.cellRow=c.row;
+    syncBattleUnitSpeed(b,'enemy',idx);
     pushLog(e.name+' шагает к герою.',C_ENEMY,'enemy');
+    if(landPctForCell(b,c.col,c.row)<0) pushLog(battleLandEffectText(b,'enemy',idx).log,C_NEUTRAL,'neutral');
     return true;
   }
   return false;
@@ -4828,19 +4812,22 @@ function startBattle(list,mapRef,opts){
   const spectators=(opts&&Array.isArray(opts.spectators)?opts.spectators:all.slice(ACTIVE_ENEMY_LIMIT)).filter(e=>e&&e.alive);
   const firstTarget=firstAliveEnemyIndex({enemies});
   const terrainMap=mapRef||currentMap();
+  const playerCell=game.player||{x:0,y:0};
+  const terrain=terrainMap
+    ?generateBattleTerrain(terrainMap.biome,terrainMap.seed,terrainMap,playerCell.x,playerCell.y)
+    :generateBattleTerrain('field',1,null,0,0);
   const b={enemies,fromMap:!mapRef,map:mapRef,units:[],order:[],clock:0,turnIndex:-1,
     battleMode:'grid',duel:null,
     turn:'hero',heroIdx:0,lastHeroIdx:0,targetIdx:firstTarget,
-    pendingXp:0,pendingLoot:[],kills:0,spectators,
-    terrain:generateBattleTerrain(terrainMap?terrainMap.biome:'field',terrainMap?terrainMap.seed:1),
+    pendingXp:0,pendingLoot:[],kills:0,spectators,terrain,
     budget:battleBudget({levels:enemies.map(e=>e.level||1),heroes:party().length,elites:enemies.filter(e=>e.elite).length}),
     busy:false,attacking:false,actSeq:0,attackTimer:0,phase:'idle',phaseTimer:null,replyChain:null,
     actionTurn:null,inNextTurn:false,end:null,log:[],anim:null,floaters:[],boss:mapRef?mapRef.boss.def:null};
   game.battle=b;
   assignBattleCells(b);
-  party().forEach((h,i)=>b.units.push({side:'hero',idx:i,speed:heroSpeedValue(h),next:0}));
+  party().forEach((h,i)=>b.units.push({side:'hero',idx:i,speed:battleUnitSpeed(b,'hero',i),next:0}));
   enemies.forEach((e,i)=>{
-    const sp=monsterSpeedValue(e);
+    const sp=battleUnitSpeed(b,'enemy',i);
     b.units.push({side:'enemy',idx:i,speed:sp,next:0});
     if(e.acts===2) b.units.push({side:'enemy',idx:i,speed:sp,next:50/sp,bonusAct:true});
   });
@@ -4955,7 +4942,7 @@ function nextTurn(expected){
       });
       if(!ready.length){ checkBattleEnd(); return; }
       ready.sort((a,c)=>(a.next-c.next)||(a.side==='hero'?-1:1)||(a.idx-c.idx));
-      const u=ready[0], speed=Math.max(1,u.side==='hero'?heroSpeedValue(party()[u.idx]):monsterSpeedValue(b.enemies[u.idx]));
+      const u=ready[0], speed=battleUnitSpeed(b,u.side,u.idx);
       b.clock=u.next; b.turnIndex=b.units.indexOf(u);
       u.next+=100/speed;
       if(u.side==='hero'){
@@ -5137,17 +5124,19 @@ function schoolCombatReport(){
     mechanics:SCHOOL_MECHANICS
   };
 }
-function isFastEnemy(e,h){
+function isFastEnemy(e,h,b){
   if(!e) return false;
   if(e.fast===true||e.acts===2) return true;
-  return !!h&&monsterSpeedValue(e)>heroSpeedValue(h)+2;
+  const enemySpeed=b?battleUnitSpeed(b,'enemy',b.enemies.indexOf(e)):monsterSpeedValue(e);
+  const heroSpeed=b?battleUnitSpeed(b,'hero',party().indexOf(h)):heroSpeedValue(h);
+  return !!h&&enemySpeed>heroSpeed+2;
 }
 function advanceEnemyInitiative(b,idx,heroIdx){
   if(!b||!Array.isArray(b.units)||!b.enemies[idx]) return;
   const list=b.units.filter(u=>u.side==='enemy'&&u.idx===idx);
   const u=list.find(x=>!x.bonusAct)||list[0];
   if(!u) return;
-  const speed=Math.max(1,monsterSpeedValue(b.enemies[idx]));
+  const speed=battleUnitSpeed(b,'enemy',idx);
   const heroUnit=b.units.find(x=>x.side==='hero'&&x.idx===heroIdx);
   const base=Math.max(Number(u.next)||0,heroUnit?Number(heroUnit.next)||0:(Number(b.clock)||0));
   u.next=base+100/speed;
@@ -5238,7 +5227,9 @@ function heroAttack(){
   if(w&&w.enchant){
     if(w.enchant.stat==='light'&&UNDEAD_NAME_RE.test(target.name)) attack+=w.enchant.value;
   }
-  // Замороженное правило: урон = max(0, атака - защита). Эффект клетки повышает защиту цели.
+  // Замороженное правило: урон = max(0, атака - защита). Эффект клетки меняет защиту цели.
+  const attackerWater=landPctForCell(b,ensureBattleHeroCell(b,b.heroIdx).col,
+    ensureBattleHeroCell(b,b.heroIdx).row)<0;
   const landPct=battleLandPct(b,'enemy',enemyIdx);
   const defenseBase=Math.max(0,target.defVal);
   const defense=effectiveDefense(defenseBase,landPct);
@@ -5260,7 +5251,8 @@ function heroAttack(){
   // Выпад делает только бьющий герой: выдвигается вверх-влево, к вражескому строю.
   b.anim={who:'hero',idx:b.heroIdx,t:1,lunge:18,dx:-10};
   pushLog(combatLog(h.def.name,genderVerb(h.def.name,'ударил','ударила'),weaponText,attack,defense,dmg,target.name),C_HERO,'hero');
-  if(landPct>0) pushLog(battleLandEffectText(b,'enemy',enemyIdx).log,C_NEUTRAL,'neutral');
+  if(landPct) pushLog(battleLandEffectText(b,'enemy',enemyIdx).log,C_NEUTRAL,'neutral');
+  if(attackerWater&&!(landPct<0)) pushLog(battleLandEffectText(b,'hero',b.heroIdx).log,C_NEUTRAL,'neutral');
   if(school.schools.length){
     pushLog('Школа '+school.schools.map(schoolName).join(' + ')+': '+school.effects.join(', ')+
       (school.bonus?' · +'+school.bonus+' урона':''),schoolColor(school.schools[0]),'hero');
@@ -5285,7 +5277,7 @@ function heroAttack(){
     nextTurn();
     return true;
   }
-  b.replyChain={enemyIdx,heroIdx:b.heroIdx,fast:isFastEnemy(target,h),bonusDone:false};
+  b.replyChain={enemyIdx,heroIdx:b.heroIdx,fast:isFastEnemy(target,h,b),bonusDone:false};
   schedulePhaseTimer(b,420,()=>beginEnemyReply(b));
   return true;
 }
@@ -5318,6 +5310,8 @@ function enemyAct(b,idx){
   // Та же замороженная формула: урон = max(0, атака - защита), без процентов и случайных множителей.
   const attack=Math.max(1,Math.round((variantSpell?(variantSpell.power||8):(Number(m.atk)||1))+
     (magicHit?(Number(m.magicBonus)||0):0)+(m.heavyBlow?4:0)));
+  const attackerWater=landPctForCell(b,ensureBattleEnemyCell(b,idx).col,
+    ensureBattleEnemyCell(b,idx).row)<0;
   const landPct=battleLandPct(b,'hero',hIdx);
   const defenseBase=Math.max(0,heroDef(h));
   const defense=effectiveDefense(defenseBase,landPct);
@@ -5325,7 +5319,8 @@ function enemyAct(b,idx){
   const verb=magicHit?genderVerb(m.name,'колдовал','колдовала')+' чарами':attackVerb(m);
   b.lastHit={attacker:m.name,weapon:magicHit?'чары':attackVerb(m),raw:attack,defense,defenseBase,landPct,final:dmg,crit:false};
   pushLog(combatLog(m.name,verb,'',attack,defense,dmg,h.def.name),C_ENEMY,'enemy');
-  if(landPct>0) pushLog(battleLandEffectText(b,'hero',hIdx).log,C_NEUTRAL,'neutral');
+  if(landPct) pushLog(battleLandEffectText(b,'hero',hIdx).log,C_NEUTRAL,'neutral');
+  if(attackerWater&&!(landPct<0)) pushLog(battleLandEffectText(b,'enemy',idx).log,C_NEUTRAL,'neutral');
   h.hp=Math.max(0,h.hp-dmg);
   /* Выдержанный удар качает защиту; полностью заблокированный — уклонение. */
   if(dmg>0&&h.hp>0) awardSkill(h,'defense');
@@ -5844,8 +5839,7 @@ function addReinforcement(b){
     b.enemies.push(e);
     const ri=b.enemies.length-1, cell=battleEnemyCell(ri);
     e.cellCol=cell.col; e.cellRow=cell.row;
-    if(b.terrain&&b.terrain[cell.row]&&b.terrain[cell.row][cell.col]==='water') ensureBattleEnemyCell(b,ri);
-    const speed=Math.max(1,monsterSpeedValue(e));
+    const speed=battleUnitSpeed(b,'enemy',ri);
     b.units.push({side:'enemy',idx:b.enemies.length-1,speed,next:b.clock+100/speed});
     b.order=b.units.slice().sort((a,c)=>a.next-c.next);
     pushLog('Подкрепление: '+e.name+' вступает в бой.',C_ENEMY,'enemy');
@@ -10629,10 +10623,11 @@ function drawBattleGrid(b){
   }
   // Надпись эффекта местности активного героя — справа от бейджа «ХОД ОТРЯДА».
   const land=battleLandEffectText(b,'hero',b.heroIdx);
+  const negative=land.pct<0;
   const labelW=150, labelX=right-labelW, labelY=12;
   roundRect(labelX,labelY,labelW,22,6); ctx.fillStyle='rgba(6,8,18,.86)'; ctx.fill();
-  ctx.strokeStyle='rgba(251,191,36,.35)'; ctx.lineWidth=1; ctx.stroke();
-  fitText(land.short,labelW-12,10,'#fde68a',labelX+6,labelY+11);
+  ctx.strokeStyle=negative?'rgba(248,113,113,.45)':'rgba(251,191,36,.35)'; ctx.lineWidth=1; ctx.stroke();
+  fitText(land.short,labelW-12,10,negative?'#fca5a5':'#fde68a',labelX+6,labelY+11);
 }
 function drawBattle(now,dt){
   const b=game.battle;
@@ -11774,6 +11769,9 @@ window.__mm6Debug={
       heroes:party().map((h,i)=>point(ensureBattleHeroCell(b,i))),
       enemies:(b?b.enemies:[]).map((e,i)=>point(ensureBattleEnemyCell(b,i))),
       active:{hero:b?b.heroIdx:0,land:b?battleLandPct(b,'hero',b.heroIdx):0,
+        speed:b?battleUnitSpeed(b,'hero',b.heroIdx):1,
+        defenseBase:b&&party()[b.heroIdx]?Math.max(0,heroDef(party()[b.heroIdx])):0,
+        defense:b&&party()[b.heroIdx]?effectiveDefense(Math.max(0,heroDef(party()[b.heroIdx])),battleLandPct(b,'hero',b.heroIdx)):0,
         text:b&&party()[b.heroIdx]?battleLandEffectText(b,'hero',b.heroIdx):null},
       fade:{alpha:+Number(fadeState.alpha||0).toFixed(3),dir:fadeState.dir,speed:fadeState.speed},
       lastHit:b&&b.lastHit?Object.assign({},b.lastHit):null
