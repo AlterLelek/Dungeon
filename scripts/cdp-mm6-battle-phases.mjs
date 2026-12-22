@@ -95,6 +95,8 @@ try {
       // Только первый герой жив и активен: так в логе ровно один атакующий герой.
       b.battleMode='duel'; b.duel={heroIdx:0,enemyIdx:0,initiator:'hero'};
       b.heroIdx=0; b.turn='hero'; b.busy=false; b.attacking=false; b.phase='idle'; b.targetIdx=0;
+      // Враг стоит в соседней клетке: после возврата в grid повторные удары доступны.
+      b.enemies[0].cellCol=13; b.enemies[0].cellRow=3;
       const cap=[], orig=b.log.push.bind(b.log);
       b.log.push=(e)=>{cap.push(e.text);return orig(e);};
       const t0=performance.now(), phaseLog=[];
@@ -148,6 +150,8 @@ try {
       g.party.forEach((h,i)=>{h.hp=i===0?9999:0;h.maxHp=9999;h.mp=999;h.maxMp=999;});
       b.battleMode='duel'; b.duel={heroIdx:0,enemyIdx:0,initiator:'hero'};
       b.heroIdx=0; b.turn='hero'; b.busy=false; b.attacking=false; b.phase='idle'; b.targetIdx=0;
+      // Враг стоит в соседней клетке: после возврата в grid повторные удары доступны.
+      b.enemies[0].cellCol=13; b.enemies[0].cellRow=3;
       const cap=[], orig=b.log.push.bind(b.log);
       b.log.push=(e)=>{cap.push(e.text);return orig(e);};
       const t0=performance.now(), phaseLog=[];
@@ -183,6 +187,115 @@ try {
       return {phaseLog,hits,cap,beforeQuiet,afterQuiet,
         heroName:g.party[0].def.name,enemyName:b.enemies[0].name,
         finalPhase:b.phase,finalTurn:b.turn};
+    })()`);
+  }
+
+  // Бой трёх героев с одним врагом: после каждого ответа врага ход обязан
+  // перейти следующему герою, а вид вернуться на сетку grid.
+  async function runRotation(speed, acts, turns = 6) {
+    return ev(`(async()=>{
+      const d=window.__mm6Debug, wait=ms=>new Promise(r=>setTimeout(r,ms));
+      const state=()=>window.__mm6State();
+      const isIdleHero=bb=>!!bb&&!bb.end&&bb.turn==='hero'&&bb.phase==='idle'&&!bb.busy&&!bb.attacking;
+      if(state().battle) d.closeBattle();
+      const mk=()=>({name:'Мышь',alive:true,hp:100000,maxHp:100000,atk:10,defVal:0,
+        speed:${speed},acts:${acts},def:{},gold:[0,0]});
+      const b=d.startBattle([mk()]);
+      if(!b) return {error:'бой не начался'};
+      const g=state();
+      g.party.forEach(h=>{h.hp=9999;h.maxHp=9999;h.mp=999;h.maxMp=999;});
+      const hero0=b.units.find(u=>u.side==='hero'&&u.idx===0);
+      b.turn='hero'; b.heroIdx=0; b.turnIndex=hero0?b.units.indexOf(hero0):0;
+      b.busy=false; b.attacking=false; b.phase='idle'; b.targetIdx=0;
+      b.battleMode='grid'; b.duel=null;
+      const cap=[], orig=b.log.push.bind(b.log);
+      b.log.push=(e)=>{cap.push(e.text);return orig(e);};
+      const t0=performance.now(), phaseLog=[];
+      let trackedPhase=b.phase;
+      Object.defineProperty(b,'phase',{configurable:true,
+        get(){return trackedPhase;},
+        set(v){ if(v!==trackedPhase){ trackedPhase=v; phaseLog.push({t:Math.round(performance.now()-t0),phase:v,mode:b.battleMode}); } }});
+      const waitHero=async()=>{
+        const end=Date.now()+8000;
+        while(Date.now()<end){
+          const bb=state().battle;
+          if(isIdleHero(bb)) return bb;
+          await wait(20);
+        }
+        return state().battle;
+      };
+      const list=[];
+      for(let t=0;t<${turns};t++){
+        const bb=await waitHero();
+        if(!bb||bb.end) break;
+        const beforeIdx=bb.heroIdx;
+        const h=g.party[beforeIdx]||null;
+        const e=bb.enemies[0];
+        if(h&&e){
+          const ec=Number.isInteger(e.cellCol)?e.cellCol:2, er=Number.isInteger(e.cellRow)?e.cellRow:2;
+          h.cellCol=ec+1<15?ec+1:ec-1; h.cellRow=er;
+        }
+        const modeBefore=bb.battleMode, phaseBefore=bb.phase;
+        const logStart=cap.length, phaseStart=phaseLog.length;
+        const qBefore=d.turnQueueReport();
+        const ok=d.heroAttack();
+        const startState={mode:bb.battleMode,phase:bb.phase};
+        const after=await waitHero();
+        const afterIdx=after?after.heroIdx:-1;
+        const newLogs=cap.slice(logStart);
+        const phaseSlice=phaseLog.slice(phaseStart);
+        const phases=phaseSlice.map(p=>p.phase);
+        const gridModes=phaseSlice.filter(p=>p.phase==='grid').map(p=>p.mode);
+        const qAfter=d.turnQueueReport();
+        list.push({t,beforeIdx,afterIdx,ok,modeBefore,phaseBefore,startState,
+          modeAfter:after?after.battleMode:null,phaseAfter:after?after.phase:null,
+          turnAfter:after?after.turn:null,busyAfter:!!(after&&after.busy),
+          attackingAfter:!!(after&&after.attacking),
+          heroName:h?h.def.name:null,
+          afterHeroName:after&&g.party[afterIdx]?g.party[afterIdx].def.name:null,
+          queueBefore:qBefore?qBefore.rows.slice(0,3).map(r=>({hero:r.hero,enemy:r.enemy,active:r.active,name:r.name})):[],
+          queueAfter:qAfter?qAfter.rows.slice(0,3).map(r=>({hero:r.hero,enemy:r.enemy,active:r.active,name:r.name})):[],
+          phases,gridModes,heroHits:newLogs.filter(x=>x.includes('Мышь получила')&&x.includes('урона.')).length,
+          enemyHits:newLogs.filter(x=>x.includes('Мышь ')&&x.includes(' нанесла ')&&x.includes('урона.')).length,
+          fastLogs:newLogs.filter(x=>x.includes('Быстрый враг бьёт дважды.')).length,
+          logs:newLogs});
+        if(!after||after.end) break;
+      }
+      return {turns:list,names:g.party.map(h=>h.def.name)};
+    })()`);
+  }
+
+  // Залипшая фаза дольше 1000 мс должна принудительно сбрасываться watchdog'ом.
+  async function runStall() {
+    return ev(`(async()=>{
+      const d=window.__mm6Debug, wait=ms=>new Promise(r=>setTimeout(r,ms));
+      const state=()=>window.__mm6State();
+      const isIdleHero=bb=>!!bb&&!bb.end&&bb.turn==='hero'&&bb.phase==='idle'&&!bb.busy&&!bb.attacking;
+      if(state().battle) d.closeBattle();
+      const mk=()=>({name:'Мышь',alive:true,hp:100000,maxHp:100000,atk:1,defVal:0,
+        speed:1,acts:1,def:{},gold:[0,0]});
+      const b=d.startBattle([mk()]);
+      if(!b) return {error:'бой не начался'};
+      const g=state();
+      g.party.forEach(h=>{h.hp=9999;h.maxHp=9999;});
+      let guard=Date.now()+4000, bb=state().battle;
+      while(Date.now()<guard&&!isIdleHero(bb)){ await wait(20); bb=state().battle; }
+      const before=b.heroIdx;
+      if(b.phaseTimer!=null) clearTimeout(b.phaseTimer);
+      if(b.attackTimer!=null) clearTimeout(b.attackTimer);
+      b.phaseTimer=null; b.attackTimer=null;
+      b.phase='hero_attack'; b.attacking=true; b.busy=true;
+      const t0=performance.now();
+      let resetAt=null;
+      guard=Date.now()+3200;
+      while(Date.now()<guard){
+        const s=state().battle;
+        if(s&&isIdleHero(s)&&s.heroIdx!==before){ resetAt=Math.round(performance.now()-t0); break; }
+        await wait(25);
+      }
+      const s=state().battle;
+      return {before,after:s?s.heroIdx:-1,mode:s?s.battleMode:null,phase:s?s.phase:null,
+        turn:s?s.turn:null,busy:!!(s&&s.busy),attacking:!!(s&&s.attacking),resetAt};
     })()`);
   }
 
@@ -303,6 +416,62 @@ try {
     fHero >= 0 && fReply > fHero && fBonusIdx > fReply && fAfterBonus[0] === 'grid' &&
     fTrace.filter(p => p === 'enemy_bonus').length === 1 && fIdle > fBonusIdx,
     JSON.stringify({trace: fTrace}));
+
+  // 4. Три героя + обычный враг: строгая смена heroIdx после каждого ответа,
+  // возврат в grid, активная строка очереди совпадает с новым героем.
+  const rotNormal = await runRotation(1, 1, 6);
+  const nt = rotNormal.turns || [];
+  const nSeq = nt.map(t => t.beforeIdx);
+  const normalRotOk = !rotNormal.error && nt.length === 6 &&
+    nt.every(t => t.ok && t.modeAfter === 'grid' && t.phaseAfter === 'idle' &&
+      t.turnAfter === 'hero' && !t.busyAfter && !t.attackingAfter &&
+      t.afterIdx !== t.beforeIdx && t.afterIdx >= 0 &&
+      t.heroHits === 1 && t.enemyHits === 1 && t.fastLogs === 0 &&
+      t.phases.join('>') === 'hero_attack>enemy_reply>grid>idle' &&
+      t.gridModes.length === 1 && t.gridModes[0] === 'grid' &&
+      t.queueAfter[0] && t.queueAfter[0].active && t.queueAfter[0].hero === t.afterIdx) &&
+    nt.every((t, i) => i === 0 || t.beforeIdx === nt[i - 1].afterIdx) &&
+    new Set(nSeq.slice(0, 3)).size === 3;
+  check('3 героя + обычный враг: после ответа ход у следующего героя, вид grid',
+    normalRotOk,
+    JSON.stringify({names: rotNormal.names, seq: nSeq, next: nt.map(t => t.afterIdx),
+      turns: nt.map(t => ({hero: t.heroName, next: t.afterHeroName, mode: t.modeAfter,
+        phase: t.phaseAfter, phases: t.phases, gridModes: t.gridModes,
+        heroHits: t.heroHits, enemyHits: t.enemyHits, q: t.queueAfter[0]}))}));
+  const sameHeroCycle = nt.some((t, i) => i > 0 && t.beforeIdx === nt[i - 1].beforeIdx);
+  check('3 героя + обычный враг: нет цикла Паладин↔Мышь без смены heroIdx',
+    nt.length === 6 && !sameHeroCycle && nt.every(t => t.afterIdx !== t.beforeIdx),
+    JSON.stringify({seq: nSeq, sameHeroCycle}));
+
+  // 5. Три героя + быстрый враг: два ответа, затем следующий герой и grid.
+  const rotFast = await runRotation(99, 1, 6);
+  const ft = rotFast.turns || [];
+  const fSeq = ft.map(t => t.beforeIdx);
+  const fastRotOk = !rotFast.error && ft.length === 6 &&
+    ft.every(t => t.ok && t.modeAfter === 'grid' && t.phaseAfter === 'idle' &&
+      t.turnAfter === 'hero' && !t.busyAfter && !t.attackingAfter &&
+      t.afterIdx !== t.beforeIdx && t.afterIdx >= 0 &&
+      t.heroHits === 1 && t.enemyHits === 2 && t.fastLogs === 1 &&
+      t.phases.join('>') === 'hero_attack>enemy_reply>enemy_bonus>grid>idle' &&
+      t.gridModes.length === 1 && t.gridModes[0] === 'grid' &&
+      t.queueAfter[0] && t.queueAfter[0].active && t.queueAfter[0].hero === t.afterIdx) &&
+    ft.every((t, i) => i === 0 || t.beforeIdx === ft[i - 1].afterIdx) &&
+    new Set(fSeq.slice(0, 3)).size === 3;
+  check('3 героя + быстрый враг: 2 ответа → следующий герой → grid, удары не продолжаются',
+    fastRotOk,
+    JSON.stringify({names: rotFast.names, seq: fSeq, next: ft.map(t => t.afterIdx),
+      turns: ft.map(t => ({hero: t.heroName, next: t.afterHeroName, mode: t.modeAfter,
+        phase: t.phaseAfter, phases: t.phases, gridModes: t.gridModes,
+        heroHits: t.heroHits, enemyHits: t.enemyHits,
+        fastLogs: t.fastLogs, q: t.queueAfter[0]}))}));
+
+  // 6. Залипшая фаза hero_attack без таймера: watchdog сбрасывает в grid + idle.
+  const stall = await runStall();
+  check('залипшая фаза hero_attack сбрасывается watchdog за ~1000 мс в grid + idle',
+    !stall.error && stall.before !== stall.after && stall.mode === 'grid' &&
+    stall.phase === 'idle' && stall.turn === 'hero' && !stall.busy && !stall.attacking &&
+    stall.resetAt != null && stall.resetAt >= 900 && stall.resetAt <= 2400,
+    JSON.stringify(stall));
 
   await ev(`window.__mm6Debug.closeBattle(); true`);
   console.log(failures ? `BATTLE PHASES CHECKS FAILED (${failures})` : 'BATTLE PHASES CHECKS PASSED');

@@ -1075,6 +1075,7 @@ const LAND_EFFECT_PCT={grass:10,forest:30,swamp:20,stone:40,water:-10};
 const LAND_EFFECT_NAME={grass:'Поле',forest:'Лес',swamp:'Болото',stone:'Скалы',water:'Вода'};
 /* Плавное затемнение поля боя и карты: alpha меняется на dir*speed за миллисекунду. */
 const BATTLE_FADE_MS=300;
+const BATTLE_PHASE_STALL_MS=1000;
 let fadeState={alpha:0,dir:0,speed:1/BATTLE_FADE_MS};
 let fadeAfterBlack=null, fadeAfterClear=null;
 //Прежняя сводная панель врага: одна плашка сверху, но с расширенными данными.
@@ -4912,6 +4913,45 @@ function finishAction(b,token,ms){
     nextTurn({turn,seq:token});
   });
 }
+function battleReturnToGrid(b){
+  if(!b) return false;
+  if(b.battleMode==='duel') settleDuel(b);
+  if(b.battleMode!=='duel') return false;
+  b.battleMode='grid';
+  b.duel=null;
+  clearArmedAction();
+  updateParty(); updateControls();
+  return true;
+}
+function nextHeroInQueue(b,fromIdx){
+  if(!b) return -1;
+  const list=Array.isArray(b.order)&&b.order.length?b.order:(Array.isArray(b.units)?b.units:[]);
+  if(!list.length) return -1;
+  const start=list.findIndex(u=>u&&u.side==='hero'&&u.idx===fromIdx);
+  for(let step=1;step<=list.length;step++){
+    const u=list[(start+step+list.length)%list.length];
+    if(!u||u.side!=='hero') continue;
+    const h=party()[u.idx];
+    if(h&&h.hp>0) return u.idx;
+  }
+  return -1;
+}
+function beginHeroTurn(b,idx){
+  if(!b) return false;
+  const h=party()[idx];
+  if(!h||h.hp<=0) return false;
+  if(h.poison>0&&h.hp>0){
+    const pd=Math.min(h.poison,h.hp); h.hp-=pd;
+    pushLog('Яд снимает '+pd+' HP с '+heroName(h)+'.',C_ENEMY,'enemy');
+  }
+  tickFloorBurn(b); tickStatuses(h); tickSkillCooldowns();
+  b.turn='hero'; b.heroIdx=idx; b.lastHeroIdx=idx; b.busy=false;
+  b.attacking=false;
+  clearPhaseTimer(b);
+  b.phase='idle';
+  updateParty(); updateControls();
+  return true;
+}
 function nextTurn(expected){
   const b=game&&game.battle; if(!b||b.end) return;
   if(b.inNextTurn) return;
@@ -4930,7 +4970,21 @@ function nextTurn(expected){
     b.actSeq=(Number(b.actSeq)||0)+1;
     b.actionTurn=null;
     clearArmedAction();
-    if(b.battleMode==='duel') settleDuel(b);
+    // Любая передача хода возвращает вид на сетку 15×8, дуэль была только выпадом.
+    if(b.battleMode==='duel') battleReturnToGrid(b);
+    if(expected&&Number.isInteger(expected.nextHeroAfter)){
+      if(checkBattleEnd()) return;
+      const heroIdx=nextHeroInQueue(b,expected.nextHeroAfter);
+      if(heroIdx>=0){
+        const hu=b.units.find(x=>x.side==='hero'&&x.idx===heroIdx);
+        if(hu){
+          b.clock=hu.next; b.turnIndex=b.units.indexOf(hu);
+          hu.next+=100/battleUnitSpeed(b,'hero',heroIdx);
+        }
+        beginHeroTurn(b,heroIdx);
+        return;
+      }
+    }
     let guard=0;
     while(guard++<240){
       if(checkBattleEnd()) return;
@@ -4949,17 +5003,8 @@ function nextTurn(expected){
       b.clock=u.next; b.turnIndex=b.units.indexOf(u);
       u.next+=100/speed;
       if(u.side==='hero'){
-        const h=party()[u.idx];
-        if(h.poison>0&&h.hp>0){
-          const pd=Math.min(h.poison,h.hp); h.hp-=pd;
-          pushLog('Яд снимает '+pd+' HP с '+heroName(h)+'.',C_ENEMY,'enemy');
-        }
-        tickFloorBurn(b); tickStatuses(h); tickSkillCooldowns();
-        b.turn='hero'; b.heroIdx=u.idx; b.lastHeroIdx=u.idx; b.busy=false;
-        b.attacking=false;
-        clearPhaseTimer(b);
-        b.phase='idle';
-        updateParty(); updateControls(); return;
+        beginHeroTurn(b,u.idx);
+        return;
       }
       const m=b.enemies[u.idx];
       // Яд от заклинаний, трав и жидкостей должен наносить видимый урон в ход врага.
@@ -5001,6 +5046,23 @@ function nextTurn(expected){
   } finally {
     b.inNextTurn=false;
   }
+}
+function checkBattlePhaseStall(now){
+  const b=game&&game.battle;
+  if(!b||b.end){ if(b){ b.phaseWatchAt=0; b.phaseWatchName=''; } return; }
+  const timed=b.phase==='hero_attack'||b.phase==='enemy_reply'||b.phase==='enemy_bonus';
+  if(!timed){ b.phaseWatchAt=0; b.phaseWatchName=b.phase||''; return; }
+  if(b.phaseWatchName!==b.phase||!b.phaseWatchAt){ b.phaseWatchName=b.phase; b.phaseWatchAt=now; return; }
+  if(now-b.phaseWatchAt<BATTLE_PHASE_STALL_MS) return;
+  const fromHero=Number.isInteger(b.heroIdx)?b.heroIdx:0;
+  b.phaseWatchAt=0; b.phaseWatchName='';
+  clearPhaseTimer(b);
+  b.attacking=false; b.busy=false; b.replyChain=null;
+  if(b.battleMode==='duel') battleReturnToGrid(b);
+  b.phase='idle';
+  clearArmedAction();
+  updateParty(); updateControls();
+  nextTurn({nextHeroAfter:fromHero});
 }
 function instrumental(name){
   const table={'Кулаки':'Кулаками','Кинжал':'Кинжалом','Меч':'Мечом','Топор':'Топором','Молот':'Молотом',
@@ -5151,8 +5213,12 @@ function finishReplyChain(b){
   if(!b||b.end) return;
   clearPhaseTimer(b);
   b.attacking=false;
+  // Ответы закончились: сразу возвращаем вид на сетку 15×8, затем фаза grid.
+  if(b.battleMode==='duel') battleReturnToGrid(b);
   b.phase='grid';
   const token=Number(b.actSeq)||0;
+  const chain=b.replyChain;
+  const fromHero=chain&&Number.isInteger(chain.heroIdx)?chain.heroIdx:(Number.isInteger(b.heroIdx)?b.heroIdx:0);
   schedulePhaseTimer(b,460,()=>{
     if(!b||!game||game.battle!==b||b.end) return;
     if(Number(b.actSeq)!==token) return;
@@ -5160,7 +5226,7 @@ function finishReplyChain(b){
     b.replyChain=null;
     b.attacking=false;
     b.phase='grid';
-    nextTurn();
+    nextTurn({nextHeroAfter:fromHero});
   });
 }
 function scheduleBonusReply(b,token){
@@ -5207,10 +5273,11 @@ function beginEnemyReply(b){
   if(!chain){ b.phase='idle'; return; }
   if(chain.token!=null&&Number(b.actSeq)!==Number(chain.token)) return;
   const m=b.enemies[chain.enemyIdx];
+  const fromHero=Number.isInteger(chain.heroIdx)?chain.heroIdx:(Number.isInteger(b.heroIdx)?b.heroIdx:0);
   if(!m||!m.alive||!aliveHeroes().length){
     clearPhaseTimer(b);
     b.replyChain=null; b.phase='grid'; b.attacking=false;
-    nextTurn();
+    nextTurn({nextHeroAfter:fromHero});
     return;
   }
   advanceEnemyInitiative(b,chain.enemyIdx,chain.heroIdx);
@@ -5221,7 +5288,7 @@ function beginEnemyReply(b){
   if(!enemyAct(b,chain.enemyIdx)){
     clearPhaseTimer(b);
     b.replyChain=null; b.phase='grid'; b.attacking=false; b.busy=false;
-    nextTurn();
+    nextTurn({nextHeroAfter:fromHero});
   }
 }
 function heroAttack(){
@@ -5296,10 +5363,11 @@ function heroAttack(){
   if(checkBattleEnd()){ clearPhaseTimer(b); b.attacking=false; b.phase='idle'; b.replyChain=null; return true; }
   if(target.hp<=0||!target.alive){
     clearPhaseTimer(b);
-    b.phase='idle';
+    const fromHero=b.heroIdx;
+    b.phase='grid';
     b.replyChain=null;
     b.attacking=false;
-    nextTurn();
+    nextTurn({nextHeroAfter:fromHero});
     return true;
   }
   b.replyChain={enemyIdx,heroIdx:b.heroIdx,fast:isFastEnemy(target,h,b),bonusDone:false,token:Number(token)||0};
@@ -5338,7 +5406,6 @@ function enemyAct(b,idx){
     awardSkill(h,'dodge'); b.anim={who:'enemy',idx,t:1,lunge:8}; sfx('miss');
     if(bonusHit){
       clearPhaseTimer(b);
-      b.phase='grid';
       finishReplyChain(b);
       return true;
     }
@@ -5380,7 +5447,6 @@ function enemyAct(b,idx){
   // передаём ход — старые таймеры фаз сняты, продолжения ударов нет.
   if(bonusHit){
     clearPhaseTimer(b);
-    b.phase='grid';
     finishReplyChain(b);
     return true;
   }
@@ -11158,7 +11224,7 @@ function loop(now){
   weather.setSeason(season, Object.assign({}, SEASON_WEATHER[season]||{}, { cycleSteps: weatherCycleSteps() }));
   weather.update(dt);
   if(!game.battle) updateWildlife(dt,now);
-  if(game.battle) drawBattle(now,dt); else drawMap(now);
+  if(game.battle){ checkBattlePhaseStall(now); drawBattle(now,dt); } else drawMap(now);
 }
 requestAnimationFrame(loop);
 

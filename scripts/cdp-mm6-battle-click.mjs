@@ -186,6 +186,12 @@ try {
     s2.targetIdx === 1 && !s2.armed && s2.hp[1] === s1.hp[1] && s2.mp[s2.heroIdx] === s1.mp[s1.heroIdx],
     JSON.stringify({ target: s2.targetIdx, hp: s2.hp, mp: s2.mp }));
 
+  // После ответа врага бой возвращается на сетку и ход переходит следующему герою:
+  // ставим выбранного врага в соседнюю клетку, чтобы удар в сетке был в пределах дальности.
+  await ev(`(()=>{const g=window.__mm6State(),b=g.battle,h=g.party[b.heroIdx],e=b.enemies[1];
+    e.cellCol=h.cellCol+1<15?h.cellCol+1:h.cellCol-1; e.cellRow=h.cellRow;
+    return {heroIdx:b.heroIdx,mode:b.battleMode,phase:b.phase};})()`);
+
   // Ключевой сценарий: атака по уже выбранной цели бьёт без второго клика по врагу.
   await clickChip('attack');
   const s3 = await state();
@@ -241,6 +247,10 @@ try {
     afterArrows.targetIdx !== beforeArrows.targetIdx && !afterArrows.armed,
     JSON.stringify({ from: beforeArrows.targetIdx, to: afterArrows.targetIdx }));
 
+  // На сетке удар в упор доступен только по цели рядом с активным героем:
+  // ставим выбранного стрелками врага в соседнюю клетку перед пробелом.
+  await ev(`(()=>{const g=window.__mm6State(),b=g.battle,h=g.party[b.heroIdx],e=b.enemies[${afterArrows.targetIdx}];
+    e.cellCol=h.cellCol+1<15?h.cellCol+1:h.cellCol-1; e.cellRow=h.cellRow; return true;})()`);
   const beforeSpace = await state();
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: ' ', code: 'Space', windowsVirtualKeyCode: 32, nativeVirtualKeyCode: 32 });
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: ' ', code: 'Space', windowsVirtualKeyCode: 32, nativeVirtualKeyCode: 32 });

@@ -198,9 +198,13 @@ try {
     JSON.stringify({ target: switched.targetIdx, mp: switched.mp, hp: switched.hp }));
 
   // После гибели цели при двух живых врагах цель переходит на первого живого.
-  await ev(`(()=>{const b=window.__mm6State().battle;
+  await ev(`(()=>{const g=window.__mm6State(),b=g.battle;
     b.enemies.push({name:'Третий',alive:true,hp:100000,maxHp:100000,atk:1,defVal:0,speed:1,def:{},gold:[0,0]});
-    b.enemies[b.targetIdx].hp=1;return true;})()`);
+    b.enemies[b.targetIdx].hp=1;
+    // После каждого хода бой возвращается на сетку: ставим цель в соседнюю клетку для удара.
+    const h=g.party[b.heroIdx],e=b.enemies[b.targetIdx];
+    e.cellCol=h.cellCol+1<15?h.cellCol+1:h.cellCol-1; e.cellRow=h.cellRow;
+    return true;})()`);
   await clickChip('attack');
   const killed = await state();
   check('после гибели цели выбран первый живой враг',
