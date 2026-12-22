@@ -97,7 +97,12 @@ try {
       b.heroIdx=0; b.turn='hero'; b.busy=false; b.attacking=false; b.phase='idle'; b.targetIdx=0;
       const cap=[], orig=b.log.push.bind(b.log);
       b.log.push=(e)=>{cap.push(e.text);return orig(e);};
-      const samples=[], t0=performance.now();
+      const t0=performance.now(), phaseLog=[];
+      let trackedPhase=b.phase;
+      Object.defineProperty(b,'phase',{configurable:true,
+        get(){return trackedPhase;},
+        set(v){ if(v!==trackedPhase){ trackedPhase=v; phaseLog.push({t:Math.round(performance.now()-t0),phase:v}); } }});
+      const samples=[];
       const sample=()=>{
         const s=state(), bb=s.battle; if(!bb) return;
         samples.push({t:Math.round(performance.now()-t0),phase:bb.phase,turn:bb.turn,
@@ -122,9 +127,62 @@ try {
       }
       sample();
       const s=state(), bb=s.battle;
-      return {samples,cap,heroName:s.party[0].def.name,enemyName:bb.enemies[0].name,
+      return {samples,cap,phaseLog,heroName:s.party[0].def.name,enemyName:bb.enemies[0].name,
         finalPhase:bb.phase,finalTurn:bb.turn,finalBusy:!!bb.busy,finalAttacking:!!bb.attacking,
         finalTimerSet:bb.phaseTimer!=null,finalHeroIdx:bb.heroIdx};
+    })()`);
+  }
+
+  // Один удар героя без спама: после возврата хода ждём тишину и проверяем,
+  // что удары не продолжаются, а фазы сброшены в grid → idle.
+  async function runOnce(speed, acts, quietMs = 1400) {
+    return ev(`(async()=>{
+      const d=window.__mm6Debug, wait=ms=>new Promise(r=>setTimeout(r,ms));
+      const state=()=>window.__mm6State();
+      if(state().battle) d.closeBattle();
+      const mk=()=>({name:'Враг',alive:true,hp:100000,maxHp:100000,atk:30,defVal:0,
+        speed:${speed},acts:${acts},def:{},gold:[0,0]});
+      const b=d.startBattle([mk()]);
+      if(!b) return {error:'бой не начался'};
+      const g=state();
+      g.party.forEach((h,i)=>{h.hp=i===0?9999:0;h.maxHp=9999;h.mp=999;h.maxMp=999;});
+      b.battleMode='duel'; b.duel={heroIdx:0,enemyIdx:0,initiator:'hero'};
+      b.heroIdx=0; b.turn='hero'; b.busy=false; b.attacking=false; b.phase='idle'; b.targetIdx=0;
+      const cap=[], orig=b.log.push.bind(b.log);
+      b.log.push=(e)=>{cap.push(e.text);return orig(e);};
+      const t0=performance.now(), phaseLog=[];
+      let trackedPhase=b.phase;
+      Object.defineProperty(b,'phase',{configurable:true,
+        get(){return trackedPhase;},
+        set(v){ if(v!==trackedPhase){ trackedPhase=v; phaseLog.push({t:Math.round(performance.now()-t0),phase:v}); } }});
+      const hits=[];
+      let prevE=b.enemies[0].hp, prevH=g.party[0].hp;
+      const sampler=setInterval(()=>{
+        const s=state(), bb=s.battle; if(!bb) return;
+        const e=bb.enemies[0].hp, h=s.party[0].hp, phase=bb.phase;
+        if(e<prevE) hits.push({t:Math.round(performance.now()-t0),side:'H',phase});
+        if(h<prevH) hits.push({t:Math.round(performance.now()-t0),side:'E',phase});
+        prevE=e; prevH=h;
+      },15);
+      d.heroAttack();
+      await wait(700);
+      const end=Date.now()+6000;
+      while(Date.now()<end){
+        const s=state(), bb=s.battle;
+        if(!bb||(bb.phase==='idle'&&bb.turn==='hero'&&!bb.busy&&!bb.attacking)) break;
+        await wait(20);
+      }
+      const beforeQuiet={hits:hits.length,cap:cap.length,
+        phase:b.phase,turn:b.turn,busy:!!b.busy,attacking:!!b.attacking,
+        timerSet:b.phaseTimer!=null,ehp:b.enemies[0].hp,hhp:g.party[0].hp};
+      await wait(${quietMs});
+      const afterQuiet={hits:hits.length,cap:cap.length,
+        phase:b.phase,turn:b.turn,busy:!!b.busy,attacking:!!b.attacking,
+        timerSet:b.phaseTimer!=null,ehp:b.enemies[0].hp,hhp:g.party[0].hp};
+      clearInterval(sampler);
+      return {phaseLog,hits,cap,beforeQuiet,afterQuiet,
+        heroName:g.party[0].def.name,enemyName:b.enemies[0].name,
+        finalPhase:b.phase,finalTurn:b.turn};
     })()`);
   }
 
@@ -144,12 +202,25 @@ try {
       ...heroHits.map(h => ({t: h.t, side: 'H'})),
       ...enemyHits.map(h => ({t: h.t, side: 'E'}))
     ].sort((a, c) => a.t - c.t).map(e => e.side).join('');
-    const phases = result.samples.map(s => s.phase);
+    const phaseTrace = (result.phaseLog || []).map(p => p.phase);
+    const phases = phaseTrace.length ? phaseTrace : result.samples.map(s => s.phase);
     return {heroHits, enemyHits, heroLogHits, enemyLogHits, fastLogs, events,
-      phases: [...new Set(phases)],
+      phases: [...new Set(phases)], phaseTrace,
       timers: {heroAttack: result.samples.some(s => s.phase === 'hero_attack' && s.timerSet),
         enemyReply: result.samples.some(s => s.phase === 'enemy_reply' && s.timerSet),
         enemyBonus: result.samples.some(s => s.phase === 'enemy_bonus' && s.timerSet)}};
+  }
+
+  function analyzeOnce(result) {
+    const cap = result.cap || [];
+    const heroLogHits = cap.filter(t =>
+      t.includes(result.heroName + ' ') && t.includes(result.enemyName + ' получил') && t.includes('урона.')).length;
+    const enemyLogHits = cap.filter(t =>
+      t.includes(result.enemyName + ' ') && t.includes(result.heroName + ' получил') && t.includes('урона.')).length;
+    const fastLogs = cap.filter(t => t.includes('Быстрый враг бьёт дважды.')).length;
+    return {heroLogHits, enemyLogHits, fastLogs,
+      hitSides: (result.hits || []).map(h => h.side).join(''),
+      trace: (result.phaseLog || []).map(p => p.phase)};
   }
 
   // 1. Обычный враг: на каждый удар героя ровно один ответ, затем ход возвращается герою.
@@ -188,6 +259,50 @@ try {
     fast.finalTurn === 'hero' && !fast.finalBusy && !fast.finalAttacking && !fast.finalTimerSet,
     JSON.stringify({phases: f.phases, timers: f.timers, final: {phase: fast.finalPhase,
       turn: fast.finalTurn, busy: fast.finalBusy, timerSet: fast.finalTimerSet}}));
+
+  // 3. Один удар без спама + пауза тишины: после ответа/парного удара ход
+  // возвращается герою, фаза сбрасывается в grid → idle, удары не продолжаются.
+  const normalOnce = await runOnce(1, 1);
+  const no = analyzeOnce(normalOnce);
+  const nTrace = no.trace;
+  const nHero = nTrace.indexOf('hero_attack'), nReply = nTrace.indexOf('enemy_reply');
+  const nGrid = nReply >= 0 ? nTrace.indexOf('grid', nReply) : -1;
+  const nIdle = nGrid >= 0 ? nTrace.indexOf('idle', nGrid) : -1;
+  check('обычный враг: 1 удар героя → 1 ответ → ход у героя, удары не продолжаются',
+    !normalOnce.error && no.heroLogHits === 1 && no.enemyLogHits === 1 && no.fastLogs === 0 &&
+    no.hitSides === 'HE' && normalOnce.beforeQuiet.hits === 2 && normalOnce.afterQuiet.hits === 2 &&
+    normalOnce.afterQuiet.cap === normalOnce.beforeQuiet.cap &&
+    normalOnce.afterQuiet.ehp === normalOnce.beforeQuiet.ehp &&
+    normalOnce.afterQuiet.hhp === normalOnce.beforeQuiet.hhp &&
+    normalOnce.afterQuiet.phase === 'idle' && normalOnce.afterQuiet.turn === 'hero' &&
+    !normalOnce.afterQuiet.busy && !normalOnce.afterQuiet.attacking && !normalOnce.afterQuiet.timerSet,
+    JSON.stringify({hits: no.hitSides, heroLog: no.heroLogHits, enemyLog: no.enemyLogHits,
+      beforeQuiet: normalOnce.beforeQuiet, afterQuiet: normalOnce.afterQuiet}));
+  check('обычный враг: фазы hero_attack → enemy_reply → grid → idle',
+    nHero >= 0 && nReply > nHero && nGrid > nReply && nIdle > nGrid && !nTrace.includes('enemy_bonus'),
+    JSON.stringify({trace: nTrace}));
+
+  const fastOnce = await runOnce(99, 1);
+  const fo = analyzeOnce(fastOnce);
+  const fTrace = fo.trace;
+  const fHero = fTrace.indexOf('hero_attack'), fReply = fTrace.indexOf('enemy_reply');
+  const fBonusIdx = fTrace.indexOf('enemy_bonus');
+  const fAfterBonus = fBonusIdx >= 0 ? fTrace.slice(fBonusIdx + 1) : [];
+  const fIdle = fBonusIdx >= 0 ? fTrace.indexOf('idle', fBonusIdx) : -1;
+  check('быстрый враг: 1 удар героя → 2 удара врага → ход у героя, удары не продолжаются',
+    !fastOnce.error && fo.heroLogHits === 1 && fo.enemyLogHits === 2 && fo.fastLogs === 1 &&
+    fo.hitSides === 'HEE' && fastOnce.beforeQuiet.hits === 3 && fastOnce.afterQuiet.hits === 3 &&
+    fastOnce.afterQuiet.cap === fastOnce.beforeQuiet.cap &&
+    fastOnce.afterQuiet.ehp === fastOnce.beforeQuiet.ehp &&
+    fastOnce.afterQuiet.hhp === fastOnce.beforeQuiet.hhp &&
+    fastOnce.afterQuiet.phase === 'idle' && fastOnce.afterQuiet.turn === 'hero' &&
+    !fastOnce.afterQuiet.busy && !fastOnce.afterQuiet.attacking && !fastOnce.afterQuiet.timerSet,
+    JSON.stringify({hits: fo.hitSides, heroLog: fo.heroLogHits, enemyLog: fo.enemyLogHits,
+      beforeQuiet: fastOnce.beforeQuiet, afterQuiet: fastOnce.afterQuiet}));
+  check('быстрый враг: после enemy_bonus фаза = grid',
+    fHero >= 0 && fReply > fHero && fBonusIdx > fReply && fAfterBonus[0] === 'grid' &&
+    fTrace.filter(p => p === 'enemy_bonus').length === 1 && fIdle > fBonusIdx,
+    JSON.stringify({trace: fTrace}));
 
   await ev(`window.__mm6Debug.closeBattle(); true`);
   console.log(failures ? `BATTLE PHASES CHECKS FAILED (${failures})` : 'BATTLE PHASES CHECKS PASSED');

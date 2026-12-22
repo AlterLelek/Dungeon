@@ -4864,8 +4864,9 @@ function clearAttackTimer(b){
 }
 function clearPhaseTimer(b){
   if(!b) return;
-  if(b.phaseTimer!=null){ clearTimeout(b.phaseTimer); b.phaseTimer=null; }
-  if(b.attackTimer===b.phaseTimer) b.attackTimer=null;
+  const timer=b.phaseTimer;
+  if(timer!=null){ clearTimeout(timer); b.phaseTimer=null; }
+  if(timer!=null&&b.attackTimer===timer) b.attackTimer=null;
 }
 function scheduleBattleTimer(b,ms,fn){
   if(!b) return null;
@@ -4922,7 +4923,9 @@ function nextTurn(expected){
   try {
     clearAttackTimer(b);
     b.attacking=false;
-    b.phase='idle';
+    // Защита от двойного входа: фазу уже сбросили в grid после ответа врага —
+    // не переключаем её повторно, пока ход не передан следующему бойцу.
+    if(b.phase!=='grid') b.phase='idle';
     b.replyChain=null;
     b.actSeq=(Number(b.actSeq)||0)+1;
     b.actionTurn=null;
@@ -4953,6 +4956,9 @@ function nextTurn(expected){
         }
         tickFloorBurn(b); tickStatuses(h); tickSkillCooldowns();
         b.turn='hero'; b.heroIdx=u.idx; b.lastHeroIdx=u.idx; b.busy=false;
+        b.attacking=false;
+        clearPhaseTimer(b);
+        b.phase='idle';
         updateParty(); updateControls(); return;
       }
       const m=b.enemies[u.idx];
@@ -5142,27 +5148,41 @@ function advanceEnemyInitiative(b,idx,heroIdx){
   u.next=base+100/speed;
 }
 function finishReplyChain(b){
-  if(!b) return;
+  if(!b||b.end) return;
+  clearPhaseTimer(b);
   b.attacking=false;
+  b.phase='grid';
+  const token=Number(b.actSeq)||0;
   schedulePhaseTimer(b,460,()=>{
     if(!b||!game||game.battle!==b||b.end) return;
+    if(Number(b.actSeq)!==token) return;
+    clearPhaseTimer(b);
     b.replyChain=null;
-    b.phase='idle';
     b.attacking=false;
+    b.phase='grid';
     nextTurn();
   });
 }
-function scheduleBonusReply(b){
-  if(!b||!b.replyChain) return finishReplyChain(b);
+function scheduleBonusReply(b,token){
+  if(!b||b.end) return;
   const chain=b.replyChain;
+  if(!chain) return finishReplyChain(b);
+  const m=b.enemies[chain.enemyIdx];
+  // Мёртвый враг или завершённый бой не запускают второй удар.
+  if(!m||!m.alive||!aliveHeroes().length) return finishReplyChain(b);
   chain.bonusDone=true;
+  clearPhaseTimer(b);
   b.phase='enemy_bonus';
   pushLog('Быстрый враг бьёт дважды.',C_ENEMY,'enemy');
   b.attacking=false;
+  const expectToken=token!=null?Number(token):(Number(b.actSeq)||0);
   schedulePhaseTimer(b,460,()=>{
     if(!b||!game||game.battle!==b||b.end) return;
-    const m=b.enemies[chain.enemyIdx];
-    if(!m||!m.alive||!aliveHeroes().length){ finishReplyChain(b); return; }
+    if(b.replyChain!==chain||b.phase!=='enemy_bonus') return;
+    if(Number(b.actSeq)!==expectToken) return;
+    clearPhaseTimer(b);
+    const target=b.enemies[chain.enemyIdx];
+    if(!target||!target.alive||!aliveHeroes().length){ finishReplyChain(b); return; }
     b.busy=false; b.attacking=false;
     if(!enemyAct(b,chain.enemyIdx)) finishReplyChain(b);
   });
@@ -5171,8 +5191,8 @@ function completeEnemyAct(b,token,m){
   if(!b) return;
   if(b.replyChain){
     const chain=b.replyChain;
-    if(b.phase==='enemy_reply'&&chain.fast&&!chain.bonusDone&&m&&m.alive&&aliveHeroes().length){
-      scheduleBonusReply(b);
+    if(b.phase==='enemy_reply'&&!b.end&&chain.fast&&!chain.bonusDone&&m&&m.alive&&aliveHeroes().length){
+      scheduleBonusReply(b,token);
       return;
     }
     finishReplyChain(b);
@@ -5182,11 +5202,14 @@ function completeEnemyAct(b,token,m){
 }
 function beginEnemyReply(b){
   if(!b||!game||game.battle!==b||b.end) return;
+  clearPhaseTimer(b);
   const chain=b.replyChain;
   if(!chain){ b.phase='idle'; return; }
+  if(chain.token!=null&&Number(b.actSeq)!==Number(chain.token)) return;
   const m=b.enemies[chain.enemyIdx];
   if(!m||!m.alive||!aliveHeroes().length){
-    b.replyChain=null; b.phase='idle'; b.attacking=false;
+    clearPhaseTimer(b);
+    b.replyChain=null; b.phase='grid'; b.attacking=false;
     nextTurn();
     return;
   }
@@ -5196,7 +5219,8 @@ function beginEnemyReply(b){
   b.attacking=false;
   b.busy=false;
   if(!enemyAct(b,chain.enemyIdx)){
-    b.replyChain=null; b.phase='idle'; b.attacking=false;
+    clearPhaseTimer(b);
+    b.replyChain=null; b.phase='grid'; b.attacking=false; b.busy=false;
     nextTurn();
   }
 }
@@ -5269,22 +5293,32 @@ function heroAttack(){
   if(target.hp<=0) onEnemyKilled(b,target);
   if(b.battleMode==='duel') settleDuel(b);
   sfx(dmg>0?'hit':'miss',school.schools[0]); updateParty();
-  if(checkBattleEnd()){ b.attacking=false; b.phase='idle'; b.replyChain=null; return true; }
+  if(checkBattleEnd()){ clearPhaseTimer(b); b.attacking=false; b.phase='idle'; b.replyChain=null; return true; }
   if(target.hp<=0||!target.alive){
+    clearPhaseTimer(b);
     b.phase='idle';
     b.replyChain=null;
     b.attacking=false;
     nextTurn();
     return true;
   }
-  b.replyChain={enemyIdx,heroIdx:b.heroIdx,fast:isFastEnemy(target,h,b),bonusDone:false};
-  schedulePhaseTimer(b,420,()=>beginEnemyReply(b));
+  b.replyChain={enemyIdx,heroIdx:b.heroIdx,fast:isFastEnemy(target,h,b),bonusDone:false,token:Number(token)||0};
+  const heroToken=Number(token)||0;
+  schedulePhaseTimer(b,420,()=>{
+    if(!b||!game||game.battle!==b||b.end) return;
+    const chain=b.replyChain;
+    if(!chain||Number(chain.token)!==heroToken) return;
+    if(Number(b.actSeq)!==heroToken) return;
+    if(b.phase!=='hero_attack') return;
+    beginEnemyReply(b);
+  });
   return true;
 }
 function enemyAct(b,idx){
   if(!b||!game||game.battle!==b||b.end) return false;
   if(b.phase!=='enemy_reply'&&b.phase!=='enemy_bonus') return false;
   if(b.busy||b.turn!=='enemy'||b.attacking) return false;
+  const bonusHit=b.phase==='enemy_bonus';
   const m=b.enemies[idx]; if(!m||!m.alive) return false;
   const targets=aliveHeroes(); if(!targets.length){ finishBattle(false); return true; }
   let h=settings.criticalAI?targets.slice().sort((a,c)=>a.hp-c.hp)[0]:pick(targets);
@@ -5302,6 +5336,12 @@ function enemyAct(b,idx){
     pushLog(m.name+' выпустил стрелу, но промахнулся по '+h.def.name+'.',C_NEUTRAL,'neutral');
     addBattleFloater(battleHeroPoint(b,hIdx),'мимо',C_NEUTRAL);
     awardSkill(h,'dodge'); b.anim={who:'enemy',idx,t:1,lunge:8}; sfx('miss');
+    if(bonusHit){
+      clearPhaseTimer(b);
+      b.phase='grid';
+      finishReplyChain(b);
+      return true;
+    }
     completeEnemyAct(b,token,m);
     return true;
   }
@@ -5334,8 +5374,16 @@ function enemyAct(b,idx){
   if(h.hp<=0) b.killerName=m.name;
   b.anim={who:'enemy',idx,t:1,lunge:16};
   sfx(dmg>0?'hit':'miss'); updateParty();
-  if(checkBattleEnd()){ b.attacking=false; b.phase='idle'; b.replyChain=null; return true; }
+  if(checkBattleEnd()){ clearPhaseTimer(b); b.attacking=false; b.phase='idle'; b.replyChain=null; return true; }
   if(b.battleMode==='duel') settleDuel(b);
+  // Второй удар быстрого врага: строго сбрасываем фазу в grid и только затем
+  // передаём ход — старые таймеры фаз сняты, продолжения ударов нет.
+  if(bonusHit){
+    clearPhaseTimer(b);
+    b.phase='grid';
+    finishReplyChain(b);
+    return true;
+  }
   completeEnemyAct(b,token,m);
   return true;
 }
