@@ -4509,30 +4509,95 @@ function effectiveDefense(baseDef,landPct){
   if(pct<0) return Math.max(0,base-1);
   return base+Math.round(base*pct/100);
 }
+/* --- Занятость клеток боя: одна клетка — не больше одного живого юнита --- */
+function battleCellInBounds(col,row){
+  const g=battleGrid;
+  return Number.isInteger(col)&&Number.isInteger(row)&&col>=0&&row>=0&&col<g.cols&&row<g.rows;
+}
+function battleStoredCell(unit){
+  if(!unit||!battleCellInBounds(unit.cellCol,unit.cellRow)) return null;
+  return {col:unit.cellCol,row:unit.cellRow};
+}
+function battleCellOccupant(b,col,row,ignore){
+  if(!battleCellInBounds(col,row)) return null;
+  const skip=ignore||{};
+  for(let i=0;i<party().length;i++){
+    if(skip.side==='hero'&&skip.idx===i) continue;
+    const h=party()[i]; if(!h||h.hp<=0) continue;
+    const c=battleStoredCell(h);
+    if(c&&c.col===col&&c.row===row) return {side:'hero',idx:i,unit:h};
+  }
+  for(let i=0;i<(b&&b.enemies?b.enemies.length:0);i++){
+    if(skip.side==='enemy'&&skip.idx===i) continue;
+    const e=b.enemies[i]; if(!e||!e.alive) continue;
+    const c=battleStoredCell(e);
+    if(c&&c.col===col&&c.row===row) return {side:'enemy',idx:i,unit:e};
+  }
+  return null;
+}
+/* Ближайшая свободная клетка по BFS (манхэттенское расстояние): сначала сама цель,
+   затем соседи в устойчивом порядке. Возвращает null, только если всё поле занято. */
+function nearestFreeBattleCell(b,col,row,ignore){
+  const g=battleGrid;
+  const sc=clamp(Math.round(Number(col)||0),0,g.cols-1);
+  const sr=clamp(Math.round(Number(row)||0),0,g.rows-1);
+  const seen=Array.from({length:g.rows},()=>Array(g.cols).fill(false));
+  const queue=[{col:sc,row:sr}], dirs=[[0,-1],[1,0],[0,1],[-1,0]];
+  seen[sr][sc]=true;
+  for(let q=0;q<queue.length;q++){
+    const c=queue[q];
+    if(!battleCellOccupant(b,c.col,c.row,ignore)) return c;
+    for(const d of dirs){
+      const nc=c.col+d[0], nr=c.row+d[1];
+      if(nc<0||nr<0||nc>=g.cols||nr>=g.rows||seen[nr][nc]) continue;
+      seen[nr][nc]=true; queue.push({col:nc,row:nr});
+    }
+  }
+  return null;
+}
+function placeBattleUnit(b,unit,side,idx,preferred){
+  const free=nearestFreeBattleCell(b,preferred.col,preferred.row,{side,idx});
+  const cell=free||{col:clamp(preferred.col,0,battleGrid.cols-1),row:clamp(preferred.row,0,battleGrid.rows-1)};
+  unit.cellCol=cell.col; unit.cellRow=cell.row;
+  return cell;
+}
 function ensureBattleEnemyCell(b,i){
   const e=b&&b.enemies?b.enemies[i]:null;
   if(!e) return battleEnemyCell(i);
-  const g=battleGrid;
-  const valid=Number.isInteger(e.cellCol)&&Number.isInteger(e.cellRow)&&
-    e.cellCol>=0&&e.cellCol<g.cols&&e.cellRow>=0&&e.cellRow<g.rows;
-  if(valid) return {col:e.cellCol,row:e.cellRow};
-  const cell=battleEnemyCell(i);
+  const stored=battleStoredCell(e);
+  if(stored){
+    if(!battleCellOccupant(b,stored.col,stored.row,{side:'enemy',idx:i})) return stored;
+    const free=nearestFreeBattleCell(b,stored.col,stored.row,{side:'enemy',idx:i});
+    if(free){ e.cellCol=free.col; e.cellRow=free.row; return free; }
+    return stored;
+  }
+  const base=battleEnemyCell(i);
+  const free=nearestFreeBattleCell(b,base.col,base.row,{side:'enemy',idx:i});
+  const cell=free||{col:clamp(base.col,0,battleGrid.cols-1),row:clamp(base.row,0,battleGrid.rows-1)};
   e.cellCol=cell.col; e.cellRow=cell.row;
   return cell;
 }
 function ensureBattleHeroCell(b,i){
-  const g=battleGrid, h=party()[i], base=battleHeroCell(i);
+  const h=party()[i], base=battleHeroCell(i);
   if(!h) return base;
-  const valid=Number.isInteger(h.cellCol)&&Number.isInteger(h.cellRow)&&
-    h.cellCol>=0&&h.cellCol<g.cols&&h.cellRow>=0&&h.cellRow<g.rows;
-  const cell=valid?{col:h.cellCol,row:h.cellRow}:base;
+  const stored=battleStoredCell(h);
+  if(stored){
+    if(!battleCellOccupant(b,stored.col,stored.row,{side:'hero',idx:i})) return stored;
+    const free=nearestFreeBattleCell(b,stored.col,stored.row,{side:'hero',idx:i});
+    if(free){ h.cellCol=free.col; h.cellRow=free.row; return free; }
+    return stored;
+  }
+  const free=nearestFreeBattleCell(b,base.col,base.row,{side:'hero',idx:i});
+  const cell=free||{col:clamp(base.col,0,battleGrid.cols-1),row:clamp(base.row,0,battleGrid.rows-1)};
   h.cellCol=cell.col; h.cellRow=cell.row;
   return cell;
 }
 function assignBattleCells(b){
   if(!b) return;
-  party().forEach((h,i)=>{ const cell=battleHeroCell(i); h.cellCol=cell.col; h.cellRow=cell.row; });
-  b.enemies.forEach((e,i)=>{ const cell=battleEnemyCell(i); e.cellCol=cell.col; e.cellRow=cell.row; });
+  party().forEach(h=>{ if(h){ h.cellCol=null; h.cellRow=null; } });
+  b.enemies.forEach(e=>{ if(e){ e.cellCol=null; e.cellRow=null; } });
+  party().forEach((h,i)=>{ if(h) placeBattleUnit(b,h,'hero',i,battleHeroCell(i)); });
+  b.enemies.forEach((e,i)=>{ if(e) placeBattleUnit(b,e,'enemy',i,battleEnemyCell(i)); });
 }
 function battleEnemyPoint(b,i){
   if(b&&b.battleMode==='duel'&&b.duel&&i===b.duel.enemyIdx) return duelEnemyPoint(b);
@@ -4556,13 +4621,12 @@ function battleCellAtPoint(p){
   return {col,row};
 }
 function battleCellOccupiedByHero(b,col,row,ignoreIdx){
-  for(let i=0;i<party().length;i++){
-    if(i===ignoreIdx) continue;
-    const h=party()[i]; if(!h||h.hp<=0) continue;
-    const c=ensureBattleHeroCell(b,i);
-    if(c.col===col&&c.row===row) return i;
-  }
-  return -1;
+  const occ=battleCellOccupant(b,col,row,{side:'hero',idx:ignoreIdx==null?-1:ignoreIdx});
+  return occ&&occ.side==='hero'?occ.idx:-1;
+}
+function battleCellOccupiedByEnemy(b,col,row,ignoreIdx){
+  const occ=battleCellOccupant(b,col,row,{side:'enemy',idx:ignoreIdx==null?-1:ignoreIdx});
+  return occ&&occ.side==='enemy'?occ.idx:-1;
 }
 function battleEnemyAtOrNearCell(b,col,row){
   let best=-1,bestD=99;
@@ -4637,6 +4701,9 @@ function gridMove(heroArg,col,row){
   if(other>=0){ toast('Клетка занята союзником.'); return false; }
   const from=ensureBattleHeroCell(b,idx);
   if(from.col===c&&from.row===r) return false;
+  // На клетку живого врага не встаём: герой остаётся на месте, а столкновение сразу открывает дуэль.
+  const enemyAtCell=battleCellOccupiedByEnemy(b,c,r,-1);
+  if(enemyAtCell>=0){ startBattleDuel(b,idx,enemyAtCell,'hero'); return true; }
   h.cellCol=c; h.cellRow=r;
   syncBattleUnitSpeed(b,'hero',idx);
   pushLog(heroName(h)+' переходит в клетку '+c+','+r+'.',C_HERO,'hero');
@@ -4660,15 +4727,8 @@ function stepEnemyTowardHero(b,idx,heroIdx){
   if(dr&&!dc){ options.push({col:from.col-1,row:from.row+dr}); options.push({col:from.col+1,row:from.row+dr}); }
   for(const c of options){
     if(c.col<0||c.row<0||c.col>=g.cols||c.row>=g.rows) continue;
-    if(battleCellOccupiedByHero(b,c.col,c.row,-1)>=0) continue;
-    let occupied=false;
-    for(let i=0;i<b.enemies.length;i++){
-      if(i===idx) continue;
-      const m=b.enemies[i]; if(!m||!m.alive) continue;
-      const mc=ensureBattleEnemyCell(b,i);
-      if(mc.col===c.col&&mc.row===c.row){ occupied=true; break; }
-    }
-    if(occupied) continue;
+    // Враг никогда не входит на клетку живого героя или другого врага: только соседняя свободная.
+    if(battleCellOccupant(b,c.col,c.row,{side:'enemy',idx})) continue;
     e.cellCol=c.col; e.cellRow=c.row;
     syncBattleUnitSpeed(b,'enemy',idx);
     pushLog(e.name+' шагает к герою.',C_ENEMY,'enemy');
@@ -5963,8 +6023,8 @@ function addReinforcement(b){
     if(!e||!e.alive) continue;
     e.alive=true;
     b.enemies.push(e);
-    const ri=b.enemies.length-1, cell=battleEnemyCell(ri);
-    e.cellCol=cell.col; e.cellRow=cell.row;
+    const ri=b.enemies.length-1;
+    placeBattleUnit(b,e,'enemy',ri,battleEnemyCell(ri));
     const speed=battleUnitSpeed(b,'enemy',ri);
     b.units.push({side:'enemy',idx:b.enemies.length-1,speed,next:b.clock+100/speed});
     b.order=b.units.slice().sort((a,c)=>a.next-c.next);
@@ -10862,7 +10922,8 @@ function drawBattleGrid(b){
   // Подсветка клетки активного героя: она же даёт надбавку к защите от рельефа.
   const hero=party()[b.heroIdx];
   if(hero&&hero.hp>0&&!b.end){
-    const c=cellCenter(hero.cellCol,hero.cellRow);
+    const hc=ensureBattleHeroCell(b,b.heroIdx);
+    const c=cellCenter(hc.col,hc.row);
     ctx.save();
     ctx.strokeStyle='rgba(253,230,138,.6)'; ctx.lineWidth=1.5; ctx.setLineDash([4,3]);
     ctx.strokeRect(Math.round(c.x-g.cellW/2)+1.5,Math.round(c.y-g.cellH/2)+1.5,g.cellW-3,g.cellH-3);

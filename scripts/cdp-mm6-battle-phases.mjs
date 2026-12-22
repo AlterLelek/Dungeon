@@ -232,6 +232,9 @@ try {
         const h=g.party[beforeIdx]||null;
         const e=bb.enemies[0];
         if(h&&e){
+          // Каждый живой юнит — на своей клетке: остальных героев уводим в дальний ряд,
+          // а активного ставим вплотную к врагу для удара в grid.
+          g.party.forEach((p,j)=>{ if(p){ p.cellCol=12+j; p.cellRow=5; } });
           const ec=Number.isInteger(e.cellCol)?e.cellCol:2, er=Number.isInteger(e.cellRow)?e.cellRow:2;
           h.cellCol=ec+1<15?ec+1:ec-1; h.cellRow=er;
         }
@@ -472,6 +475,245 @@ try {
     stall.phase === 'idle' && stall.turn === 'hero' && !stall.busy && !stall.attacking &&
     stall.resetAt != null && stall.resetAt >= 900 && stall.resetAt <= 2400,
     JSON.stringify(stall));
+
+  // 7. Коллизии на сетке 15×8: у каждого живого героя и врага уникальная клетка,
+  // герой не встаёт на клетку врага, враг подходит и останавливается на соседней,
+  // подкрепление из зрителей получает свободную клетку (в том числе через BFS).
+  const collisionReport = `(()=>{
+    const g=window.__mm6State(), b=g.battle, f=window.__mm6Debug.battleFieldReport();
+    if(!b) return null;
+    const cols=f.grid.cols, rows=f.grid.rows, list=[];
+    g.party.forEach((h,i)=>{ if(h&&h.hp>0)
+      list.push({side:'hero',idx:i,name:h.def&&h.def.name,col:h.cellCol,row:h.cellRow}); });
+    b.enemies.forEach((e,i)=>{ if(e&&e.alive)
+      list.push({side:'enemy',idx:i,name:e.name,col:e.cellCol,row:e.cellRow}); });
+    const seen={}, duplicates=[];
+    list.forEach(u=>{
+      const key=u.col+','+u.row;
+      if(seen[key]) duplicates.push({cell:key,a:seen[key],b:{side:u.side,idx:u.idx}});
+      else seen[key]={side:u.side,idx:u.idx};
+    });
+    const valid=list.every(u=>Number.isInteger(u.col)&&Number.isInteger(u.row)&&
+      u.col>=0&&u.col<cols&&u.row>=0&&u.row<rows);
+    return {mode:b.battleMode,turn:b.turn,heroIdx:b.heroIdx,phase:b.phase,
+      cols,rows,units:list,unique:duplicates.length===0,duplicates,valid};
+  })()`;
+  const samplerStart = `(()=>{
+    window.__collSamples=[]; window.__collMaxDup=0;
+    if(window.__collSampler) clearInterval(window.__collSampler);
+    window.__collSampler=setInterval(()=>{
+      const g=window.__mm6State(), b=g.battle; if(!b) return;
+      const seen=new Set(); let dup=0;
+      g.party.forEach(h=>{ if(!h||h.hp<=0) return;
+        const k=h.cellCol+','+h.cellRow; if(seen.has(k)) dup++; else seen.add(k); });
+      b.enemies.forEach(e=>{ if(!e||!e.alive) return;
+        const k=e.cellCol+','+e.cellRow; if(seen.has(k)) dup++; else seen.add(k); });
+      if(dup>window.__collMaxDup) window.__collMaxDup=dup;
+      window.__collSamples.push(dup);
+    },25);
+    return true;
+  })()`;
+  const samplerStop = `(()=>{
+    if(window.__collSampler) clearInterval(window.__collSampler);
+    window.__collSampler=null;
+    const count=window.__collSamples.length, maxDup=window.__collMaxDup;
+    window.__collSamples=[];
+    return {count,maxDup};
+  })()`;
+  async function startCollisionBattle(enemyCount) {
+    const setup = await ev(`(()=>{
+      const d=window.__mm6Debug, g=window.__mm6State();
+      if(g.battle) d.closeBattle();
+      const specs=Array.from({length:${enemyCount}},(_,i)=>({name:'Враг '+(i+1),alive:true,
+        hp:100000,maxHp:100000,atk:1,defVal:0,speed:1,acts:1,def:{},gold:[0,0]}));
+      const b=d.startBattle(specs);
+      if(!b) return {ok:false};
+      g.party.forEach(h=>{h.hp=h.maxHp=100000;h.mp=h.maxMp=999;});
+      return {ok:true,party:g.party.length,enemies:b.enemies.length,active:b.enemies.length,
+        spectators:b.spectators.length};
+    })()`);
+    if(!setup.ok) return setup;
+    await waitFor(`(()=>{const b=window.__mm6State().battle;
+      return !!b&&b.turn==='hero'&&b.phase==='idle'&&!b.busy&&!b.attacking;})()`, 10000);
+    return setup;
+  }
+
+  const collStart = await startCollisionBattle(2);
+  const collStartRep = await ev(collisionReport);
+  check('коллизии: старт боя 3 героя + 2 врага — все пятеро на разных клетках сетки 15×8',
+    collStart.ok && collStart.party === 3 && collStart.enemies === 2 && collStartRep &&
+    collStartRep.unique && collStartRep.valid && collStartRep.units.length === 5 &&
+    collStartRep.units.filter(u => u.side === 'hero').length === 3 &&
+    collStartRep.units.filter(u => u.side === 'enemy').length === 2,
+    JSON.stringify(collStartRep));
+
+  // Герой пытается войти на клетку живого врага: не двигается, начинается дуэль.
+  const hitSetup = await ev(`(()=>{
+    const g=window.__mm6State(), b=g.battle;
+    g.party.forEach((h,i)=>{ h.cellCol=[7,14,13][i]; h.cellRow=[4,3,5][i]; });
+    b.enemies[0].cellCol=8; b.enemies[0].cellRow=4;
+    b.enemies[1].cellCol=2; b.enemies[1].cellRow=2;
+    b.battleMode='grid'; b.duel=null; b.turn='hero'; b.heroIdx=0;
+    b.phase='idle'; b.busy=false; b.attacking=false; b.targetIdx=0;
+    return {ok:true};
+  })()`);
+  const hit = await ev(`(()=>{
+    const g=window.__mm6State(), b=g.battle, h=g.party[0], e=b.enemies[0];
+    const ok=window.__mm6Debug.gridMove(0,8,4);
+    return {ok,mode:b.battleMode,hero:{col:h.cellCol,row:h.cellRow},
+      enemy:{col:e.cellCol,row:e.cellRow},
+      duel:b.duel?{heroIdx:b.duel.heroIdx,enemyIdx:b.duel.enemyIdx}:null};
+  })()`);
+  const hitRep = await ev(collisionReport);
+  check('коллизии: герой не встаёт на клетку врага — остаётся на месте, начинается дуэль',
+    hitSetup.ok && hit.ok && hit.mode === 'duel' && !!hit.duel &&
+    hit.hero.col === 7 && hit.hero.row === 4 && hit.enemy.col === 8 && hit.enemy.row === 4 &&
+    hitRep.unique && hitRep.valid && hitRep.duplicates.length === 0,
+    JSON.stringify({hit, hitRep}));
+
+  // Враг подходит к герою и останавливается на соседней клетке, не на клетке героя.
+  const collSecond = await startCollisionBattle(2);
+  const approach = await ev(`(()=>{
+    const g=window.__mm6State(), b=g.battle;
+    g.party.forEach((h,i)=>{ h.cellCol=[7,14,13][i]; h.cellRow=[4,3,5][i]; });
+    b.enemies[0].cellCol=9; b.enemies[0].cellRow=4;
+    b.enemies[1].cellCol=2; b.enemies[1].cellRow=2;
+    b.battleMode='grid'; b.duel=null; b.turn='hero'; b.heroIdx=0;
+    b.phase='idle'; b.busy=false; b.attacking=false; b.targetIdx=0;
+    // Вражеский ход — сразу после шага героя, но следующий ход снова у героя.
+    b.units.forEach(u=>{
+      if(u.side==='enemy') u.next=u.idx===0?0:40;
+      else u.next=10+u.idx*10;
+    });
+    ${samplerStart};
+    const ok=window.__mm6Debug.gridMove(0,7,3);
+    return {ok,mode:b.battleMode,turn:b.turn,hero0:{col:g.party[0].cellCol,row:g.party[0].cellRow},
+      enemy0:{col:b.enemies[0].cellCol,row:b.enemies[0].cellRow}};
+  })()`);
+  check('коллизии: подготовка подхода врага — герой сдвинулся в 7,3, ход перешёл врагу, вид grid',
+    collSecond.ok && approach.ok && approach.mode === 'grid' && approach.turn === 'enemy' &&
+    approach.hero0.col === 7 && approach.hero0.row === 3 &&
+    approach.enemy0.col === 9 && approach.enemy0.row === 4,
+    JSON.stringify({collSecond, approach}));
+
+  let moved = null;
+  for (let i = 0; i < 180; i++) {
+    const s = await ev(`(()=>{
+      const g=window.__mm6State(), b=g.battle; if(!b) return null;
+      const e=b.enemies[0], h=g.party[0];
+      return {enemy:{col:e.cellCol,row:e.cellRow},hero:{col:h.cellCol,row:h.cellRow},
+        mode:b.battleMode,turn:b.turn,phase:b.phase,busy:!!b.busy,attacking:!!b.attacking};
+    })()`);
+    if(s && (s.enemy.col !== approach.enemy0.col || s.enemy.row !== approach.enemy0.row)) {
+      moved = s;
+      break;
+    }
+    await sleep(25);
+  }
+  const adjacency = moved ? Math.max(
+    Math.abs(moved.enemy.col - moved.hero.col),
+    Math.abs(moved.enemy.row - moved.hero.row)) : -1;
+  const sameCell = moved ?
+    (moved.enemy.col === moved.hero.col && moved.enemy.row === moved.hero.row) : true;
+  const movedRep = await ev(collisionReport);
+  check('коллизии: враг подошёл к герою и остановился на соседней клетке, а не на клетке героя',
+    !!moved && moved.enemy.col === 8 && moved.enemy.row === 3 &&
+    moved.hero.col === 7 && moved.hero.row === 3 &&
+    !sameCell && adjacency === 1 && movedRep.unique && movedRep.valid,
+    JSON.stringify({moved, adjacency, sameCell, movedRep}));
+
+  await waitFor(`(()=>{const g=window.__mm6State(), b=g.battle;
+    return !!b&&!b.end&&b.turn==='hero'&&b.phase==='idle'&&!b.busy&&!b.attacking;})()`, 9000);
+  const approachAfter = await ev(`(()=>{
+    const g=window.__mm6State(), b=g.battle, e=b.enemies[0], h=g.party[0];
+    const sampler=${samplerStop};
+    return {enemy:{col:e.cellCol,row:e.cellRow},hero:{col:h.cellCol,row:h.cellRow},
+      mode:b.battleMode,duel:b.duel,heroIdx:b.heroIdx,turn:b.turn,sampler,
+      log:b.log.map(x=>x.text)};
+  })()`);
+  const approachRep = await ev(collisionReport);
+  const stillAdjacent = Math.max(
+    Math.abs(approachAfter.enemy.col - approachAfter.hero.col),
+    Math.abs(approachAfter.enemy.row - approachAfter.hero.row));
+  check('коллизии: после хода врага ход у героя, вид grid, клетки разные, враг по-прежнему рядом',
+    approachAfter.mode === 'grid' && approachAfter.duel === null &&
+    approachAfter.turn === 'hero' && approachAfter.heroIdx === 0 &&
+    !(approachAfter.enemy.col === approachAfter.hero.col &&
+      approachAfter.enemy.row === approachAfter.hero.row) &&
+    stillAdjacent === 1 && approachAfter.sampler.maxDup === 0 &&
+    approachAfter.sampler.count >= 20 && approachRep.unique && approachRep.valid,
+    JSON.stringify({approachAfter, stillAdjacent, approachRep}));
+
+  // Несколько ходов подряд с 3 героями и 2 врагами: выборка каждые 25 мс не видит наложений.
+  await ev(`window.__mm6Debug.closeBattle(); true`);
+  const collThird = await startCollisionBattle(2);
+  await ev(samplerStart);
+  let collMoves = 0;
+  let collLastTurn = null;
+  for (let turn = 0; turn < 8; turn++) {
+    await waitFor(`(()=>{const g=window.__mm6State(), b=g.battle;
+      return !!b&&!b.end&&b.turn==='hero'&&b.phase==='idle'&&!b.busy&&!b.attacking;})()`, 9000);
+    const step = await ev(`(()=>{
+      const g=window.__mm6State(), b=g.battle, hi=b.heroIdx, h=g.party[hi];
+      if(!h||h.hp<=0) return {moved:false,reason:'герой мёртв'};
+      const occ=new Set(), enemies=[];
+      g.party.forEach(x=>{ if(x&&x.hp>0) occ.add(x.cellCol+','+x.cellRow); });
+      b.enemies.forEach(e=>{ if(e&&e.alive){ occ.add(e.cellCol+','+e.cellRow); enemies.push(e); } });
+      const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1],
+        [2,0],[-2,0],[0,2],[0,-2]];
+      for(const d of dirs){
+        const c=h.cellCol+d[0], r=h.cellRow+d[1];
+        if(c<0||r<0||c>=15||r>=8||occ.has(c+','+r)) continue;
+        if(enemies.some(e=>Math.max(Math.abs(e.cellCol-c),Math.abs(e.cellRow-r))<=1)) continue;
+        const heroIdx=hi, from={col:h.cellCol,row:h.cellRow};
+        const ok=window.__mm6Debug.gridMove(hi,c,r);
+        if(ok) return {moved:true,heroIdx,from,to:{col:c,row:r},ok,mode:b.battleMode,turn:b.turn};
+      }
+      return {moved:false,reason:'нет свободной безопасной клетки рядом',heroIdx:hi,
+        cell:{col:h.cellCol,row:h.cellRow}};
+    })()`);
+    if(step.moved) { collMoves++; collLastTurn = step; }
+    else break;
+    await sleep(60);
+    const ended = await ev(`(()=>{const b=window.__mm6State().battle;return !b||!!b.end;})()`);
+    if(ended) break;
+  }
+  const collSampler = await ev(samplerStop);
+  const collThirdRep = await ev(collisionReport);
+  check('коллизии: 3 героя + 2 врага за серию ходов и ответов врага не занимают чужие клетки',
+    collThird.ok && collMoves >= 3 && collSampler.count >= 20 && collSampler.maxDup === 0 &&
+    collThirdRep && collThirdRep.unique && collThirdRep.valid,
+    JSON.stringify({collMoves, collLastTurn, collSampler, collThirdRep}));
+
+  // Девять активных врагов + подкрепление: клетки уникальны, включая BFS-подбор
+  // для индексов, у которых штатная клетка battleEnemyCell совпала бы с героем.
+  await ev(`window.__mm6Debug.closeBattle(); true`);
+  const collMany = await startCollisionBattle(24);
+  const manyRep = await ev(collisionReport);
+  check('коллизии: 9 активных врагов + 3 героя — все двенадцать клеток уникальны',
+    collMany.ok && collMany.active === 9 && collMany.spectators === 15 &&
+    manyRep.unique && manyRep.valid && manyRep.units.length === 12,
+    JSON.stringify({collMany, manyRep}));
+  const reinforce = await ev(`(()=>{
+    const d=window.__mm6Debug, steps=[];
+    for(let i=0;i<15;i++){
+      const r=d.forceReinforcement();
+      steps.push({ok:!!(r&&r.ok),active:r&&r.active,spectators:r&&r.spectators});
+    }
+    return {steps,last:steps[steps.length-1]};
+  })()`);
+  const manyAfterRep = await ev(collisionReport);
+  // forceReinforcement оставляет живыми первых трёх врагов и последнего подкреплённого
+  // (индекс 23: его штатная клетка 13,4 совпала бы с героем 1 — BFS уводит его на 13,3).
+  const lastEnemy = manyAfterRep && manyAfterRep.units.find(u => u.side === 'enemy' && u.idx === 23);
+  check('коллизии: подкрепление с конфликтной штатной клеткой получает свободную клетку по BFS',
+    reinforce.steps.every((s, i) => s.ok && s.active === 10 + i) &&
+    reinforce.last.active === 24 && reinforce.last.spectators === 0 &&
+    manyAfterRep.unique && manyAfterRep.valid && manyAfterRep.units.length === 7 &&
+    manyAfterRep.units.filter(u => u.side === 'enemy').length === 4 &&
+    !!lastEnemy && !(lastEnemy.col === 13 && lastEnemy.row === 4) &&
+    lastEnemy.col === 13 && lastEnemy.row === 3,
+    JSON.stringify({last: reinforce.last, manyAfterRep}));
 
   await ev(`window.__mm6Debug.closeBattle(); true`);
   console.log(failures ? `BATTLE PHASES CHECKS FAILED (${failures})` : 'BATTLE PHASES CHECKS PASSED');
