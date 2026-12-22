@@ -5618,32 +5618,44 @@ function fleeBattle(){
     let left=loss;
     party().forEach(h=>{ if(h.hp<=0||left<=0) return;
       const part=Math.min(h.hp,Math.max(1,Math.ceil(left/2))); h.hp-=part; left-=part; });
-    clearAttackTimer(b); b.attacking=false; b.busy=true;
+    /* Побег прерывает бой в любой фазе ожидания героя: снимаем таймеры,
+       возвращаем вид на сетку и закрываем бой только после полного затемнения. */
+    clearAttackTimer(b); clearPhaseTimer(b);
+    b.attacking=false; b.busy=true; b.replyChain=null;
+    b.phase='idle'; b.phaseWatchAt=0; b.phaseWatchName='';
+    b.battleMode='grid'; b.duel=null; b.inNextTurn=false;
     b.end='flee';
     /* Сбежал — не поумнел: kill-очки не воплощаются в опыт. */
     b.pendingXp=0; if(game) game.pendingXp=0;
-    pushLog('Побег удался! Потеряно '+loss+' HP.',C_HERO,'hero');
+    pushLog('Побег удался. Потеряно '+loss+' HP.',C_HERO,'hero');
+    pushLog('Отряд отступил. Враги остались на карте.',C_NEUTRAL,'neutral');
     recordAnnounce('flee_mm6',unlockRecord('flee_mm6'));
-    progress.flees++; saveProgress(); updateParty(); sfx('ui');
-    setTimeout(closeBattleKeep,650);
+    progress.flees++; saveProgress(); updateParty(); updateControls(); sfx('ui');
+    fadeToBlack(()=>{
+      if(game&&game.battle===b) closeBattleKeep({keepFade:true});
+      fadeFromBlack();
+    });
     return true;
   }
-  pushLog('Побег не удался — враг атакует!',C_NEUTRAL,'neutral');
+  pushLog('Не удалось сбежать. Побег не удался — враг атакует!',C_NEUTRAL,'neutral');
   const live=b.enemies.map((e,i)=>({e,i})).filter(o=>o.e.alive).sort((a,b)=>b.e.speed-a.e.speed);
   if(live.length){
     clearAttackTimer(b); b.attacking=false; b.busy=false; b.turn='enemy';
-    b.phase='enemy_reply'; b.replyChain=null;
+    b.phase='enemy_reply'; b.phaseWatchAt=0; b.phaseWatchName=''; b.replyChain=null;
+    updateParty(); updateControls();
     if(!enemyAct(b,live[0].i)){ b.phase='idle'; nextTurn({turn:'enemy'}); }
   }
   return false;
 }
-function closeBattleKeep(){
+function closeBattleKeep(opts){
   if(!game||!game.battle) return;
   clearArmedAction();
   clearAttackTimer(game.battle);
-  if(fadeAfterBlack||fadeState.dir>0){ fadeAfterBlack=null; fadeAfterClear=null; fadeState.alpha=0; fadeState.dir=0; }
+  if(!(opts&&opts.keepFade)&&(fadeAfterBlack||fadeState.dir>0)){
+    fadeAfterBlack=null; fadeAfterClear=null; fadeState.alpha=0; fadeState.dir=0;
+  }
   game.battle.pendingXp=0; game.pendingXp=0;
-  game.battle=null; game.msg='Вы отступили. Враги остались на карте.';
+  game.battle=null; game.msg='Отряд отступил. Враги остались на карте.';
   clearStatuses(); updateParty(); updateControls();
 }
 /* Единая точка начисления опыта: убийство фиксируется здесь независимо от
