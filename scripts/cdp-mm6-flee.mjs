@@ -6,8 +6,10 @@ import { runCdp } from './cdp-lib.mjs';
 const FLEE_OK_LOG = 'Побег удался';
 const FLEE_LEAVE_LOG = 'Отряд отступил. Враги остались на карте.';
 const FLEE_FAIL_LOG = 'Не удалось сбежать';
-const FLEE_REGEN_LOG = 'Отступил. Реген блокирован до хода ';
+const FLEE_REGEN_LOG = 'Отступил. Реген блокирован на ';
 const FLEE_REGEN_TURNS = 10;
+const FLEE_REGEN_LOG_TEXT = FLEE_REGEN_LOG + FLEE_REGEN_TURNS + ' ходов.';
+const fledMark = n => 'Отступил: реген через ' + n + ' ходов';
 
 const MAP_UI = `(()=>{
   const g=window.__mm6State(), m=window.__fleeMap, e=window.__fleeEnemy;
@@ -23,6 +25,7 @@ const MAP_UI = `(()=>{
     fleeDisabled:!!flee.disabled, fleeContext:flee.classList.contains('context-on'),
     attackContext:attack.classList.contains('context-on'),
     controlsHidden:controls.classList.contains('hidden'),
+    turn:Math.floor(Number(g.world.turn)||0),
     fledUntil:Math.floor(Number(g.fledRegenBlockUntilTurn)||0),
     fledMarks:[...party.querySelectorAll('.pcard .pfled')].map(x=>x.textContent),
     hasFled:[...party.querySelectorAll('.pcard')].map(x=>x.classList.contains('has-fled')),
@@ -136,7 +139,7 @@ runCdp('BATTLE FLEE', async api => {
           phaseTimerNull:b.phaseTimer==null,attackTimerNull:b.attackTimer==null,
           pendingXp:b.pendingXp,gamePendingXp:Number(g.pendingXp)||0,
           hp:g.party.map(h=>h.hp),hpMax:g.party.map(h=>h.maxHp),
-          turn,until,regenLog:b.log.some(x=>x.text==='${FLEE_REGEN_LOG}'+until+'.'),
+          turn,until,regenLog:b.log.some(x=>x.text===${JSON.stringify(FLEE_REGEN_LOG_TEXT)}),
           logs:b.log.map(x=>x.text),fade:window.__mm6Debug.fadeReport(),
           enemyHudHidden:document.getElementById('enemyHud').classList.contains('hidden'),
           queueHidden:document.getElementById('turnQueue').classList.contains('hidden')};
@@ -166,10 +169,10 @@ runCdp('BATTLE FLEE', async api => {
       immediate.until === immediate.turn + FLEE_REGEN_TURNS && immediate.regenLog === true &&
       immediate.fade.dir === 1 && immediate.fade.pendingBlack,
       JSON.stringify({hit, immediate}));
-    api.check(`${label}: в логе «${FLEE_OK_LOG}», «${FLEE_LEAVE_LOG}» и блок регена до хода N`,
+    api.check(`${label}: в логе «${FLEE_OK_LOG}», «${FLEE_LEAVE_LOG}» и «${FLEE_REGEN_LOG_TEXT}»`,
       !!immediate && immediate.logs.some(x => x.includes(FLEE_OK_LOG)) &&
       immediate.logs.some(x => x.includes(FLEE_LEAVE_LOG)) &&
-      immediate.logs.some(x => x === FLEE_REGEN_LOG + immediate.until + '.') &&
+      immediate.logs.some(x => x === FLEE_REGEN_LOG_TEXT) &&
       immediate.enemyHudHidden && immediate.queueHidden,
       JSON.stringify(immediate && immediate.logs));
 
@@ -191,7 +194,7 @@ runCdp('BATTLE FLEE', async api => {
 
     const map = await api.ev(MAP_UI);
     api.check(`${label}: после побега карта, HUD как на карте, враг на месте, опыт не начислен,
-        отметка «Отступил: реген до хода N» видна`,
+        отметка «${fledMark(FLEE_REGEN_TURNS)}» видна`,
       map.battle === false && map.msg === FLEE_LEAVE_LOG && map.pendingXp === 0 &&
       map.einMap && map.ealive && map.ex === base.x && map.ey === base.y &&
       map.exp.every((v, i) => v === baseExp[i]) &&
@@ -201,8 +204,10 @@ runCdp('BATTLE FLEE', async api => {
       map.fleeDisabled && !map.fleeContext && !map.attackContext &&
       !map.controlsHidden && map.historyHasLeave &&
       !!immediate && map.fledUntil === immediate.until &&
+      map.turn === immediate.turn &&
+      map.fledUntil - map.turn === FLEE_REGEN_TURNS &&
       map.fledMarks.length === 3 &&
-      map.fledMarks.every(x => x === 'Отступил: реген до хода ' + immediate.until) &&
+      map.fledMarks.every(x => x === fledMark(map.fledUntil - map.turn)) &&
       map.hasFled.every(Boolean),
       JSON.stringify(map));
   }
@@ -307,9 +312,9 @@ runCdp('BATTLE FLEE', async api => {
       snap.maxHp.reduce((s, v) => s + v, 0) === 200 &&
       snap.hp.join(',') === '70,42,28' && snap.mp.join(',') === '10,10,10',
       JSON.stringify({base, hit, snap}));
-    api.check(`${label}: в логе «${FLEE_REGEN_LOG}${until}.» и в карточках отметка «Отступил: реген до хода ${until}»`,
-      !!snap && snap.logs.some(x => x === FLEE_REGEN_LOG + until + '.') &&
-      snap.marks.length === 3 && snap.marks.every(x => x === 'Отступил: реген до хода ' + until) &&
+    api.check(`${label}: в логе «${FLEE_REGEN_LOG_TEXT}» и в карточках отметка «${fledMark(FLEE_REGEN_TURNS)}»`,
+      !!snap && snap.logs.some(x => x === FLEE_REGEN_LOG_TEXT) &&
+      snap.marks.length === 3 && snap.marks.every(x => x === fledMark(FLEE_REGEN_TURNS)) &&
       snap.hasFled.every(Boolean) &&
       snap.fade.dir === 1 && snap.fade.pendingBlack,
       JSON.stringify(snap));
@@ -329,19 +334,35 @@ runCdp('BATTLE FLEE', async api => {
     };
 
     const atFleeTurn = await attemptRegen();
-    api.check(`${label}: после побега на карте HP 70/42/28, отметка видна, реген не лечит`,
+    api.check(`${label}: после побега на карте ход ${base.turn}, HP 70/42/28, отметка «${fledMark(FLEE_REGEN_TURNS)}», реген не лечит`,
       atFleeTurn.battle === false && atFleeTurn.turn === base.turn &&
       atFleeTurn.until === until &&
       atFleeTurn.hp.join(',') === '70,42,28' && atFleeTurn.mp.join(',') === '10,10,10' &&
       atFleeTurn.marks.length === 3 &&
-      atFleeTurn.marks.every(x => x === 'Отступил: реген до хода ' + until) &&
+      atFleeTurn.marks.every(x => x === fledMark(until - base.turn)) &&
       atFleeTurn.hasFled.every(Boolean),
       JSON.stringify(atFleeTurn));
 
-    await api.ev(`window.__mm6Debug.setTurn(${until - 1}); true`);
-    const beforeEnd = await attemptRegen();
-    api.check(`${label}: на ходе ${until - 1} (последний ход блока) реген всё ещё не лечит`,
-      beforeEnd.turn === until - 1 && beforeEnd.until === until &&
+    // Блок длится ровно 10 ходов: на каждом следующем ходу N уменьшается с 9 до 1,
+    // реген не лечит, а на ходу until блок снимается.
+    const steps = [];
+    for (let t = base.turn + 1; t < until; t++) {
+      await api.ev(`window.__mm6Debug.setTurn(${t}); true`);
+      const rep = await attemptRegen();
+      steps.push({ expectedLeft: until - t, rep });
+    }
+    const stepsOk = steps.length === FLEE_REGEN_TURNS - 1 &&
+      steps.every(({ expectedLeft, rep }, idx) =>
+        rep.turn === base.turn + 1 + idx && rep.until === until &&
+        rep.hp.join(',') === '70,42,28' && rep.mp.join(',') === '10,10,10' &&
+        rep.marks.length === 3 && rep.marks.every(x => x === fledMark(expectedLeft)) &&
+        rep.hasFled.every(Boolean));
+    api.check(`${label}: с каждым ходом отметка меняется «${fledMark(9)}» … «${fledMark(1)}», реген всё ещё не лечит`,
+      stepsOk,
+      JSON.stringify(steps));
+    const beforeEnd = steps.length ? steps[steps.length - 1].rep : null;
+    api.check(`${label}: на ходе ${until - 1} (последний ход блока) отметка «${fledMark(1)}» видна`,
+      !!beforeEnd && beforeEnd.turn === until - 1 && beforeEnd.until === until &&
       beforeEnd.hp.join(',') === '70,42,28' && beforeEnd.mp.join(',') === '10,10,10' &&
       beforeEnd.marks.length === 3 && beforeEnd.hasFled.every(Boolean),
       JSON.stringify(beforeEnd));
@@ -349,8 +370,8 @@ runCdp('BATTLE FLEE', async api => {
     await api.ev(`window.__mm6Debug.setTurn(${until}); true`);
     await api.sleep(140);
     const afterEnd = await attemptRegen();
-    api.check(`${label}: с хода ${until} блок снят, отметка исчезла, обычный реген восстанавливает HP и MP`,
-      afterEnd.turn === until && afterEnd.until === 0 &&
+    api.check(`${label}: с хода ${until} блок снят ровно через ${FLEE_REGEN_TURNS} ходов, отметка исчезла, обычный реген восстанавливает HP и MP`,
+      !!beforeEnd && afterEnd.turn === until && afterEnd.until === 0 &&
       afterEnd.hp.every((v, i) => v > beforeEnd.hp[i]) &&
       afterEnd.mp.every((v, i) => v > beforeEnd.mp[i]) &&
       afterEnd.marks.length === 0 && afterEnd.hasFled.every(x => !x),

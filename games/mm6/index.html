@@ -4132,7 +4132,8 @@ function updateParty(){
     const hp=clamp(h.hp/h.maxHp*100,0,100), mp=clamp(h.mp/Math.max(1,h.maxMp)*100,0,100);
     const statusLine=heroStatusLine(h);
     const fledUntil=fledRegenBlocked()?fledRegenUntilTurn():0;
-    const fledLine=fledUntil?'Отступил: реген до хода '+fledUntil:'';
+    const fledLeft=fledUntil?Math.max(1,fledUntil-Math.max(0,Math.floor(Number(game.world&&game.world.turn)||0))):0;
+    const fledLine=fledLeft?'Отступил: реген через '+fledLeft+' ходов':'';
     const face='<img class="pface" src="'+portraitSrc(h,i)+'" alt="" onerror="this.style.display=\'none\'">';
     const top='<span class="pemoji" aria-label="Класс: '+esc(h.def.name)+'">'+h.def.emoji+'</span>'+
       '<span class="pname ellip" title="'+heroName(h)+'">'+heroName(h)+'</span>';
@@ -5721,7 +5722,7 @@ function fleeBattle(){
     /* Сбежал — не поумнел: kill-очки не воплощаются в опыт. */
     b.pendingXp=0; if(game) game.pendingXp=0;
     pushLog('Побег удался. Потеряно '+lossDone+' HP.',C_HERO,'hero');
-    pushLog('Отступил. Реген блокирован до хода '+regenUntilTurn+'.',C_NEUTRAL,'neutral');
+    pushLog('Отступил. Реген блокирован на '+FLEE_REGEN_BLOCK_TURNS+' ходов.',C_NEUTRAL,'neutral');
     pushLog('Отряд отступил. Враги остались на карте.',C_NEUTRAL,'neutral');
     recordAnnounce('flee_mm6',unlockRecord('flee_mm6'));
     progress.flees++; saveProgress(); updateParty(); updateControls(); sfx('ui');
@@ -10868,10 +10869,12 @@ function duelFeetKind(b,side,idx){
   const cell=side==='hero'?ensureBattleHeroCell(b,idx):ensureBattleEnemyCell(b,idx);
   return landKindForCell(b,cell.col,cell.row);
 }
-/* Платформа-клетка под ногами участника дуэли: скруглённый квадрат 32×24
-   (чуть шире клетки 28×24), центр — в точке юнита, фигура рисуется поверх. */
-const DUEL_PLATFORM={w:32,h:24,r:5,
-  colors:{water:'rgba(29,78,216,.75)',swamp:'#31532f',stone:'#5a6470',grass:'#2f6f3d',forest:'#1f4d2a'}};
+/* Платформа под ногами участника дуэли: его клетка плюс по одной клетке
+   по периметру — 3×3 клетки сетки (84×72 при клетке 28×24). Центр — в точке
+   юнита, фигура рисуется поверх платформы. */
+const DUEL_PLATFORM={w:84,h:72,r:8,
+  colors:{water:'rgba(29,78,216,.7)',swamp:'rgba(49,83,47,.7)',
+    stone:'rgba(90,100,112,.7)',grass:'rgba(47,111,61,.7)',forest:'rgba(31,77,42,.7)'}};
 function drawDuelFeetGround(kind,x,y){
   if(!kind) return;
   const fill=DUEL_PLATFORM.colors[kind]||DUEL_PLATFORM.colors.grass;
@@ -10880,9 +10883,9 @@ function drawDuelFeetGround(kind,x,y){
   // Лёгкая тень под платформой.
   ctx.fillStyle='rgba(0,0,0,.30)';
   ctx.beginPath();
-  ctx.ellipse(x,y+h/2-1,w*.46,4.5,0,0,Math.PI*2);
+  ctx.ellipse(x,y+h/2+2,w*.42,7,0,0,Math.PI*2);
   ctx.fill();
-  // Сама платформа: размер с ячейку сетки, центр в позиции юнита.
+  // Сама платформа: три на три клетки, центр в позиции юнита.
   roundRect(x-w/2,y-h/2,w,h,r);
   ctx.fillStyle=fill; ctx.fill();
   ctx.strokeStyle='rgba(255,255,255,.15)'; ctx.lineWidth=1; ctx.stroke();
@@ -12088,7 +12091,8 @@ window.__mm6Debug={
         return {heroIdx:b.duel.heroIdx,enemyIdx:b.duel.enemyIdx,
           hero:{x:+hp.x.toFixed(2),y:+hp.y.toFixed(2)},enemy:{x:+ep.x.toFixed(2),y:+ep.y.toFixed(2)},
           heroCell:{col:hc.col,row:hc.row},enemyCell:{col:ec.col,row:ec.row},
-          heroKind:landKindForCell(b,hc.col,hc.row),enemyKind:landKindForCell(b,ec.col,ec.row)};})():null,
+          heroKind:landKindForCell(b,hc.col,hc.row),enemyKind:landKindForCell(b,ec.col,ec.row),
+          platform:{w:DUEL_PLATFORM.w,h:DUEL_PLATFORM.h,cellW:g.cellW,cellH:g.cellH}};})():null,
       grid:Object.assign({},g),
       leftThird:+(W/3).toFixed(2),right:g.x0+g.cols*g.cellW,bottom:g.y0+g.rows*g.cellH,
       cells:g.cols*g.rows,terrain:counts,
