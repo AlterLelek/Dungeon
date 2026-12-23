@@ -6,6 +6,8 @@ import { runCdp } from './cdp-lib.mjs';
 const FLEE_OK_LOG = 'Побег удался';
 const FLEE_LEAVE_LOG = 'Отряд отступил. Враги остались на карте.';
 const FLEE_FAIL_LOG = 'Не удалось сбежать';
+const FLEE_REGEN_LOG = 'Отступил. Реген блокирован до хода ';
+const FLEE_REGEN_TURNS = 10;
 
 const MAP_UI = `(()=>{
   const g=window.__mm6State(), m=window.__fleeMap, e=window.__fleeEnemy;
@@ -21,6 +23,9 @@ const MAP_UI = `(()=>{
     fleeDisabled:!!flee.disabled, fleeContext:flee.classList.contains('context-on'),
     attackContext:attack.classList.contains('context-on'),
     controlsHidden:controls.classList.contains('hidden'),
+    fledUntil:Math.floor(Number(g.fledRegenBlockUntilTurn)||0),
+    fledMarks:[...party.querySelectorAll('.pcard .pfled')].map(x=>x.textContent),
+    hasFled:[...party.querySelectorAll('.pcard')].map(x=>x.classList.contains('has-fled')),
     historyHasLeave:Array.isArray(g.history)&&g.history.some(x=>String((x&&x.text)||x).includes(${JSON.stringify(FLEE_LEAVE_LOG)}))};
 })()`;
 
@@ -124,11 +129,14 @@ runCdp('BATTLE FLEE', async api => {
     await api.ev(`(()=>{
       const snap=()=>{
         const g=window.__mm6State(), b=window.__fleeBattle;
+        const turn=Math.floor(Number(g.world.turn)||0);
+        const until=Math.floor(Number(g.fledRegenBlockUntilTurn)||0);
         window.__fleeImmediate={end:b.end,phase:b.phase,mode:b.battleMode,duel:b.duel,
           busy:!!b.busy,attacking:!!b.attacking,
           phaseTimerNull:b.phaseTimer==null,attackTimerNull:b.attackTimer==null,
           pendingXp:b.pendingXp,gamePendingXp:Number(g.pendingXp)||0,
           hp:g.party.map(h=>h.hp),hpMax:g.party.map(h=>h.maxHp),
+          turn,until,regenLog:b.log.some(x=>x.text==='${FLEE_REGEN_LOG}'+until+'.'),
           logs:b.log.map(x=>x.text),fade:window.__mm6Debug.fadeReport(),
           enemyHudHidden:document.getElementById('enemyHud').classList.contains('hidden'),
           queueHidden:document.getElementById('turnQueue').classList.contains('hidden')};
@@ -148,17 +156,20 @@ runCdp('BATTLE FLEE', async api => {
       return window.__fleeImmediate;
     })()`);
     const clickedOk = control !== 'button' || (hit.hit && !hit.disabled);
-    api.check(`${label}: b.end = flee, фаза idle, режим grid, таймеры очищены, опыт обнулён`,
+    api.check(`${label}: b.end = flee, фаза idle, режим grid, таймеры очищены, опыт обнулён,
+        штраф 30% и блок регена на 10 ходов`,
       clickedOk && !!immediate && immediate.end === 'flee' && immediate.phase === 'idle' &&
       immediate.mode === 'grid' && immediate.duel === null &&
       immediate.phaseTimerNull && immediate.attackTimerNull &&
       immediate.pendingXp === 0 && immediate.gamePendingXp === 0 &&
       immediate.hp.some((v, i) => v < immediate.hpMax[i]) &&
+      immediate.until === immediate.turn + FLEE_REGEN_TURNS && immediate.regenLog === true &&
       immediate.fade.dir === 1 && immediate.fade.pendingBlack,
       JSON.stringify({hit, immediate}));
-    api.check(`${label}: в логе «${FLEE_OK_LOG}» и «${FLEE_LEAVE_LOG}»`,
+    api.check(`${label}: в логе «${FLEE_OK_LOG}», «${FLEE_LEAVE_LOG}» и блок регена до хода N`,
       !!immediate && immediate.logs.some(x => x.includes(FLEE_OK_LOG)) &&
       immediate.logs.some(x => x.includes(FLEE_LEAVE_LOG)) &&
+      immediate.logs.some(x => x === FLEE_REGEN_LOG + immediate.until + '.') &&
       immediate.enemyHudHidden && immediate.queueHidden,
       JSON.stringify(immediate && immediate.logs));
 
@@ -179,7 +190,8 @@ runCdp('BATTLE FLEE', async api => {
         tail: trace.slice(-6)}));
 
     const map = await api.ev(MAP_UI);
-    api.check(`${label}: после побега карта, HUD как на карте, враг на месте, опыт не начислен`,
+    api.check(`${label}: после побега карта, HUD как на карте, враг на месте, опыт не начислен,
+        отметка «Отступил: реген до хода N» видна`,
       map.battle === false && map.msg === FLEE_LEAVE_LOG && map.pendingXp === 0 &&
       map.einMap && map.ealive && map.ex === base.x && map.ey === base.y &&
       map.exp.every((v, i) => v === baseExp[i]) &&
@@ -187,7 +199,11 @@ runCdp('BATTLE FLEE', async api => {
       map.enemyHudClass.includes('hidden') && map.enemyHudHtml === 0 &&
       map.queueClass.includes('hidden') && map.queueHtml === 0 &&
       map.fleeDisabled && !map.fleeContext && !map.attackContext &&
-      !map.controlsHidden && map.historyHasLeave,
+      !map.controlsHidden && map.historyHasLeave &&
+      !!immediate && map.fledUntil === immediate.until &&
+      map.fledMarks.length === 3 &&
+      map.fledMarks.every(x => x === 'Отступил: реген до хода ' + immediate.until) &&
+      map.hasFled.every(Boolean),
       JSON.stringify(map));
   }
 
@@ -246,12 +262,108 @@ runCdp('BATTLE FLEE', async api => {
       JSON.stringify(after));
   }
 
+  async function runPenaltyAndRegen() {
+    const label = 'штраф 30% и блок регена';
+    const ready = await setupBattle('grid');
+    api.check(`${label}: бой готов к проверке штрафа`,
+      ready.ok && ready.phase === 'idle' && ready.turn === 'hero', JSON.stringify(ready));
+    const base = await api.ev(`(()=>{
+      const g=window.__mm6State();
+      g.party[0].hp=g.party[0].maxHp=100;
+      g.party[1].hp=g.party[1].maxHp=60;
+      g.party[2].hp=g.party[2].maxHp=40;
+      g.party.forEach(h=>{ h.mp=10; h.maxMp=999; });
+      return {turn:Math.floor(Number(g.world.turn)||0),
+        hp:g.party.map(h=>h.hp),maxHp:g.party.map(h=>h.maxHp),mp:g.party.map(h=>h.mp)};
+    })()`);
+    await api.ev(`(()=>{
+      window.__fleeImmediate=null;
+      window.__fleeSnapAfter=()=>{
+        const g=window.__mm6State(), b=window.__fleeBattle;
+        const cards=[...document.querySelectorAll('#party .pcard')];
+        window.__fleeImmediate={
+          end:b.end,hp:g.party.map(h=>h.hp),maxHp:g.party.map(h=>h.maxHp),mp:g.party.map(h=>h.mp),
+          turn:Math.floor(Number(g.world.turn)||0),
+          until:Math.floor(Number(g.fledRegenBlockUntilTurn)||0),
+          logs:b.log.map(x=>x.text),
+          marks:cards.map(c=>{const m=c.querySelector('.pfled');return m?m.textContent:null;}),
+          hasFled:cards.map(c=>c.classList.contains('has-fled')),
+          fade:window.__mm6Debug.fadeReport()};
+      };
+      document.getElementById('btnFlee').addEventListener('click',window.__fleeSnapAfter,{once:true});
+      return true;
+    })()`);
+    await api.ev(`window.__origRandom=Math.random; Math.random=()=>0.1; true`);
+    const hit = await api.ev(`(()=>{const e=document.getElementById('btnFlee'),r=e.getBoundingClientRect();
+      return {x:r.left+r.width/2,y:r.top+r.height/2,disabled:!!e.disabled};})()`);
+    await api.click(hit.x, hit.y);
+    const snap = await api.ev(`(()=>{Math.random=window.__origRandom;
+      return window.__fleeImmediate;})()`);
+    const until = base.turn + FLEE_REGEN_TURNS;
+    api.check(`${label}: побег снял ровно 30% суммарного HP (200 → 140, минус 60)`,
+      !!snap && snap.end === 'flee' && !hit.disabled &&
+      snap.turn === base.turn && snap.until === until &&
+      snap.hp.reduce((s, v) => s + v, 0) === 140 &&
+      snap.maxHp.reduce((s, v) => s + v, 0) === 200 &&
+      snap.hp.join(',') === '70,42,28' && snap.mp.join(',') === '10,10,10',
+      JSON.stringify({base, hit, snap}));
+    api.check(`${label}: в логе «${FLEE_REGEN_LOG}${until}.» и в карточках отметка «Отступил: реген до хода ${until}»`,
+      !!snap && snap.logs.some(x => x === FLEE_REGEN_LOG + until + '.') &&
+      snap.marks.length === 3 && snap.marks.every(x => x === 'Отступил: реген до хода ' + until) &&
+      snap.hasFled.every(Boolean) &&
+      snap.fade.dir === 1 && snap.fade.pendingBlack,
+      JSON.stringify(snap));
+    await api.waitFor(`(()=>{const g=window.__mm6State(), f=window.__mm6Debug.fadeReport();
+      return !g.battle && f.dir === 0 && f.alpha === 0;})()`, 5000);
+
+    const attemptRegen = async () => {
+      await api.ev(`(()=>{const g=window.__mm6State(); g.lastRegen=performance.now()-1600; return true;})()`);
+      await api.sleep(170);
+      return api.ev(`(()=>{
+        const g=window.__mm6State(), cards=[...document.querySelectorAll('#party .pcard')];
+        return {battle:!!g.battle, turn:Math.floor(Number(g.world.turn)||0),
+          until:Math.floor(Number(g.fledRegenBlockUntilTurn)||0),
+          hp:g.party.map(h=>h.hp), mp:g.party.map(h=>h.mp),
+          marks:[...document.querySelectorAll('#party .pcard .pfled')].map(x=>x.textContent),
+          hasFled:cards.map(c=>c.classList.contains('has-fled'))};})()`);
+    };
+
+    const atFleeTurn = await attemptRegen();
+    api.check(`${label}: после побега на карте HP 70/42/28, отметка видна, реген не лечит`,
+      atFleeTurn.battle === false && atFleeTurn.turn === base.turn &&
+      atFleeTurn.until === until &&
+      atFleeTurn.hp.join(',') === '70,42,28' && atFleeTurn.mp.join(',') === '10,10,10' &&
+      atFleeTurn.marks.length === 3 &&
+      atFleeTurn.marks.every(x => x === 'Отступил: реген до хода ' + until) &&
+      atFleeTurn.hasFled.every(Boolean),
+      JSON.stringify(atFleeTurn));
+
+    await api.ev(`window.__mm6Debug.setTurn(${until - 1}); true`);
+    const beforeEnd = await attemptRegen();
+    api.check(`${label}: на ходе ${until - 1} (последний ход блока) реген всё ещё не лечит`,
+      beforeEnd.turn === until - 1 && beforeEnd.until === until &&
+      beforeEnd.hp.join(',') === '70,42,28' && beforeEnd.mp.join(',') === '10,10,10' &&
+      beforeEnd.marks.length === 3 && beforeEnd.hasFled.every(Boolean),
+      JSON.stringify(beforeEnd));
+
+    await api.ev(`window.__mm6Debug.setTurn(${until}); true`);
+    await api.sleep(140);
+    const afterEnd = await attemptRegen();
+    api.check(`${label}: с хода ${until} блок снят, отметка исчезла, обычный реген восстанавливает HP и MP`,
+      afterEnd.turn === until && afterEnd.until === 0 &&
+      afterEnd.hp.every((v, i) => v > beforeEnd.hp[i]) &&
+      afterEnd.mp.every((v, i) => v > beforeEnd.mp[i]) &&
+      afterEnd.marks.length === 0 && afterEnd.hasFled.every(x => !x),
+      JSON.stringify({before: beforeEnd, after: afterEnd}));
+  }
+
   await runSuccess('grid', 'button');
   await runSuccess('grid', 'key');
   await runSuccess('duel', 'button');
   await runSuccess('duel', 'key');
   await runFailure('grid', 'button');
   await runFailure('duel', 'key');
+  await runPenaltyAndRegen();
 
   await api.ev(`(()=>{const g=window.__mm6State();if(g.battle)window.__mm6Debug.closeBattle();return true;})()`);
 });

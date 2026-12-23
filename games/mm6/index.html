@@ -100,6 +100,7 @@ body.controls-hidden #controls{display:none!important}
 .pcard .fx{display:flex;justify-content:flex-end;gap:5px;margin-top:2px;color:#fde68a;font-size:9px;letter-spacing:.3px}
 .pcard .pface{width:17px;height:17px;flex:0 0 17px;border:1px solid rgba(251,191,36,.55);background:#2a1c12}
 .pcard .pstatus{color:#fde68a;font-size:8px;line-height:1.15;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard .pfled{color:#fca5a5;font-size:7px;line-height:1.15;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pcard .pstats,.pcard .plevel{display:none}
 /* Боевой HUD: слева карточки врагов — по одной на монстра, того же размера,
    что и карточки героев; герои стоят справа внизу, очередь ходов под врагами. */
@@ -137,6 +138,8 @@ body.controls-hidden #controls{display:none!important}
 #enemyHud .ecard .mini{grid-area:6/1/7/3;display:flex;justify-content:space-between;font-size:7px;margin:0}
 #party.in-battle .pcard .mini+.mini,#party.in-battle .pcard .pstats,
 #party.in-battle .pcard .plevel,#party.in-battle .pcard .fx{display:none}
+#party.in-battle .pcard .pfled{grid-area:6/1/7/3;display:block;font-size:7px;line-height:10px;margin:0}
+#party.in-battle .pcard.has-fled .mini{display:none}
 /* Карточка врага: тот же каркас, красный акцент, портрет монстра из его спрайта. */
 #enemyHud .ecard{flex:none;cursor:pointer;pointer-events:auto;border-color:rgba(252,165,165,.45);background:rgba(18,7,10,.94)}
 #enemyHud .ecard:hover{border-color:#fca5a5}
@@ -2728,6 +2731,18 @@ function heroStatusName(h){
 function heroStatusLine(h){
   return heroCondition(h);
 }
+/* Отступивший отряд не лечится регеном до указанного хода. */
+function fledRegenUntilTurn(){
+  if(!game) return 0;
+  const until=Math.floor(Number(game.fledRegenBlockUntilTurn)||0);
+  return until>0?until:0;
+}
+function fledRegenBlocked(){
+  const until=fledRegenUntilTurn();
+  if(!until) return false;
+  const turn=Math.max(0,Math.floor(Number(game&&game.world&&game.world.turn)||0));
+  return turn<until;
+}
 function tickStatuses(h){
   if(!h.statuses||!h.statuses.length) return;
   h.statuses=h.statuses.filter(s=>--s.turns>0);
@@ -2832,7 +2847,7 @@ function freshGameShell(diffId){
     version:SAVE_VERSION,clockMinutes:8*60,gameMinutes:8*60,hunger:0,lootCounters:defaultLootCounters(),
     floorLoot:[],pendingXp:0,pendingLoot:[],battleLimit:ACTIVE_ENEMY_LIMIT,
     quests:defaultQuestState(),journal:defaultJournal(),journalOpen:false,
-    msg:'',audio:null,nearShop:null,totalTurns:0,lastRegen:performance.now(),regenBoost:0,shopKeeperSeed:0,
+    msg:'',audio:null,nearShop:null,totalTurns:0,lastRegen:performance.now(),regenBoost:0,fledRegenBlockUntilTurn:0,shopKeeperSeed:0,
     stockLeft:{},stockPeriod:0,stockRotation:0,stockTurnTick:0,stockLastRotationTurn:0};
 }
 function startGame(diffId,a,b){
@@ -2875,6 +2890,7 @@ function saveWorldState(){
     stockLeft:game.stockLeft||{},stockPeriod:game.stockPeriod||0,
     stockRotation:game.stockRotation||0,stockTurnTick:game.stockTurnTick||0,
     stockLastRotationTurn:game.stockLastRotationTurn||0,
+    fledRegenBlockUntilTurn:game.fledRegenBlockUntilTurn||0,
     log:(game.log||[]).slice(-LOG_LIMIT),history:(game.history||[]).slice(-LOG_LIMIT),msg:game.msg};
   try{ localStorage.setItem(WORLD_SAVE_KEY,JSON.stringify(snap,(k,v)=>v instanceof Set?[...v]:v)); }
   catch(e){ return false; }
@@ -2902,6 +2918,7 @@ function loadWorldState(){
   game.stockTurnTick=data&&Object.prototype.hasOwnProperty.call(data,'stockTurnTick')&&Number.isFinite(Number(game.stockTurnTick))
     ?Math.max(0,Math.floor(Number(game.stockTurnTick))):Math.floor(loadedTurn/STOCK_ROTATION_TURNS);
   game.stockLastRotationTurn=Math.max(0,Math.floor(Number(game.stockLastRotationTurn)||0));
+  game.fledRegenBlockUntilTurn=Math.max(0,Math.floor(Number(game.fledRegenBlockUntilTurn)||0));
   /* Старые сейвы хранили монеты предметами: переводим их в число game.gold. */
   if(Array.isArray(game.bag)){
     const oldCoins=game.bag.filter(it=>it&&(it.type==='coin'||it.type==='gold'||it.id==='coin'||it.id==='gold'));
@@ -4114,13 +4131,17 @@ function updateParty(){
   $('party').innerHTML=game.party.map((h,i)=>{
     const hp=clamp(h.hp/h.maxHp*100,0,100), mp=clamp(h.mp/Math.max(1,h.maxMp)*100,0,100);
     const statusLine=heroStatusLine(h);
+    const fledUntil=fledRegenBlocked()?fledRegenUntilTurn():0;
+    const fledLine=fledUntil?'Отступил: реген до хода '+fledUntil:'';
     const face='<img class="pface" src="'+portraitSrc(h,i)+'" alt="" onerror="this.style.display=\'none\'">';
     const top='<span class="pemoji" aria-label="Класс: '+esc(h.def.name)+'">'+h.def.emoji+'</span>'+
       '<span class="pname ellip" title="'+heroName(h)+'">'+heroName(h)+'</span>';
-    return '<div class="pcard'+(h.hp<=0?' dead':'')+(i===active?' active':'')+'" data-hero="'+i+'"'+
+    return '<div class="pcard'+(h.hp<=0?' dead':'')+(i===active?' active':'')+(fledLine?' has-fled':'')+
+      '" data-hero="'+i+'"'+
       ' data-class="'+esc(h.def&&h.def.key||'')+'"><div class="ptop">'+(inBattle?top:face+top)+'</div>'+
       (inBattle?face:'')+
       '<div class="pstatus" title="'+esc(statusLine)+'">'+esc(statusLine)+'</div>'+
+      (fledLine?'<div class="pfled" title="'+esc(fledLine)+'">'+esc(fledLine)+'</div>':'')+
       '<div class="nums"><b>'+Math.max(0,Math.round(h.hp))+'/'+h.maxHp+'</b><em>'+Math.max(0,Math.round(h.mp))+'/'+h.maxMp+'</em></div>'+
       '<div class="pbar"><i style="width:'+hp+'%"></i></div><div class="pbar mp"><i style="width:'+mp+'%"></i></div>'+
       // Значки мечей и щита уже подписаны: слова «Атака»/«Защита» только съедали место.
@@ -5187,6 +5208,7 @@ function spellBlockReason(){
 // Условия: живой бой, не завершён, не занят анимацией, сейчас ход героя.
 // При неудаче ход переходит самому быстрому живому врагу — без «тихой» атаки.
 const FLEE_CHANCE=0.5;
+const FLEE_REGEN_BLOCK_TURNS=10;
 const FLEE_TITLE='Бегство [R] · шанс 50% · только в ход героя';
 function fleeBlockReason(){
   const b=game&&game.battle;
@@ -5674,10 +5696,21 @@ function fleeBattle(){
   if(!b||(b.phase&&b.phase!=='idle')) return false;
   if(Math.random()<FLEE_CHANCE){
     const maxSum=party().reduce((s,h)=>s+h.maxHp,0);
-    const loss=Math.max(2,Math.ceil(maxSum*.05));
+    const loss=Math.max(2,Math.ceil(maxSum*.30));
+    /* Штраф 30% от суммы максимального HP распределяется между живыми героями
+       пропорционально их запасу; при полном отряде суммарная потеря равна loss. */
+    const alive=party().filter(h=>h&&h.hp>0);
+    const liveMax=alive.reduce((s,h)=>s+Math.max(1,h.maxHp),0);
     let left=loss;
-    party().forEach(h=>{ if(h.hp<=0||left<=0) return;
-      const part=Math.min(h.hp,Math.max(1,Math.ceil(left/2))); h.hp-=part; left-=part; });
+    alive.forEach((h,i)=>{
+      if(left<=0) return;
+      const last=i===alive.length-1;
+      const want=last?left:Math.min(left,Math.max(1,Math.round(loss*Math.max(1,h.maxHp)/Math.max(1,liveMax))));
+      const part=Math.min(h.hp,want); h.hp-=part; left-=part;
+    });
+    const regenUntilTurn=Math.max(0,Math.floor(Number(game.world&&game.world.turn)||0))+FLEE_REGEN_BLOCK_TURNS;
+    game.fledRegenBlockUntilTurn=regenUntilTurn;
+    const lossDone=Math.max(0,loss-left);
     /* Побег прерывает бой в любой фазе ожидания героя: снимаем таймеры,
        возвращаем вид на сетку и закрываем бой только после полного затемнения. */
     clearAttackTimer(b); clearPhaseTimer(b);
@@ -5687,7 +5720,8 @@ function fleeBattle(){
     b.end='flee';
     /* Сбежал — не поумнел: kill-очки не воплощаются в опыт. */
     b.pendingXp=0; if(game) game.pendingXp=0;
-    pushLog('Побег удался. Потеряно '+loss+' HP.',C_HERO,'hero');
+    pushLog('Побег удался. Потеряно '+lossDone+' HP.',C_HERO,'hero');
+    pushLog('Отступил. Реген блокирован до хода '+regenUntilTurn+'.',C_NEUTRAL,'neutral');
     pushLog('Отряд отступил. Враги остались на карте.',C_NEUTRAL,'neutral');
     recordAnnounce('flee_mm6',unlockRecord('flee_mm6'));
     progress.flees++; saveProgress(); updateParty(); updateControls(); sfx('ui');
@@ -10834,51 +10868,31 @@ function duelFeetKind(b,side,idx){
   const cell=side==='hero'?ensureBattleHeroCell(b,idx):ensureBattleEnemyCell(b,idx);
   return landKindForCell(b,cell.col,cell.row);
 }
-function drawDuelFeetGround(kind,x,y,s){
-  if(!kind||kind==='grass'||kind==='forest') return;
+/* Платформа-клетка под ногами участника дуэли: скруглённый квадрат 32×24
+   (чуть шире клетки 28×24), центр — в точке юнита, фигура рисуется поверх. */
+const DUEL_PLATFORM={w:32,h:24,r:5,
+  colors:{water:'rgba(29,78,216,.75)',swamp:'#31532f',stone:'#5a6470',grass:'#2f6f3d',forest:'#1f4d2a'}};
+function drawDuelFeetGround(kind,x,y){
+  if(!kind) return;
+  const fill=DUEL_PLATFORM.colors[kind]||DUEL_PLATFORM.colors.grass;
+  const w=DUEL_PLATFORM.w, h=DUEL_PLATFORM.h, r=DUEL_PLATFORM.r;
   ctx.save();
-  if(kind==='water'){
-    // Лужа по щиколотку: овал цвета воды (#1d4ed8) и светлые круги на воде.
-    ctx.fillStyle='rgba(29,78,216,.72)';
-    ctx.beginPath(); ctx.ellipse(x,y+1,27*s,5.2*s,0,0,Math.PI*2); ctx.fill();
-    ctx.strokeStyle='rgba(191,219,254,.55)'; ctx.lineWidth=1;
-    ctx.beginPath(); ctx.ellipse(x,y+1,27*s,5.2*s,0,0,Math.PI*2); ctx.stroke();
-    ctx.strokeStyle='rgba(255,255,255,.34)';
-    ctx.beginPath(); ctx.ellipse(x-8*s,y,10*s,2.4*s,0,Math.PI*.1,Math.PI*.9); ctx.stroke();
-  } else if(kind==='swamp'){
-    // Болото: тёмно-зелёный овал (#31532f) с кочками.
-    ctx.fillStyle='rgba(49,83,47,.82)';
-    ctx.beginPath(); ctx.ellipse(x,y+1,27*s,5.4*s,0,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle='rgba(22,38,20,.75)';
-    [[-16,-1,2.2],[14,2,2.6],[4,-2,1.8]].forEach(([dx,dy,r])=>{
-      ctx.beginPath(); ctx.ellipse(x+dx*s,y+dy*s,r*s,r*.8*s,0,0,Math.PI*2); ctx.fill();
-    });
-    ctx.strokeStyle='rgba(170,200,110,.55)'; ctx.lineWidth=1;
-    ctx.beginPath(); ctx.moveTo(x-20*s,y+2*s); ctx.lineTo(x-13*s,y+2*s); ctx.stroke();
-  } else if(kind==='stone'){
-    // Скалы: серые камни под ногами.
-    [[-19,1,7,4.5],[17,2,8,5],[0,4,9,4]].forEach(([dx,dy,rx,ry],i)=>{
-      ctx.fillStyle=i===1?'#6b7684':'#5a6470';
-      ctx.strokeStyle='rgba(20,26,34,.7)'; ctx.lineWidth=1;
-      ctx.beginPath(); ctx.ellipse(x+dx*s,y+dy*s,rx*s,ry*s,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
-    });
-  }
-  ctx.restore();
-}
-function drawDuelAnkleWater(x,y,s){
-  // Вода по щиколотку поверх нижней части фигуры: около 13% роста.
-  ctx.save();
-  ctx.fillStyle='rgba(29,78,216,.6)';
-  ctx.beginPath(); ctx.ellipse(x,y-2*s,20*s,3.2*s,0,0,Math.PI*2); ctx.fill();
-  ctx.strokeStyle='rgba(191,219,254,.6)'; ctx.lineWidth=1;
-  ctx.beginPath(); ctx.ellipse(x,y-2*s,20*s,3.2*s,0,Math.PI*.05,Math.PI*.95); ctx.stroke();
+  // Лёгкая тень под платформой.
+  ctx.fillStyle='rgba(0,0,0,.30)';
+  ctx.beginPath();
+  ctx.ellipse(x,y+h/2-1,w*.46,4.5,0,0,Math.PI*2);
+  ctx.fill();
+  // Сама платформа: размер с ячейку сетки, центр в позиции юнита.
+  roundRect(x-w/2,y-h/2,w,h,r);
+  ctx.fillStyle=fill; ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.15)'; ctx.lineWidth=1; ctx.stroke();
   ctx.restore();
 }
 function drawDuelGround(b,duelPair){
   if(!b||!duelPair) return;
   const hp=duelHeroPoint(b), ep=duelEnemyPoint(b);
-  drawDuelFeetGround(duelFeetKind(b,'hero',duelPair.heroIdx),hp.x,hp.y,BF.heroScale);
-  drawDuelFeetGround(duelFeetKind(b,'enemy',duelPair.enemyIdx),ep.x,ep.y,BF.enemyScale);
+  drawDuelFeetGround(duelFeetKind(b,'hero',duelPair.heroIdx),hp.x,hp.y);
+  drawDuelFeetGround(duelFeetKind(b,'enemy',duelPair.enemyIdx),ep.x,ep.y);
 }
 /* Надпись эффекта местности активного героя — справа от бейджа «ХОД ОТРЯДА».
    Показывается и на сетке, и в дуэли. */
@@ -10958,8 +10972,6 @@ function drawBattle(now,dt){
     const step=acting?animLunge:0;
     const ex=p.x+(acting?animDx:0), ey=p.y+step;
     drawMonsterArt(ex,ey,BF.enemyScale,e,now);
-    if(duelPair&&i===duelPair.enemyIdx&&duelFeetKind(b,'enemy',i)==='water')
-      drawDuelAnkleWater(ex,ey,BF.enemyScale);
   });
   const target=selectedTarget(b);
   if(target&&target.alive){
@@ -10981,8 +10993,6 @@ function drawBattle(now,dt){
     const step=acting?animLunge:0;
     const hx=p.x+(acting?animDx:0), hy=p.y-step;
     drawHeroFigure(hx,hy,BF.heroScale,h,now);
-    if(duelPair&&i===duelPair.heroIdx&&duelFeetKind(b,'hero',i)==='water')
-      drawDuelAnkleWater(hx,hy,BF.heroScale);
   });
   if(b.floaters&&b.floaters.length){
     b.floaters=b.floaters.filter(f=>f.t>0);
@@ -11259,6 +11269,13 @@ document.addEventListener('keydown',e=>{
 const REGEN_STEP=1400;
 function regenOutsideBattle(now){
   if(!game||game.battle||phase!=='play') return;
+  const until=fledRegenUntilTurn();
+  if(until){
+    const turn=Math.max(0,Math.floor(Number(game.world&&game.world.turn)||0));
+    if(turn<until){ game.lastRegen=now; return; }
+    game.fledRegenBlockUntilTurn=0;
+    updateParty();
+  }
   const elapsed=Math.max(0,Math.min(3000,now-(game.lastRegen||now)));
   if(elapsed<REGEN_STEP) return;
   const ticks=Math.floor(elapsed/REGEN_STEP);
@@ -12003,7 +12020,7 @@ window.__mm6Debug={
   weather:()=>weather.debug(),
   setTurn:(n)=>{ if(game){ const prev=Math.max(0,Math.round(Number(game.world.turn)||0)); const next=Math.max(0,Math.round(n||0));
     game.world.turn=next; if(next<prev) game.stockTurnTick=Math.floor(next/STOCK_ROTATION_TURNS);
-    maybeRotateStockForTurn(); updateWeatherByTurn(); }
+    maybeRotateStockForTurn(); updateWeatherByTurn(); updateParty(); }
     return Object.assign({},weather.debug(),{rotation:stockRotationState()}); },
   setSeason:(season)=>({season:setGameSeason(season),...treesReport()}),
   treesReport:()=>treesReport(),
