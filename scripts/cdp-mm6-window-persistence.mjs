@@ -27,17 +27,15 @@ runCdp('WINDOW PERSISTENCE PART 1.5', async api => {
   await api.ev(`window.__mm6Debug.setPartyGold(5000); window.__mm6Debug.forceShop('weapons'); true`);
   const buyBefore = await api.ev(report);
   const buyTextBefore = await api.ev(`document.getElementById('shopList').textContent`);
-  // Кнопка покупки рисует цену SVG-монетой (.coinVal), а не эмодзи 🪙.
-  // В сетке оружейной она появляется в карточке под витриной после нажатия на плитку.
+  // Кнопок на плитке нет: покупка — двойной клик по самой плитке.
   const bought = await api.ev(`(()=>{
-    const find=()=>[...document.querySelectorAll('#shopDetail button.act')]
-      .find(x=>!x.disabled&&x.querySelector('.coinVal,.coin'));
-    for(const cell of document.querySelectorAll('#shopList .shopCell')){
-      if(!cell.getClientRects().length) continue;
-      cell.click();
-      const b=find(); if(b){ b.click(); return true; }
-    }
-    return false;})()`);
+    const cells=[...document.querySelectorAll('#shopList .shopCell')]
+      .filter(c=>c.getClientRects().length&&c.dataset.price);
+    cells.sort((a,b)=>Number(a.dataset.price)-Number(b.dataset.price));
+    const cell=cells[0]; if(!cell) return false;
+    const before=window.__mm6State().gold;
+    cell.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,cancelable:true}));
+    return window.__mm6State().gold<before;})()`);
   await api.sleep(120);
   const buyAfter = await api.ev(report);
   const buyTextAfter = await api.ev(`document.getElementById('shopList').textContent`);
@@ -57,13 +55,12 @@ runCdp('WINDOW PERSISTENCE PART 1.5', async api => {
     window.__mm6Debug.toggleShopSale(); true`);
   const sellBefore = await api.ev(report);
   const sold = await api.ev(`(()=>{
-    for(const cell of document.querySelectorAll('#shopList .shopCell')){
-      if(!cell.getClientRects().length) continue;
-      cell.click();
-      const b=document.querySelector('#shopDetail button.act.sell');
-      if(b){ b.click(); return true; }
-    }
-    return false;})()`);
+    const cell=[...document.querySelectorAll('#shopList .shopCell')]
+      .find(c=>c.getClientRects().length&&(c.dataset.name||'').includes('Проверочный товар'));
+    if(!cell) return false;
+    const before=window.__mm6State().gold;
+    cell.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,cancelable:true}));
+    return window.__mm6State().gold>before;})()`);
   await api.sleep(120);
   const sellAfter = await api.ev(report);
   api.check('продажа: окно и продавец не пересоздаются',

@@ -220,8 +220,9 @@ runCdp('SHOP PART 6', async api => {
     fit.every(r => r.boxIn && r.tabsIn && r.buttonsIn && !r.dlgVisible && !r.toastVisible),
     JSON.stringify(fit.filter(r => !r.boxIn || !r.tabsIn || !r.buttonsIn || r.dlgVisible || r.toastVisible)));
 
-  // Нижняя панель описания убрана. На плитке два поля: сверху ТТХ цифрой
-  // (и цена золотом), снизу — полная кнопка «Купить»; высоты окна стабильны.
+  // Нижняя панель описания убрана. На плитке только цена цифрой сверху слева
+  // (золото) и основной стат цифрой справа снизу (синий), без кнопок.
+  // Одинарный клик выбирает плитку и показывает детали в правой панели.
   await api.ev(`window.__mm6Debug.forceShop('weapons')`);
   await api.sleep(80);
   const labels = await api.ev(`(()=>{
@@ -232,13 +233,12 @@ runCdp('SHOP PART 6', async api => {
     if(!cell) return null;
     cell.click();
     const detail=document.getElementById('shopDetail');
+    const panel=document.getElementById('shopCategories');
     const price=cell.querySelector('.shopCellPrice');
     const stat=cell.querySelector('.shopCellStat');
-    const buy=cell.querySelector('.shopCellBuy');
     const cr=cell.getBoundingClientRect();
     const pr=price?price.getBoundingClientRect():null;
     const sr=stat?stat.getBoundingClientRect():null;
-    const br=buy?buy.getBoundingClientRect():null;
     const box=document.querySelector('#shop .box');
     const boxCs=getComputedStyle(box);
     const cs=getComputedStyle(list);
@@ -246,39 +246,61 @@ runCdp('SHOP PART 6', async api => {
     const stickyCs=sticky?getComputedStyle(sticky):null;
     const last=cells[cells.length-1].getBoundingClientRect();
     const gr=grid?grid.getBoundingClientRect():cr;
+    const rows={};
+    panel.querySelectorAll('.sc-row').forEach(r=>{
+      rows[r.getAttribute('data-shop-row')||(r.querySelector('span')||{}).textContent||'']=(r.querySelector('b')||{}).textContent||'';
+    });
+    const name=cell.dataset.name||'';
+    const priceText=price?price.textContent.trim():'';
     return {overflowY:cs.overflowY, listClip:list.scrollHeight>list.clientHeight+1,
       gridClip:grid?grid.scrollHeight>grid.clientHeight+1:null,
       detailVisible:!!detail&&detail.getClientRects().length>0,
       detailDisplay:detail?getComputedStyle(detail).display:null,
-      hasPrice:!!price, hasStat:!!stat, hasBuy:!!buy,
+      hasPrice:!!price, hasStat:!!stat,
+      hasBuy:!!cell.querySelector('.shopCellBuy'),
+      cellButtons:cell.querySelectorAll('button').length,
+      cellText:cell.textContent.trim(),
+      selected:cell.classList.contains('sel'),
+      title:cell.title,
+      panelPickName:(panel.querySelector('[data-shop-pick-name]')||{}).textContent||'',
+      rows, panelVisible:!!panel.getClientRects().length,
+      hasTotal:panel.querySelector('.sc-total')!==null,
       stockCount:list.querySelectorAll('.shopCellStock').length,
       priceColor:price?getComputedStyle(price).color:null,
       statColor:stat?getComputedStyle(stat).color:null,
+      priceColorText:priceText,
       priceTop:pr?Math.abs(pr.top-cr.top):null,
       statTop:sr?Math.abs(sr.top-cr.top):null,
+      statBottom:sr?cr.bottom-sr.bottom:null,
       priceLeft:pr?pr.left-cr.left:null,
       statRight:sr?cr.right-sr.right:null,
       statText:stat?stat.textContent.trim():null,
-      buyText:buy?buy.textContent.trim():null,
-      buyBottom:br?Math.abs(cr.bottom-br.bottom):null,
-      buyWidth:br&&cr?br.width/cr.width:null,
-      lastBottom:+last.bottom.toFixed(1),
+      statCenterRight:sr?(sr.left+sr.width/2)>(cr.left+cr.width/2):null,
+      statCenterBottom:sr?(sr.top+sr.height/2)>(cr.top+cr.height/2):null,
+      name, lastBottom:+last.bottom.toFixed(1),
       lastInside:last.bottom<=gr.bottom+0.5&&last.top>=gr.top-0.5,
       boxScrollable:box.scrollHeight<=box.clientHeight+1,
       listMin:cs.minHeight, listMax:cs.maxHeight,
       boxMin:boxCs.minHeight, boxMax:boxCs.maxHeight,
       stickyMin:stickyCs?stickyCs.minHeight:null};
   })()`);
-  api.check('нижняя панель скрыта, ТТХ цифрой сверху, полная кнопка «Купить» снизу, высоты стабильны',
+  api.check('нижняя панель скрыта, цена цифрой сверху слева, стат цифрой справа снизу, кнопок нет, детали в правой панели, высоты стабильны',
     !!labels && !labels.detailVisible && labels.detailDisplay === 'none' &&
-    labels.hasPrice && labels.hasStat && labels.hasBuy &&
+    labels.hasPrice && labels.hasStat &&
+    !labels.hasBuy && labels.cellButtons === 0 &&
+    !/Купить|Продать|Защита|Урон|в наличии/i.test(labels.cellText) &&
+    labels.selected && labels.title === 'Купить: ' + labels.name + ' · Урон ' + labels.statText + ' · цена ' + labels.priceColorText &&
+    labels.panelVisible && labels.panelPickName === labels.name && !labels.hasTotal &&
+    labels.rows['Тип'] !== undefined && labels.rows['Урон'] === labels.statText &&
+    labels.rows['Вес'] !== undefined && labels.rows['Цена'] === labels.priceColorText &&
+    labels.rows['Наличие'] !== undefined &&
     labels.stockCount === 0 && /^\d+$/.test(labels.statText || '') &&
-    labels.buyText === 'Купить' &&
+    /^\d+$/.test(labels.priceColorText || '') &&
     labels.priceColor === 'rgb(251, 191, 36)' &&
     labels.statColor === 'rgb(147, 197, 253)' &&
     labels.priceTop < 12 && labels.priceLeft < 12 &&
-    labels.statTop < 12 && labels.statRight < 12 &&
-    labels.buyBottom < 12 && labels.buyWidth > 0.85 &&
+    labels.statBottom < 12 && labels.statRight < 12 &&
+    labels.statCenterRight && labels.statCenterBottom &&
     labels.lastInside && labels.gridClip === false &&
     labels.overflowY === 'hidden' && labels.boxScrollable &&
     labels.listMin !== '0px' && labels.listMin === labels.listMax &&

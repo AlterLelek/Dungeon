@@ -21,17 +21,15 @@ runCdp('SHOP NO POPUP PART 3', async api => {
   await api.ev(`(()=>{const t=document.getElementById('toast'); if(t) t.classList.remove('show'); return true;})()`);
   await api.sleep(120);
   const before = await api.ev(shopState);
-  // Кнопка покупки рисует цену SVG-монетой (.coinVal), а не эмодзи 🪙.
-  // В сетке витрины она находится в карточке под списком после нажатия на плитку.
+  // Кнопок на плитке нет: покупка — двойной клик по самой плитке.
   const bought = await api.ev(`(()=>{
-    const find=()=>[...document.querySelectorAll('#shopDetail button.act')]
-      .find(x=>!x.disabled&&x.querySelector('.coinVal,.coin'));
-    for(const cell of document.querySelectorAll('#shopList .shopCell')){
-      if(!cell.getClientRects().length) continue;
-      cell.click();
-      const b=find(); if(b){ b.click(); return true; }
-    }
-    return false;})()`);
+    const cells=[...document.querySelectorAll('#shopList .shopCell')]
+      .filter(c=>c.getClientRects().length&&c.dataset.price);
+    cells.sort((a,b)=>Number(a.dataset.price)-Number(b.dataset.price));
+    const cell=cells[0]; if(!cell) return false;
+    const before=window.__mm6State().gold;
+    cell.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,cancelable:true}));
+    return window.__mm6State().gold<before;})()`);
   await api.sleep(150);
   const after = await api.ev(shopState);
   api.check('покупка не открывает диалог и тост поверх лавки',

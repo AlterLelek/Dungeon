@@ -47,17 +47,19 @@ await runCdp('SHOP IN-PLACE PART 5', async api => {
     await api.ev(`window.__mm6Debug.setPartyGold(5000);${dead}window.__mm6Debug.forceShop(${JSON.stringify(kind)});true`);
     await api.ev(mark);
     const before = await api.ev(report);
-    // В лавках-сетках кнопка действия лежит в карточке под витриной: открываем её плиткой.
+    // В лавках-сетках на плитке кнопок нет: покупка — двойной клик по плитке,
+    // в списках-услугах действия по-прежнему кнопками в строках.
     const clicked = await api.ev(`(()=>{
       const direct=[...document.querySelectorAll('#shopList button.act')].find(x=>!x.disabled);
       if(direct){ const t=direct.textContent.trim().slice(0,28); direct.click(); return t; }
-      for(const cell of document.querySelectorAll('#shopList .shopCell')){
-        if(!cell.getClientRects().length) continue;
-        cell.click();
-        const b=[...document.querySelectorAll('#shopDetail button.act')].find(x=>!x.disabled);
-        if(b){ const t=b.textContent.trim().slice(0,28); b.click(); return t; }
-      }
-      return null;})()`);
+      const cells=[...document.querySelectorAll('#shopList .shopCell')]
+        .filter(c=>c.getClientRects().length&&c.dataset.price)
+        .sort((a,b)=>Number(a.dataset.price)-Number(b.dataset.price));
+      const cell=cells[0]; if(!cell) return null;
+      const before=window.__mm6State().gold;
+      cell.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,cancelable:true}));
+      if(!(window.__mm6State().gold<before)) return null;
+      return 'dblclick '+cell.dataset.name+' '+cell.dataset.price;})()`);
     await api.sleep(140);
     const after = await api.ev(report);
     rows.push({ kind, clicked, before, after });
