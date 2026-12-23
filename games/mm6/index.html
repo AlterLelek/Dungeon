@@ -5165,7 +5165,7 @@ function attackVerb(m){
   return 'ударил';
 }
 // Замороженный формат строки боя: «Кто ударил Чем и получил N атаки против защиты M. Кто получил K урона.»
-// Никаких крититов, дробей, процентов и увертываний — только attack, defense и max(0, attack - defense).
+// Никаких крититов, дробей, процентов и увертываний — только attack, defense и max(1, attack - defense) при попадании.
 function genderVerb(name,male,female){
   const n=String(name||'').toLowerCase();
   // Мягкий знак и окончание -а бывают разного рода: уточняем известные имена.
@@ -5224,7 +5224,7 @@ const UNDEAD_NAME_RE=/скелет|призрак|зомби|мумия|лич|�
 function schoolName(id){ const s=SCHOOLS.find(x=>x.id===id); return s?s.name:String(id||''); }
 function schoolColor(id){ const s=SCHOOLS.find(x=>x.id===id); return s?s.color:'#ffe9b0'; }
 /* Школьный эффект оружия добавляется поверх замороженной формулы
-   max(0, attack − defense). Грейд задаёт силу через effectPower:
+   max(1, attack − defense) при попадании. Грейд задаёт силу через effectPower:
    ученик 10–20%, мастер 25–35%, эксперт 40–60% и слабый второй эффект. */
 function applyWeaponSchools(h,target,w,attack){
   const out={bonus:0,drain:0,burn:0,burnTurns:0,slow:0,stun:0,crit:false,
@@ -5402,13 +5402,13 @@ function heroAttack(){
   if(w&&w.enchant){
     if(w.enchant.stat==='light'&&UNDEAD_NAME_RE.test(target.name)) attack+=w.enchant.value;
   }
-  // Замороженное правило: урон = max(0, атака - защита). Эффект клетки меняет защиту цели.
+  // Замороженное правило: при попадании урон = max(1, атака - защита); промах даёт 0. Эффект клетки меняет защиту цели.
   const attackerWater=landPctForCell(b,ensureBattleHeroCell(b,b.heroIdx).col,
     ensureBattleHeroCell(b,b.heroIdx).row)<0;
   const landPct=battleLandPct(b,'enemy',enemyIdx);
   const defenseBase=Math.max(0,target.defVal);
   const defense=effectiveDefense(defenseBase,landPct);
-  const baseDmg=Math.max(0,attack-defense);
+  const baseDmg=Math.max(1,attack-defense);
   const school=applyWeaponSchools(h,target,w,attack);
   const dmg=baseDmg+school.bonus;
   target.hp=Math.max(0,target.hp-dmg);
@@ -5439,7 +5439,7 @@ function heroAttack(){
     if(en.stat==='poison'){ target.poison=(target.poison||0)+en.value; pushLog('Яд: '+target.name+' отравлен.',C_HERO,'hero'); }
   }
   addBattleFloater(battleEnemyPoint(b,b.enemies.indexOf(target)),'-'+dmg,C_ENEMY);
-  /* Навык качает только реальный эффект: пустая атака (нет цели/нулевой урон) — ничего. */
+  /* Навык качает только реальный эффект: попадание всегда уменьшает HP цели минимум на 1. */
   if(dmg>0){ awardSkill(h,skillForWeapon(w)); awardSkill(h,'accuracy'); }
   if(target.hp<=0) onEnemyKilled(b,target);
   if(b.battleMode==='duel') settleDuel(b);
@@ -5498,7 +5498,7 @@ function enemyAct(b,idx){
   }
   const magicHit=!!m.magic;
   const variantSpell=m.spells&&m.spells.length?spell(pick(m.spells)):null;
-  // Та же замороженная формула: урон = max(0, атака - защита), без процентов и случайных множителей.
+  // Та же замороженная формула: при попадании урон = max(1, атака - защита), без процентов и случайных множителей.
   const attack=Math.max(1,Math.round((variantSpell?(variantSpell.power||8):(Number(m.atk)||1))+
     (magicHit?(Number(m.magicBonus)||0):0)+(m.heavyBlow?4:0)));
   const attackerWater=landPctForCell(b,ensureBattleEnemyCell(b,idx).col,
@@ -5506,16 +5506,15 @@ function enemyAct(b,idx){
   const landPct=battleLandPct(b,'hero',hIdx);
   const defenseBase=Math.max(0,heroDef(h));
   const defense=effectiveDefense(defenseBase,landPct);
-  const dmg=Math.max(0,attack-defense);
+  const dmg=Math.max(1,attack-defense);
   const verb=magicHit?genderVerb(m.name,'колдовал','колдовала')+' чарами':attackVerb(m);
-  b.lastHit={attacker:m.name,weapon:magicHit?'чары':attackVerb(m),raw:attack,defense,defenseBase,landPct,final:dmg,crit:false};
+  b.lastHit={attacker:m.name,weapon:magicHit?'чары':attackVerb(m),raw:attack,defense,defenseBase,landPct,base:dmg,final:dmg,crit:false};
   pushLog(combatLog(m.name,verb,'',attack,defense,dmg,h.def.name),C_ENEMY,'enemy');
   if(landPct) pushLog(battleLandEffectText(b,'hero',hIdx).log,C_NEUTRAL,'neutral');
   if(attackerWater&&!(landPct<0)) pushLog(battleLandEffectText(b,'enemy',idx).log,C_NEUTRAL,'neutral');
   h.hp=Math.max(0,h.hp-dmg);
-  /* Выдержанный удар качает защиту; полностью заблокированный — уклонение. */
+  /* Выдержанный удар качает защиту; промах стрелы (выше) качает уклонение. */
   if(dmg>0&&h.hp>0) awardSkill(h,'defense');
-  else if(dmg===0) awardSkill(h,'dodge');
   addBattleFloater(battleHeroPoint(b,hIdx),'-'+dmg,C_ENEMY);
   if(m.poison&&h.hp>0){
     h.poison=3; h.poisonTurns=2;

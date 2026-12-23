@@ -130,8 +130,9 @@ try {
     JSON.stringify({ gate: archerGate, archers: archers.map(x => ({ tint: x.tint, miss: x.missChance })) }));
 
   const miss = await ev('window.__mm6Debug.simulateArcherMiss()');
-  check('промах стрелы проверяется до формулы урона',
-    miss && miss.missed && miss.after === miss.before, JSON.stringify(miss));
+  check('промах лучника — 0 урона, HP героя не меняется (проверка до формулы)',
+    miss && miss.missed && miss.after === miss.before &&
+    miss.logs.some(t => /промах/.test(t)), JSON.stringify(miss));
   await ev('window.__mm6Debug.closeBattle()');
 
   const ringHit = await ev(`(()=>{window.__mm6Debug.setDebugRng(0.04);

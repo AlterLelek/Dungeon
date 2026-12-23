@@ -1,4 +1,4 @@
-// Часть 1 новой ПАРТИИ: эффекты школ оружия поверх формулы max(0, attack − defense).
+// Часть 1 новой ПАРТИИ: эффекты школ оружия поверх формулы max(1, attack − defense) при попадании.
 // Огонь поджигает, Тьма высасывает HP, Свет бьёт нежить, Вода замедляет,
 // Земля оглушает, Ветер даёт крит. Грейды масштабируют силу, лог и вспышка
 // окрашены цветом школы. Запуск: node scripts/cdp-mm6-school-effects.mjs
@@ -55,8 +55,8 @@ runCdp('SCHOOL EFFECTS PART 1', async api => {
     return {hp:g.battle.enemies[0].hp,heroHp:g.party[0].hp};})()`);
   const flame = await attackReport();
   const flameEnemy = flame.enemies[0];
-  const flameBase = Math.max(0, flame.attack);
-  api.check('Огонь — «Волшебный меч огня» даёт эффект поверх max(0, attack − defense)',
+  const flameBase = Math.max(1, flame.attack);
+  api.check('Огонь — «Волшебный меч огня» даёт эффект поверх max(1, attack − defense)',
     flameEquip.ok && flame.weapon === 'Волшебный меч огня' &&
     flame.schools.length === 1 && flame.schools[0].id === 'flame' &&
     flame.schools[0].power >= 1 &&
@@ -141,6 +141,60 @@ runCdp('SCHOOL EFFECTS PART 1', async api => {
     grades[0] >= 10 && grades[0] <= 20 && grades[1] >= 25 && grades[1] <= 35 &&
     grades[2] >= 40 && grades[2] <= 60,
     JSON.stringify(grades));
+
+  // Минимальный урон 1 при попадании: attack > defense — точная разница,
+  // attack < defense — 1, школы и крит добавляются поверх минимума 1.
+  const PLAIN = { ...FLAME, name: 'Простой меч', schools: [], tier: 1, id: 'test_plain_sword' };
+  const plainEquip = await equip(PLAIN);
+  await battle('Волк');
+  const plainBefore = await api.ev(`window.__mm6State().battle.enemies[0].hp`);
+  const plain = await attackReport();
+  api.check('попадание attack > defense — урон равен attack − defense',
+    plainEquip.ok && plain.lastHit && plain.lastHit.raw > plain.lastHit.defense &&
+    plain.lastHit.base === plain.lastHit.raw - plain.lastHit.defense &&
+    plain.lastHit.base > 1 && plain.lastHit.final === plain.lastHit.base &&
+    plain.lastHit.schoolBonus === 0 &&
+    plain.enemies[0].hp === Math.round(plainBefore - plain.lastHit.final),
+    JSON.stringify({ attack: plain.attack, lastHit: plain.lastHit,
+      before: plainBefore, after: plain.enemies[0].hp }));
+
+  await battle('Волк');
+  await api.ev(`(()=>{window.__mm6State().battle.enemies[0].defVal=9999; return true;})()`);
+  const minBefore = await api.ev(`window.__mm6State().battle.enemies[0].hp`);
+  const minHit = await attackReport();
+  const heroAfterHit = await api.ev(`(()=>{const g=window.__mm6State();
+    return {hp:g.party[0].hp,defense:window.__mm6Debug.setReport()[0].defense};})()`);
+  api.check('попадание attack < defense даёт минимум 1 и уменьшает HP',
+    minHit.lastHit && minHit.lastHit.raw < minHit.lastHit.defense &&
+    minHit.lastHit.base === 1 && minHit.lastHit.final === 1 &&
+    minHit.enemies[0].hp === Math.round(minBefore - 1),
+    JSON.stringify({ attack: minHit.attack, lastHit: minHit.lastHit,
+      before: minBefore, after: minHit.enemies[0].hp }));
+
+  const armorUid = await api.ev(`window.__mm6Debug.addItemBySpec({type:'armor',name:'Тестовый панцирь',
+    armorDef:50,baseArmor:50,slot:'body',dir:'def',quality:1,set:'any',weight:8,icon:'🛡'})`);
+  const armorOk = await api.ev(`window.__mm6Debug.equipByUid(${JSON.stringify(armorUid)},'body')`);
+  await api.sleep(650);
+  const reply = await api.ev(`(()=>{const g=window.__mm6State(),b=g.battle;
+    return {hp:g.party[0].hp,defense:window.__mm6Debug.setReport()[0].defense,
+      lastHit:b&&b.lastHit?{...b.lastHit}:null};})()`);
+  api.check('ответ врага при attack < defense даёт минимум 1 и уменьшает HP героя',
+    armorOk && reply.defense > 1 && reply.lastHit &&
+    reply.lastHit.attacker === 'Волк' && reply.lastHit.raw < reply.lastHit.defense &&
+    reply.lastHit.base === 1 && reply.lastHit.final === 1 &&
+    reply.hp === heroAfterHit.hp - 1,
+    JSON.stringify({ armorOk, defense: reply.defense, before: heroAfterHit.hp,
+      after: reply.hp, lastHit: reply.lastHit }));
+
+  await equip(WEAPONS.wind);
+  await battle('Волк');
+  await api.ev(`(()=>{window.__mm6State().battle.enemies[0].defVal=9999; return true;})()`);
+  const windMin = await attackReport();
+  api.check('школы и крит добавляются поверх минимального урона 1',
+    windMin.lastHit && windMin.lastHit.base === 1 && windMin.lastHit.crit === true &&
+    windMin.lastHit.schoolBonus >= 1 &&
+    windMin.lastHit.final === 1 + windMin.lastHit.schoolBonus,
+    JSON.stringify({ attack: windMin.attack, lastHit: windMin.lastHit }));
 
   api.check('консоль без ошибок', api.consoleErrors.length === 0, JSON.stringify(api.consoleErrors));
   api.check('нет 4xx/5xx', api.badResponses.length === 0, JSON.stringify(api.badResponses));

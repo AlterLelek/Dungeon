@@ -356,6 +356,10 @@ try {
     normal.finalHeroIdx === 0 && !normal.finalTimerSet,
     JSON.stringify({phases: n.phases, final: {phase: normal.finalPhase, turn: normal.finalTurn,
       busy: normal.finalBusy, timerSet: normal.finalTimerSet}}));
+  check('обычный враг: каждый удар героя и ответ врага наносит не меньше 1 урона',
+    n.heroHits.length >= 1 && n.heroHits.every(h => h.d >= 1) &&
+    n.enemyHits.length >= 1 && n.enemyHits.every(h => h.d >= 1),
+    JSON.stringify({hero: n.heroHits, enemy: n.enemyHits}));
 
   // 2. Быстрый враг: после ответа дополнительный удар, в логе предупреждение.
   const fast = await run(99, 1);
@@ -367,6 +371,10 @@ try {
   check('быстрый враг: в логе один удар героя и два ответа на цикл',
     f.heroLogHits === f.heroHits.length && f.enemyLogHits === f.enemyHits.length,
     JSON.stringify({heroLog: f.heroLogHits, enemyLog: f.enemyLogHits, heroHits: f.heroHits.length}));
+  check('быстрый враг: каждый удар героя и оба ответа врага наносят не меньше 1 урона',
+    f.heroHits.length >= 1 && f.heroHits.every(h => h.d >= 1) &&
+    f.enemyHits.length >= 1 && f.enemyHits.every(h => h.d >= 1),
+    JSON.stringify({hero: f.heroHits, enemy: f.enemyHits}));
   // У быстрого врага переход enemy_reply → enemy_bonus происходит в том же тике
   // после первого удара, поэтому снаружи наблюдаем уже enemy_bonus с его таймером.
   check('быстрый враг: фаза enemy_bonus и таймеры фаз работают, ход не застрял',
