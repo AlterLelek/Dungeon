@@ -2,6 +2,9 @@
 // Рисуются только те вкладки, которыми лавка торгует; «Продажа» есть всегда.
 // Запуск: node scripts/cdp-mm6-shop-p6.mjs
 import { runCdp } from './cdp-lib.mjs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { statSync } from 'node:fs';
 
 // Правило владельца: рисуются только вкладки, которыми лавка торгует;
 // «Продажа» есть всегда и не бывает пустой/disabled.
@@ -19,7 +22,8 @@ const EXPECTED_BY_SHOP = {
   hall:    ['sale']
 };
 // Товарные лавки — та же сетка 15×10 с упаковкой по размеру, что инвентарь;
-// церковь, гостиница, таверна и ратуша — прежний список.
+// церковь, гостиница, таверна и ратуша на своих основных вкладках — прежний
+// список, а вкладка «Продажа» у всех — сетка 15×10.
 const EXPECTED_LAYOUT = {
   weapons: 'grid', armory: 'grid', forge: 'grid', armor: 'grid', magic: 'grid',
   jeweler: 'grid', market: 'grid', tavern: 'list', inn: 'list', church: 'list', hall: 'list'
@@ -176,25 +180,35 @@ runCdp('SHOP PART 6', async api => {
     const r1=report(), trainText=visibleText();
     document.querySelector('#shopTabs [data-shop-tab="sale"]').click();
     const r2=report(), saleText=visibleText();
+    const saleDom=document.getElementById('shopList');
+    const saleInfo={layout:r2.layout,grid:!!saleDom.querySelector('.invGrid'),
+      cells:saleDom.querySelectorAll('.shopCell').length,
+      rows:saleDom.querySelectorAll('.rowItem').length,
+      stub:(saleDom.querySelector('.shopEmpty')||{}).textContent||''};
     document.querySelector('#shopTabs [data-shop-tab="stay"]').click();
     const r3=report(), backText=visibleText();
-    return {labels:r0.tabs.map(label),
+    return {labels:r0.tabs.map(label),stayLayout:r0.layout,
       stayCategory:r0.category,staySelected:r0.tabs.find(t=>t.id==='stay').selected,stayText,
       trainCategory:r1.category,trainSelected:r1.tabs.find(t=>t.id==='trainer').selected,trainText,
       saleCategory:r2.category,saleOnly:r2.saleOnly,saleSelected:r2.tabs.find(t=>t.id==='sale').selected,saleText,
-      backCategory:r3.category,backText};
+      saleInfo,
+      backCategory:r3.category,backText,backLayout:r3.layout};
   })()`);
-  api.check('гостиница: вкладки Постой/Тренер/Продажа, каждая работает отдельно',
+  api.check('гостиница: вкладки Постой/Тренер/Продажа, каждая работает отдельно; «Продажа» — сетка или заглушка',
     innUi.labels.join('|') === 'Постой|Тренер|Продажа' &&
-    innUi.stayCategory === 'stay' && innUi.staySelected &&
+    innUi.stayCategory === 'stay' && innUi.staySelected && innUi.stayLayout === 'list' &&
     /Короткий отдых/.test(innUi.stayText) && /Полный сон/.test(innUi.stayText) &&
     /Книга постояльцев/.test(innUi.stayText) && !/Уровень/.test(innUi.stayText) &&
     innUi.trainCategory === 'trainer' && innUi.trainSelected && /Уровень/.test(innUi.trainText) &&
     !/Короткий отдых/.test(innUi.trainText) &&
-    innUi.saleCategory === 'sale' && innUi.saleOnly && innUi.saleSelected && /Продажа/.test(innUi.saleText) &&
-    innUi.backCategory === 'stay' && /Короткий отдых/.test(innUi.backText),
+    innUi.saleCategory === 'sale' && innUi.saleOnly && innUi.saleSelected &&
+    innUi.saleInfo.layout === 'grid' && innUi.saleInfo.rows === 0 &&
+    !/Цена продажи|Продать/.test(innUi.saleText) &&
+    (innUi.saleInfo.stub === 'Нет предметов для продажи' ||
+      (innUi.saleInfo.grid && innUi.saleInfo.cells > 0)) &&
+    innUi.backCategory === 'stay' && innUi.backLayout === 'list' && /Короткий отдых/.test(innUi.backText),
     JSON.stringify({ labels: innUi.labels, stay: innUi.stayCategory,
-      trainer: innUi.trainCategory, sale: innUi.saleCategory }));
+      trainer: innUi.trainCategory, sale: innUi.saleCategory, saleInfo: innUi.saleInfo }));
 
   const fit = await api.ev(`(()=>{
     const types=['weapons','armory','forge','armor','magic','jeweler','market','tavern','inn','church','hall'];
@@ -307,4 +321,175 @@ runCdp('SHOP PART 6', async api => {
     labels.boxMin !== '0px' && labels.boxMax !== 'none' &&
     labels.stickyMin && labels.stickyMin !== '0px' && labels.stickyMin !== 'auto',
     JSON.stringify(labels));
+
+  // Вкладка «Продажа» в сервисных зданиях (таверна, гостиница, церковь,
+  // ратуша) — та же сетка 15×10, что у товарных лавок, а не список.
+  const serviceSale = await api.ev(`(()=>{
+    const out={};
+    for(const id of ['tavern','inn','church','hall']){
+      window.__mm6Debug.forceShop(id);
+      window.__mm6Debug.addItemBySpec({id:'svc-sale-'+id,type:'weapon',
+        name:'Клинок '+id,dmg:7,cost:20,sell:10});
+      document.querySelector('#shopTabs [data-shop-tab="sale"]').click();
+      const list=document.getElementById('shopList');
+      const grid=list.querySelector('.invGrid');
+      const gs=grid?getComputedStyle(grid):null;
+      const cells=[...list.querySelectorAll('.shopCell')].filter(c=>c.getClientRects().length);
+      const cell=cells.find(c=>c.dataset.name==='Клинок '+id);
+      let cellInfo=null;
+      if(cell){
+        const price=cell.querySelector('.shopCellPrice'), stat=cell.querySelector('.shopCellStat');
+        const cr=cell.getBoundingClientRect();
+        const pr=price?price.getBoundingClientRect():null, sr=stat?stat.getBoundingClientRect():null;
+        cellInfo={
+          hasPrice:!!price, hasStat:!!stat,
+          price:price?price.textContent.trim():'', stat:stat?stat.textContent.trim():'',
+          priceColor:price?getComputedStyle(price).color:null,
+          statColor:stat?getComputedStyle(stat).color:null,
+          priceTopLeft:!!pr&&pr.left-cr.left<12&&pr.top-cr.top<12,
+          statBottomRight:!!sr&&cr.right-sr.right<12&&cr.bottom-sr.bottom<12,
+          humanButtons:cell.querySelectorAll('button').length,
+          invCell:cell.classList.contains('invCell'),
+          title:cell.title,
+          text:cell.textContent.trim()};
+      }
+      const rep=window.__mm6Debug.shopReport();
+      const text=list.textContent;
+      out[id]={layout:rep.layout,saleOnly:rep.saleOnly,category:rep.category,
+        saleSelected:rep.tabs.find(t=>t.id==='sale').selected,
+        grid:!!grid,gridDisplay:gs?gs.display:null,
+        columns:gs&&gs.gridTemplateColumns!=='none'?gs.gridTemplateColumns.split(' ').length:0,
+        rowTracks:gs&&gs.gridTemplateRows!=='none'?gs.gridTemplateRows.split(' ').length:0,
+        cells:cells.length,rows:list.querySelectorAll('.rowItem').length,
+        headings:list.querySelectorAll('.sec,.shopGroupHead').length,
+        hasPriceSale:/Цена продажи/.test(text),hasSellButton:/Продать/.test(text),
+        hasStub:!!list.querySelector('.shopEmpty'),cell:cellInfo};
+    }
+    return out;
+  })()`);
+  api.check('сервисные здания: «Продажа» — сетка 15×10 с плитками (цена сверху слева, стат справа снизу), без строки «Цена продажи» и кнопки «Продать N»',
+    ['tavern','inn','church','hall'].every(id => {
+      const s = serviceSale[id];
+      return s && s.layout === 'grid' && s.saleOnly && s.category === 'sale' &&
+        s.saleSelected && s.grid && s.gridDisplay === 'grid' &&
+        s.columns === 15 && s.rowTracks === 10 && s.cells > 0 &&
+        s.rows === 0 && s.headings === 0 && !s.hasPriceSale && !s.hasSellButton &&
+        !s.hasStub && s.cell && s.cell.hasPrice && s.cell.hasStat &&
+        s.cell.price === '5' && s.cell.stat === '7' &&
+        s.cell.priceColor === 'rgb(251, 191, 36)' &&
+        s.cell.statColor === 'rgb(147, 197, 253)' &&
+        s.cell.priceTopLeft && s.cell.statBottomRight &&
+        s.cell.humanButtons === 0 && s.cell.invCell &&
+        s.cell.title === 'Продать: Клинок ' + id + ' · цена 5' &&
+        !/Купить|Продать|Цена продажи/.test(s.cell.text);
+    }),
+    JSON.stringify(serviceSale));
+
+  const serviceClicks = [];
+  for (const id of ['tavern', 'inn', 'church', 'hall']) {
+    const pick = await api.ev(`(()=>{
+      window.__mm6Debug.forceShop(${JSON.stringify(id)});
+      document.querySelector('#shopTabs [data-shop-tab="sale"]').click();
+      const cell=[...document.querySelectorAll('#shopList .shopCell')]
+        .find(c=>c.dataset.name===${JSON.stringify('Клинок ' + id)});
+      if(!cell) return null;
+      const r=cell.getBoundingClientRect();
+      return {x:r.left+r.width/2,y:r.top+r.height/2,name:cell.dataset.name,
+        price:Number(cell.dataset.price),gold:window.__mm6State().gold};
+    })()`);
+    if (!pick) { serviceClicks.push({ id, ok: false, why: 'нет плитки' }); continue; }
+    await api.click(pick.x, pick.y);
+    await api.sleep(80);
+    const picked = await api.ev(`(()=>{
+      const panel=document.getElementById('shopCategories');
+      const rows={};
+      panel.querySelectorAll('.sc-row').forEach(r=>{
+        const k=r.getAttribute('data-shop-row')||(r.querySelector('span')||{}).textContent||'';
+        rows[k]=(r.querySelector('b')||{}).textContent||'';
+      });
+      const cell=document.querySelector('#shopList .shopCell.sel');
+      return {selected:!!cell,selectedName:cell?cell.dataset.name:null,
+        pickName:(panel.querySelector('[data-shop-pick-name]')||{}).textContent||'',
+        rows};
+    })()`);
+    await api.dblclick(pick.x, pick.y);
+    await api.sleep(180);
+    const sold = await api.ev(`(()=>{
+      const state=window.__mm6State();
+      const panel=document.getElementById('shopCategories');
+      const cells=[...document.querySelectorAll('#shopList .shopCell')]
+        .filter(c=>c.getClientRects().length)
+        .filter(c=>c.dataset.name===${JSON.stringify('Клинок ' + id)});
+      return {gold:state.gold,inBag:state.bag.some(i=>i.name===${JSON.stringify('Клинок ' + id)}),
+        sameCells:cells.length,panelPick:!!panel.querySelector('[data-shop-selected]'),
+        total:panel.querySelector('.sc-total')!==null,
+        saleOnly:window.__mm6Debug.shopReport().saleOnly};
+    })()`);
+    serviceClicks.push({ id, pick, picked, sold,
+      ok: picked.selected && picked.selectedName === pick.name &&
+        picked.pickName === pick.name &&
+        picked.rows['Тип'] !== undefined && picked.rows['Урон'] === '7' &&
+        picked.rows['Вес'] !== undefined && picked.rows['Цена'] === String(pick.price) &&
+        sold.gold === pick.gold + pick.price && !sold.inBag &&
+        sold.sameCells === 0 && !sold.panelPick && sold.total && sold.saleOnly });
+  }
+  api.check('сервисные здания: одинарный клик на «Продаже» — детали справа, двойной — продажа (золото растёт, предмет исчезает)',
+    serviceClicks.length === 4 && serviceClicks.every(x => x.ok),
+    JSON.stringify(serviceClicks));
+
+  const cleared = await api.ev(`(()=>{
+    window.__mm6Debug.forceShop('tavern');
+    document.querySelector('#shopTabs [data-shop-tab="sale"]').click();
+    let guard=0;
+    while(guard++<200){
+      const cell=[...document.querySelectorAll('#shopList .shopCell')]
+        .find(c=>c.getClientRects().length);
+      if(!cell) break;
+      cell.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,cancelable:true}));
+    }
+    return {guard};
+  })()`);
+  const empties = await api.ev(`(()=>{
+    const out={};
+    for(const id of ['tavern','inn','church','hall']){
+      window.__mm6Debug.forceShop(id);
+      document.querySelector('#shopTabs [data-shop-tab="sale"]').click();
+      const list=document.getElementById('shopList');
+      const rep=window.__mm6Debug.shopReport();
+      out[id]={layout:rep.layout,saleOnly:rep.saleOnly,
+        stub:(list.querySelector('.shopEmpty')||{}).textContent||'',
+        grid:!!list.querySelector('.invGrid'),cells:list.querySelectorAll('.shopCell').length,
+        rows:list.querySelectorAll('.rowItem').length,
+        text:list.textContent.trim()};
+    }
+    return out;
+  })()`);
+  api.check('пустая продажа в сервисных зданиях — одна заглушка «Нет предметов для продажи», без списка и сетки',
+    ['tavern','inn','church','hall'].every(id => empties[id] &&
+      empties[id].layout === 'grid' && empties[id].saleOnly &&
+      empties[id].stub === 'Нет предметов для продажи' &&
+      !empties[id].grid && empties[id].cells === 0 &&
+      empties[id].rows === 0 &&
+      empties[id].text === 'Нет предметов для продажи'),
+    JSON.stringify({ cleared, empties }));
+
+  await api.viewport(1280, 800);
+  await api.ev(`window.__mm6Debug.forceShop('tavern');
+    window.__mm6Debug.addItemBySpec({id:'svc-shot',type:'weapon',name:'Клинок для скриншота',
+      dmg:7,cost:20,sell:10});
+    document.querySelector('#shopTabs [data-shop-tab="sale"]').click(); true`);
+  await api.sleep(160);
+  const tavernShotFile = join(tmpdir(), 'mm6-shop-tavern-sale.png');
+  await api.screenshot(tavernShotFile);
+  const tavernShot = await api.ev(`(()=>({
+    text:document.getElementById('shopList').textContent.trim(),
+    cells:document.querySelectorAll('#shopList .shopCell').length,
+    rows:document.querySelectorAll('#shopList .rowItem').length,
+    grid:!!document.querySelector('#shopList .invGrid')}))()`);
+  tavernShot.file = tavernShotFile;
+  tavernShot.size = statSync(tavernShotFile).size;
+  api.check('скриншот таверны: вкладка «Продажа» — сетка без строки «Цена продажи» и кнопки «Продать N»',
+    tavernShot.size > 5000 && tavernShot.cells > 0 && tavernShot.rows === 0 && tavernShot.grid &&
+    !/Цена продажи|Продать/.test(tavernShot.text),
+    JSON.stringify(tavernShot));
 });

@@ -93,4 +93,37 @@ await runCdp('SHOP IN-PLACE PART 5', async api => {
   api.check('возврат к покупкам сохраняет сцену и витрину как узлы',
     sameMarks(goodsBefore, goodsBack) && goodsBack.goodsKey === goodsBefore.goodsKey,
     JSON.stringify({ before: goodsBefore.goodsKey, back: goodsBack.goodsKey, marks: goodsBack.marks }));
+
+  // Вкладка «Продажа» сервисных зданий — сетка, продажа двойным кликом
+  // обновляет список внутри тех же узлов окна, сцены и продавца.
+  const saleRows = [];
+  for (const kind of ['tavern', 'inn', 'church', 'hall']) {
+    await api.ev(`window.__mm6Debug.setPartyGold(5000);
+      window.__mm6Debug.addItemBySpec({id:'inplace-${kind}',type:'weapon',
+        name:'Клинок inplace ${kind}',dmg:7,cost:20,sell:10});
+      window.__mm6Debug.forceShop(${JSON.stringify(kind)}); true`);
+    await api.ev(mark);
+    const before = await api.ev(report);
+    const clicked = await api.ev(`(()=>{
+      document.querySelector('#shopTabs [data-shop-tab="sale"]').click();
+      const list=document.getElementById('shopList');
+      const grid=list.querySelector('.invGrid');
+      const cell=[...list.querySelectorAll('.shopCell')]
+        .filter(c=>c.getClientRects().length)
+        .find(c=>c.dataset.name===${JSON.stringify('Клинок inplace ' + kind)});
+      if(!cell||!grid) return null;
+      const gold=window.__mm6State().gold;
+      cell.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,cancelable:true}));
+      const ok=window.__mm6State().gold>gold;
+      const after=document.getElementById('shopList');
+      return ok&&after.querySelector('.invGrid')&&after.querySelectorAll('.rowItem').length===0
+        ? 'dblclick sale '+cell.dataset.name : null;})()`);
+    await api.sleep(140);
+    const after = await api.ev(report);
+    saleRows.push({ kind, clicked, before, after });
+  }
+  api.check('сервисные здания: «Продажа» — сетка, продажа двойным кликом обновляет список внутри тех же узлов',
+    saleRows.every(r => !!r.clicked && sameMarks(r.before, r.after) && r.after.partsCount >= 10),
+    JSON.stringify(saleRows.map(r => ({ kind: r.kind, clicked: r.clicked,
+      ok: !!r.clicked && sameMarks(r.before, r.after), scene: [r.before.sceneKey, r.after.sceneKey] }))));
 });

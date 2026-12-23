@@ -491,6 +491,95 @@ runCdp('SHOP STOCK PART 3', async api => {
     JSON.stringify({ file: shotFile, size: shotSize, png: [png.width, png.height], scale,
       pix, gold, blue }));
 
+  // «Продажа» в сервисных зданиях — та же сетка 15×10, что в товарных лавках.
+  const serviceSale = await api.ev(`(()=>{
+    const out={};
+    for(const id of ['tavern','inn','church','hall']){
+      window.__mm6Debug.forceShop(id);
+      window.__mm6Debug.addItemBySpec({id:'svc-check-'+id,type:'weapon',
+        name:'Клинок '+id,dmg:7,cost:20,sell:10});
+      document.querySelector('#shopTabs [data-shop-tab="sale"]').click();
+      const list=document.getElementById('shopList');
+      const grid=list.querySelector('.invGrid');
+      const gs=grid?getComputedStyle(grid):null;
+      const cells=[...list.querySelectorAll('.shopCell')].filter(c=>c.getClientRects().length);
+      const cell=cells.find(c=>c.dataset.name==='Клинок '+id);
+      const price=cell?cell.querySelector('.shopCellPrice'):null;
+      const stat=cell?cell.querySelector('.shopCellStat'):null;
+      const cr=cell?cell.getBoundingClientRect():null;
+      const pr=price?price.getBoundingClientRect():null;
+      const sr=stat?stat.getBoundingClientRect():null;
+      const rep=window.__mm6Debug.shopReport();
+      out[id]={layout:rep.layout,saleOnly:rep.saleOnly,category:rep.category,
+        grid:!!grid,display:gs?gs.display:null,
+        columns:gs&&gs.gridTemplateColumns!=='none'?gs.gridTemplateColumns.split(' ').length:0,
+        rowTracks:gs&&gs.gridTemplateRows!=='none'?gs.gridTemplateRows.split(' ').length:0,
+        cells:cells.length,rows:list.querySelectorAll('.rowItem').length,
+        invCells:list.querySelectorAll('.invCell.shopCell').length,
+        text:list.textContent.trim(),
+        hasPrice:!!price,hasStat:!!stat,
+        priceText:price?price.textContent.trim():'',statText:stat?stat.textContent.trim():'',
+        priceColor:price?getComputedStyle(price).color:null,
+        statColor:stat?getComputedStyle(stat).color:null,
+        priceTopLeft:!!pr&&pr.left-cr.left<12&&pr.top-cr.top<12,
+        statBottomRight:!!sr&&cr.right-sr.right<12&&cr.bottom-sr.bottom<12,
+        cellButtons:cell?cell.querySelectorAll('button').length:-1,
+        title:cell?cell.title:''};
+    }
+    return out;
+  })()`);
+  api.check('сервисные здания: «Продажа» — сетка 15×10 с плитками, без «Цена продажи» и кнопки «Продать N»',
+    ['tavern','inn','church','hall'].every(id => {
+      const s = serviceSale[id];
+      return s && s.layout === 'grid' && s.saleOnly && s.category === 'sale' &&
+        s.grid && s.display === 'grid' && s.columns === 15 && s.rowTracks === 10 &&
+        s.cells > 0 && s.invCells === s.cells && s.rows === 0 &&
+        !/Цена продажи|Продать/.test(s.text) &&
+        s.hasPrice && s.hasStat && /^\d+$/.test(s.priceText) && /^\d+$/.test(s.statText) &&
+        s.priceColor === 'rgb(251, 191, 36)' && s.statColor === 'rgb(147, 197, 253)' &&
+        s.priceTopLeft && s.statBottomRight && s.cellButtons === 0 &&
+        s.title === 'Продать: Клинок ' + id + ' · цена ' + s.priceText;
+    }),
+    JSON.stringify(serviceSale));
+
+  // Скриншот таверны → «Продажа»: сетка, цена золотом сверху слева, стат синим справа снизу.
+  await api.ev(`window.__mm6Debug.forceShop('tavern');
+    document.querySelector('#shopTabs [data-shop-tab="sale"]').click(); true`);
+  await api.sleep(160);
+  const tavernPix = await api.ev(`(()=>{
+    const list=document.getElementById('shopList');
+    const cell=[...list.querySelectorAll('.shopCell')]
+      .find(c=>c.dataset.name==='Клинок tavern');
+    if(!cell) return null;
+    const price=cell.querySelector('.shopCellPrice'), stat=cell.querySelector('.shopCellStat');
+    if(!price||!stat) return null;
+    const cr=cell.getBoundingClientRect(), pr=price.getBoundingClientRect(), sr=stat.getBoundingClientRect();
+    const box=r=>({x:+r.x.toFixed(1),y:+r.y.toFixed(1),w:+r.width.toFixed(1),h:+r.height.toFixed(1)});
+    return {vw:innerWidth,vh:innerHeight,cell:box(cr),price:box(pr),stat:box(sr),
+      priceText:price.textContent.trim(),statText:stat.textContent.trim(),
+      grid:!!list.querySelector('.invGrid'),rows:list.querySelectorAll('.rowItem').length,
+      text:list.textContent.trim(),
+      corners:{priceTopLeft:pr.left+pr.width/2<cr.left+cr.width/2&&pr.top+pr.height/2<cr.top+cr.height/2,
+        statBottomRight:sr.left+sr.width/2>cr.left+cr.width/2&&sr.top+sr.height/2>cr.top+cr.height/2}};
+  })()`);
+  const tavernShotFile = join(tmpdir(), 'mm6-shop-tavern-sale.png');
+  await api.screenshot(tavernShotFile);
+  const tavernShotSize = statSync(tavernShotFile).size;
+  const tavernPng = decodePng(tavernShotFile);
+  const tScale = tavernPix ? tavernPng.width / tavernPix.vw : 1;
+  const tGold = tavernPix ? countColor(tavernPng, tavernPix.price, tScale,
+    (r, g, b) => r >= 170 && g >= 110 && g <= 215 && b <= 120 && r >= g && g >= b) : {count: 0};
+  const tBlue = tavernPix ? countColor(tavernPng, tavernPix.stat, tScale,
+    (r, g, b) => b >= 170 && g >= 130 && r <= 190 && b >= r + 40 && b >= g) : {count: 0};
+  api.check('скриншот таверны → «Продажа»: сетка, цена золотом сверху слева, стат синим справа снизу, без «Продать N»',
+    !!tavernPix && tavernShotSize > 5000 && tavernPix.grid && tavernPix.rows === 0 &&
+    !/Цена продажи|Продать/.test(tavernPix.text) &&
+    /^\d+$/.test(tavernPix.priceText) && /^\d+$/.test(tavernPix.statText) &&
+    tavernPix.corners.priceTopLeft && tavernPix.corners.statBottomRight &&
+    tGold.count >= 4 && tBlue.count >= 3,
+    JSON.stringify({ file: tavernShotFile, size: tavernShotSize,
+      png: [tavernPng.width, tavernPng.height], tavernPix, gold: tGold, blue: tBlue }));
+
   // Пустые вкладки не рисуются: в таверне нет оружия и брони.
   const tavern = await api.ev(`window.__mm6Debug.forceShop('tavern')`);
   await api.sleep(120);

@@ -587,6 +587,9 @@ body.no-npc-gestures #shopSeller g{animation:none!important;transition:none!impo
 .sc-row b{color:#ffe9b0;font-size:10px;text-align:right}
 .sc-total{margin-top:6px;padding-top:5px;border-top:1px solid rgba(251,191,36,.35);color:#ffe09a;font-weight:800}
 .shopPick .sc-row{padding:3px 0}
+.shopEmpty{display:flex;align-items:center;justify-content:center;height:100%;min-height:120px;
+  padding:16px;border:1px dashed rgba(255,255,255,.14);border-radius:10px;
+  background:rgba(255,255,255,.02);color:#9fb0d8;font-size:12px;text-align:center}
 .shopPickName{color:#ffe9b0;font-size:11px;font-weight:800;line-height:1.3;margin:0 0 4px;overflow-wrap:anywhere}
 .shopPickHint{margin-top:6px;padding-top:5px;border-top:1px solid rgba(251,191,36,.25);color:#8d98b8;font-size:9px;line-height:1.3}
 .ellip{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -6925,7 +6928,8 @@ function questReport(){
 }
 let shopCategories=[], shopSaleOnly=false, shopCategory=null, shopCardPin=null, shopRowSeq=0, shopRowButtons=[], shopLayout='list', shopSelection=null;
 /* Товарные лавки показывают ту же сетку 15×10, что инвентарь; церковь,
-   гостиница, таверна и ратуша остаются прежним списком. */
+   гостиница, таверна и ратуша остаются прежним списком, кроме вкладки
+   «Продажа» — она везде сетка. */
 const SHOP_LIST_LAYOUTS=['church','inn','tavern','hall'];
 function shopLayoutMode(def){
   return SHOP_LIST_LAYOUTS.includes(def&&def.id)?'list':'grid';
@@ -7190,8 +7194,9 @@ function renderShopGrid(){
   const list=$('shopList'); if(!list) return;
   list.innerHTML='';
   const entries=shopPending.filter(e=>!shopCategory||e.category===shopCategory);
-  const goods=entries.filter(e=>!e.action&&!e.groupTitle);
-  const actions=entries.filter(e=>e.action||e.groupTitle);
+  const emptyEntry=entries.find(e=>e.emptyText);
+  const goods=entries.filter(e=>!e.emptyText&&!e.action&&!e.groupTitle);
+  const actions=entries.filter(e=>!e.emptyText&&(e.action||e.groupTitle));
   // Остаток N разворачивается в N отдельных ячеек (по одной на единицу).
   // Купленная единица исчезает из сетки после перерисовки.
   const unitGoods=[];
@@ -7286,7 +7291,13 @@ function renderShopGrid(){
       pick.cell.classList.add('sel');
     }else shopSelection=null;
   }
-  if(cells.length||shopSaleOnly) list.appendChild(grid);
+  if(cells.length||(shopSaleOnly&&!emptyEntry)) list.appendChild(grid);
+  if(emptyEntry){
+    const stub=document.createElement('div');
+    stub.className='shopEmpty'; stub.dataset.shopEmpty='1';
+    stub.textContent=emptyEntry.emptyText;
+    list.appendChild(stub);
+  }
   if(layout.overflow.length){
     const over=document.createElement('div');
     over.className='invNote shopOverflow';
@@ -7323,12 +7334,19 @@ function renderShopCategoryPanel(){
     '<div class="sc-row"><span>Товаров нет</span><b>0</b></div>')+
     '<div class="sc-row sc-total"><span>Итого</span><b>'+rows.reduce((s,c)=>s+c.rows,0)+'</b></div>';
 }
+/* Продажа у всех лавок одна: сетка 15×10, плитка с ценой и статом,
+   одинарный клик — детали справа, двойной — продажа. Пустая продажа —
+   одна заглушка вместо списка. */
 function renderShopSale(def){
   shopSec('Продажа товаров');
   const equipped=new Set();
   party().forEach(x=>Object.values(x.equip).forEach(uid=>{ if(uid) equipped.add(uid); }));
   const sellables=game.bag.filter(i=>!equipped.has(i.uid)&&canSellItem(i));
-  if(!sellables.length) shopRow('•','Пока пусто','Находите предметы на карте',[shopButton('—',null,true)],'ПРОДАЖА');
+  if(!sellables.length){
+    if(shopLayout==='grid')
+      shopPending.push({emptyText:'Нет предметов для продажи',category:shopCurrentCategory()});
+    return;
+  }
   sellables.forEach(it=>{
     const total=Math.max(1,Math.round(sellValue(it)))*(it.count||1);
     const name=itemDisplayName(it)+(it.count>1?' ×'+it.count:'');
@@ -7343,14 +7361,16 @@ function renderShop(){
   const def=SHOP_TYPES.find(s=>s.id===game.shopType)||SHOP_TYPES[0];
   const stock=SHOP_STOCK[def.id]||SHOP_STOCK.market;
   const h=party()[game.invHero||0];
-  shopLayout=shopLayoutMode(def);
+  // Вкладка «Продажа» везде — сетка 15×10; остальные вкладки сервисных
+  // зданий (таверна, гостиница, церковь, ратуша) остаются списком.
+  shopLayout=shopSaleOnly?'grid':shopLayoutMode(def);
   if(shopLayout!=='grid') shopSelection=null;
   $('shop').dataset.shopLayout=shopLayout;
   $('shopTitle').textContent=def.id==='magic'?'Магазин Магии':def.icon+' '+(game.shopName||def.title);
   $('shopList').innerHTML='';
   shopCategories=[];
-  if(def.id==='hall'){ renderQuestOffers(); finishShopRender(def,stock); return; }
   if(shopSaleOnly){ renderShopSale(def); finishShopRender(def,stock); return; }
+  if(def.id==='hall'){ renderQuestOffers(); finishShopRender(def,stock); return; }
 
   // Оружейная и палата продают свой товар плюс 10% чужого; кузница перековывает всё.
   // Рынок остаётся общим лавком, но не продаёт предметы комплекта.
@@ -7589,7 +7609,6 @@ function renderShop(){
     if(!dead) shopRow('⛪','Все герои в строю','Воскрешение понадобится после поражения',[shopButton('—',null,true)],'ЦЕРКОВЬ');
   }
 
-  renderShopSale(def);
   finishShopRender(def,stock);
 }
 function crystalCount(){ return game?game.bag.filter(i=>i.type==='crystal').reduce((s,i)=>s+(i.count||1),0):0; }
