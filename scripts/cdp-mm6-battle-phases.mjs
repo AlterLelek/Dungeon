@@ -581,7 +581,7 @@ try {
 
   // Враг подходит к герою и останавливается на соседней клетке, не на клетке героя.
   const collSecond = await startCollisionBattle(2);
-  const approach = await ev(`(()=>{
+  const approach = await ev(`(async()=>{
     const g=window.__mm6State(), b=g.battle;
     g.party.forEach((h,i)=>{ h.cellCol=[7,14,13][i]; h.cellRow=[4,3,5][i]; });
     b.enemies[0].cellCol=9; b.enemies[0].cellRow=4;
@@ -595,6 +595,14 @@ try {
     });
     ${samplerStart};
     const ok=window.__mm6Debug.gridMove(0,7,3);
+    // Ход героя пошаговый: ждём, пока шаг завершится и ход перейдёт врагу.
+    const t0=performance.now();
+    while(performance.now()-t0<3000){
+      const bb=window.__mm6State().battle;
+      if(!bb||bb.end) break;
+      if(g.party[0].cellCol===7&&g.party[0].cellRow===3&&bb.turn==='enemy') break;
+      await new Promise(r=>setTimeout(r,20));
+    }
     return {ok,mode:b.battleMode,turn:b.turn,hero0:{col:g.party[0].cellCol,row:g.party[0].cellRow},
       enemy0:{col:b.enemies[0].cellCol,row:b.enemies[0].cellRow}};
   })()`);

@@ -4513,6 +4513,23 @@ function battleGridDistance(b,heroIdx,enemyIdx){
   const hc=ensureBattleHeroCell(b,heroIdx), ec=ensureBattleEnemyCell(b,enemyIdx);
   return Math.abs(hc.col-ec.col)+Math.abs(hc.row-ec.row);
 }
+function heroMoveRange(h,col,row){
+  if(!h) return 2;
+  let range=Math.max(2,Math.round(heroSpeedValue(h)/2));
+  const li=loadInfo(h);
+  if(li.level==='encumbered'||li.level==='overload') range-=1;
+  const b=game&&game.battle;
+  let cell=null;
+  if(Number.isInteger(col)&&Number.isInteger(row)) cell={col,row};
+  else if(b&&battleModeOf(b)==='grid'){
+    const idx=party().indexOf(h);
+    if(idx>=0) cell=ensureBattleHeroCell(b,idx);
+  }
+  if(cell&&cell.col>=0&&cell.row>=0&&cell.col<battleGrid.cols&&cell.row<battleGrid.rows){
+    if(landKindForCell(b,cell.col,cell.row)==='water') range-=1;
+  }
+  return Math.max(2,Math.min(6,range));
+}
 function tooFarMessage(dist,range){
   return 'Слишком далеко: дистанция '+dist+', у вас '+range;
 }
@@ -4706,10 +4723,66 @@ function settleDuel(b){
   updateParty(); updateControls();
   return true;
 }
+const GRID_MOVE_STEP_MS=170;
+function clearGridMove(b){
+  if(!b) return;
+  if(b.moveTimer!=null){ clearTimeout(b.moveTimer); b.moveTimer=null; }
+  b.move=null;
+}
+function gridMovePath(b,idx,from,to){
+  const g=battleGrid;
+  if(!battleCellInBounds(from.col,from.row)||!battleCellInBounds(to.col,to.row)) return null;
+  const prev=Array.from({length:g.rows},()=>Array(g.cols).fill(null));
+  const seen=Array.from({length:g.rows},()=>Array(g.cols).fill(false));
+  const dirs=[[0,-1],[1,0],[0,1],[-1,0]];
+  const queue=[{col:from.col,row:from.row}];
+  seen[from.row][from.col]=true;
+  for(let q=0;q<queue.length;q++){
+    const cur=queue[q];
+    if(cur.col===to.col&&cur.row===to.row){
+      const path=[];
+      let c=to.col, r=to.row;
+      while(c!==from.col||r!==from.row){
+        path.push({col:c,row:r});
+        const p=prev[r][c];
+        if(!p) return null;
+        c=p.col; r=p.row;
+      }
+      path.reverse();
+      return path;
+    }
+    for(const d of dirs){
+      const nc=cur.col+d[0], nr=cur.row+d[1];
+      if(!battleCellInBounds(nc,nr)||seen[nr][nc]) continue;
+      if(battleCellOccupant(b,nc,nr,{side:'hero',idx})) continue;
+      seen[nr][nc]=true;
+      prev[nr][nc]={col:cur.col,row:cur.row};
+      queue.push({col:nc,row:nr});
+    }
+  }
+  return null;
+}
+function finishGridMove(b,move){
+  if(!b||b.move!==move) return;
+  if(b.moveTimer!=null){ clearTimeout(b.moveTimer); b.moveTimer=null; }
+  b.move=null;
+  const idx=move.heroIdx;
+  const h=party()[idx];
+  b.busy=false;
+  if(!h||h.hp<=0){ updateControls(); return; }
+  const c=h.cellCol, r=h.cellRow;
+  pushLog(heroName(h)+' переходит в клетку '+c+','+r+'.',C_HERO,'hero');
+  if(landPctForCell(b,c,r)<0) pushLog(battleLandEffectText(b,'hero',idx).log,C_NEUTRAL,'neutral');
+  updateParty();
+  const enemyIdx=battleEnemyAtOrNearCell(b,c,r);
+  if(enemyIdx>=0){ startBattleDuel(b,idx,enemyIdx,'hero'); return; }
+  updateControls();
+  nextTurn();
+}
 function gridMove(heroArg,col,row){
   const b=game&&game.battle;
   if(!b||b.end||battleModeOf(b)!=='grid') return false;
-  if(b.turn!=='hero'||b.busy) return false;
+  if(b.turn!=='hero'||b.busy||b.attacking||b.move) return false;
   let idx=-1;
   if(typeof heroArg==='number') idx=heroArg;
   else if(heroArg&&typeof heroArg==='object') idx=party().indexOf(heroArg);
@@ -4720,22 +4793,45 @@ function gridMove(heroArg,col,row){
   if(!Number.isFinite(c)||!Number.isFinite(r)) return false;
   const g=battleGrid;
   if(c<0||r<0||c>=g.cols||r>=g.rows){ toast('Клетка за пределами поля.'); return false; }
-  const other=battleCellOccupiedByHero(b,c,r,idx);
-  if(other>=0){ toast('Клетка занята союзником.'); return false; }
   const from=ensureBattleHeroCell(b,idx);
   if(from.col===c&&from.row===r) return false;
+  const dist=Math.abs(from.col-c)+Math.abs(from.row-r);
+  const range=heroMoveRange(h);
+  if(dist>range){
+    toast('Слишком далеко: '+dist+' клеток, у вас '+range);
+    return false;
+  }
+  const other=battleCellOccupiedByHero(b,c,r,idx);
+  if(other>=0){ toast('Клетка занята союзником.'); return false; }
   // На клетку живого врага не встаём: герой остаётся на месте, а столкновение сразу открывает дуэль.
   const enemyAtCell=battleCellOccupiedByEnemy(b,c,r,-1);
   if(enemyAtCell>=0){ startBattleDuel(b,idx,enemyAtCell,'hero'); return true; }
-  h.cellCol=c; h.cellRow=r;
-  syncBattleUnitSpeed(b,'hero',idx);
-  pushLog(heroName(h)+' переходит в клетку '+c+','+r+'.',C_HERO,'hero');
-  if(landPctForCell(b,c,r)<0) pushLog(battleLandEffectText(b,'hero',idx).log,C_NEUTRAL,'neutral');
-  updateParty();
-  const enemyIdx=battleEnemyAtOrNearCell(b,c,r);
-  if(enemyIdx>=0){ startBattleDuel(b,idx,enemyIdx,'hero'); return true; }
+  const path=gridMovePath(b,idx,from,{col:c,row:r});
+  if(!path||!path.length){ toast('Путь занят.'); return false; }
+  const move={heroIdx:idx,from:{col:from.col,row:from.row},to:{col:c,row:r},range,
+    path,step:0,stepMs:GRID_MOVE_STEP_MS,startedAt:Date.now(),timer:null};
+  b.move=move;
+  b.busy=true;
   updateControls();
-  nextTurn();
+  const tick=()=>{
+    if(!game||game.battle!==b||b.end||b.move!==move) return;
+    b.moveTimer=null; move.timer=null;
+    const hi=party()[idx];
+    if(!hi||hi.hp<=0){ clearGridMove(b); b.busy=false; updateControls(); return; }
+    const next=move.path[move.step];
+    if(!next||!battleCellInBounds(next.col,next.row)){ finishGridMove(b,move); return; }
+    // Каждый шаг заново проверяет клетку: не край и не занята другим бойцом; вода проходима.
+    if(battleCellOccupant(b,next.col,next.row,{side:'hero',idx})){ finishGridMove(b,move); return; }
+    hi.cellCol=next.col; hi.cellRow=next.row;
+    syncBattleUnitSpeed(b,'hero',idx);
+    move.step++;
+    updateParty();
+    if(move.step>=move.path.length){ finishGridMove(b,move); return; }
+    b.moveTimer=setTimeout(tick,move.stepMs);
+    move.timer=b.moveTimer;
+  };
+  b.moveTimer=setTimeout(tick,move.stepMs);
+  move.timer=b.moveTimer;
   return true;
 }
 function stepEnemyTowardHero(b,idx,heroIdx){
@@ -4945,6 +5041,7 @@ function clearAttackTimer(b){
   if(!b) return;
   if(b.attackTimer!=null){ clearTimeout(b.attackTimer); b.attackTimer=null; }
   if(b.phaseTimer!=null){ clearTimeout(b.phaseTimer); b.phaseTimer=null; }
+  clearGridMove(b);
 }
 function clearPhaseTimer(b){
   if(!b) return;
@@ -10979,7 +11076,23 @@ function drawBattleLandLabel(b){
   ctx.strokeStyle=negative?'rgba(248,113,113,.45)':'rgba(251,191,36,.35)'; ctx.lineWidth=1; ctx.stroke();
   fitText(land.short,labelW-12,10,negative?'#fca5a5':'#fde68a',labelX+6,labelY+11);
 }
-function drawBattleGrid(b){
+function heroMoveAreaCells(b){
+  const out=[];
+  if(!b||b.end||battleModeOf(b)!=='grid') return out;
+  if(b.turn!=='hero'||b.busy||b.attacking) return out;
+  const hero=party()[b.heroIdx];
+  if(!hero||hero.hp<=0) return out;
+  const range=heroMoveRange(hero);
+  const from=ensureBattleHeroCell(b,b.heroIdx);
+  for(let row=0;row<battleGrid.rows;row++) for(let col=0;col<battleGrid.cols;col++){
+    const dist=Math.abs(col-from.col)+Math.abs(row-from.row);
+    if(dist<1||dist>range) continue;
+    if(battleCellOccupant(b,col,row)) continue;
+    out.push({col,row});
+  }
+  return out;
+}
+function drawBattleGrid(b,now){
   if(b&&b.battleMode==='duel') return;
   const g=battleGrid, terrain=b&&b.terrain?b.terrain:[];
   for(let row=0;row<g.rows;row++) for(let col=0;col<g.cols;col++){
@@ -11007,6 +11120,19 @@ function drawBattleGrid(b){
   ctx.strokeStyle='rgba(255,255,255,.22)';
   ctx.strokeRect(left+.5,top+.5,right-left-1,bottom-top-1);
   ctx.restore();
+  // Мигающее поле хода: доступные клетки в радиусе героя, занятые не подсвечиваются.
+  const area=heroMoveAreaCells(b);
+  if(area.length){
+    const alpha=0.3+0.1*Math.sin((Number(now)||0)/300);
+    ctx.save();
+    ctx.fillStyle='rgba(253,230,138,'+alpha.toFixed(3)+')';
+    area.forEach(cell=>{
+      const c=cellCenter(cell.col,cell.row);
+      const x=Math.round(c.x-g.cellW/2), y=Math.round(c.y-g.cellH/2);
+      ctx.fillRect(x+1,y+1,g.cellW-2,g.cellH-2);
+    });
+    ctx.restore();
+  }
   // Подсветка клетки активного героя: она же даёт надбавку к защите от рельефа.
   const hero=party()[b.heroIdx];
   if(hero&&hero.hp>0&&!b.end){
@@ -11024,7 +11150,7 @@ function drawBattle(now,dt){
   weather.draw(ctx); // Погода видна и в бою на той же карте.
   ctx.save(); ctx.globalAlpha=.18; ctx.fillStyle='#000';
   ctx.fillRect(0,92,W,battleMsgRect().y-92); ctx.restore();
-  drawBattleGrid(b);
+  drawBattleGrid(b,now);
   // Атакующий делает выпад вперёд: герой поднимается к врагам, враг опускается к отряду.
   const anim=b.anim;
   let animV=0;
@@ -12124,6 +12250,22 @@ window.__mm6Debug={
   castSpell:(id,target)=>castSpell(id,target),
   heroAttack:()=>heroAttack(),
   gridMove:(hero,col,row)=>gridMove(hero,col,row),
+  heroMoveRange:(heroIdx)=>{
+    const b=game&&game.battle;
+    const h=party()[Number.isInteger(heroIdx)?heroIdx:(b?b.heroIdx:0)];
+    return h?heroMoveRange(h):0;
+  },
+  battleMoveReport:()=>{
+    const b=game&&game.battle, now=performance.now();
+    if(!b) return {range:0,cells:[],alpha:0,moving:false};
+    const h=party()[b.heroIdx];
+    const alpha=(b.turn==='hero'&&!b.busy&&!b.attacking)?0.3+0.1*Math.sin(now/300):0;
+    return {range:h?heroMoveRange(h):0,cells:heroMoveAreaCells(b),alpha,
+      moving:!!b.move,busy:!!b.busy,turn:b.turn,heroIdx:b.heroIdx,
+      move:b.move?{heroIdx:b.move.heroIdx,from:b.move.from,to:b.move.to,
+        path:b.move.path.map(c=>({col:c.col,row:c.row})),step:b.move.step,
+        stepMs:b.move.stepMs}:null};
+  },
   battleModeReport:()=>{
     const b=game&&game.battle;
     return b?{mode:battleModeOf(b),duel:b.duel?Object.assign({},b.duel):null,

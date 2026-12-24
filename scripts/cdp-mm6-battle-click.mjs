@@ -283,25 +283,121 @@ try {
   await ev(`(()=>{const d=window.__mm6Debug;d.closeBattle();
     const mk=(name,hp)=>({name,alive:true,hp,maxHp:hp,atk:1,defVal:0,speed:1,def:{},gold:[0,0]});
     d.startBattle([mk('Сетка A',10),mk('Сетка B',10)]);return true;})()`);
-  await waitFor(`(()=>{const b=window.__mm6State().battle;return !!b&&b.turn==='hero'&&!b.busy;})()`, 8000);
-  const gridMode = await ev(`(()=>{const b=window.__mm6State().battle,g=window.__mm6State();
-    const hi=b.heroIdx,h=g.party[hi],from={col:h.cellCol,row:h.cellRow};
-    const ok=window.__mm6Debug.gridMove(hi,from.col-1,from.row);
-    return {mode:b.battleMode,ok,from,to:{col:h.cellCol,row:h.cellRow},
-      report:window.__mm6Debug.battleFieldReport().mode};})()`);
-  check('бой начинается в режиме grid, gridMove двигает героя по клетке',
-    gridMode.mode === 'grid' && gridMode.ok &&
-    (gridMode.to.col !== gridMode.from.col || gridMode.to.row !== gridMode.from.row) &&
-    gridMode.report === 'grid',
-    JSON.stringify(gridMode));
-  await waitFor(`(()=>{const b=window.__mm6State().battle;return !!b&&b.turn==='hero'&&!b.busy;})()`, 8000);
+  await waitFor(`(()=>{const b=window.__mm6State().battle;return !!b&&b.turn==='hero'&&!b.busy&&b.phase==='idle'&&!b.attacking;})()`, 8000);
+  const rangeCheck = await ev(`(()=>{
+    const d=window.__mm6Debug, g=window.__mm6State(), b=g.battle, hi=b.heroIdx, h=g.party[hi];
+    const before=d.mechanicsReport();
+    const oldSpeed=before.settings.heroSpeed;
+    const cur=before.party[hi].speed;
+    d.setSettings({heroSpeed:oldSpeed*8.5/cur});
+    // Для проверки формулы ставим под героем сушу, затем отдельно проверяем штраф воды.
+    const oldKind=b.terrain&&b.terrain[h.cellRow]?b.terrain[h.cellRow][h.cellCol]:null;
+    if(b.terrain&&b.terrain[h.cellRow]) b.terrain[h.cellRow][h.cellCol]='grass';
+    const rep=d.mechanicsReport();
+    const p=rep.party[hi];
+    const dryRange=d.heroMoveRange(hi);
+    if(b.terrain&&b.terrain[h.cellRow]) b.terrain[h.cellRow][h.cellCol]='water';
+    const waterRange=d.heroMoveRange(hi);
+    if(b.terrain&&b.terrain[h.cellRow]) b.terrain[h.cellRow][h.cellCol]='grass';
+    const range=d.heroMoveRange(hi);
+    return {oldSpeed,speed:p.speed,load:p.loadLevel,range,dryRange,waterRange,oldKind,heroIdx:hi};
+  })()`);
+  check('heroMoveRange: скорость 8.5 и нагрузка normal дают радиус 4 (не 10), вода даёт −1',
+    Math.abs(rangeCheck.speed - 8.5) < 0.001 && rangeCheck.load === 'normal' &&
+    rangeCheck.dryRange === 4 && rangeCheck.range === 4 && rangeCheck.waterRange === 3,
+    JSON.stringify(rangeCheck));
+
+  const blink1 = await ev(`(()=>{
+    const d=window.__mm6Debug,g=window.__mm6State(),b=g.battle,hi=b.heroIdx;
+    const h=g.party[hi],from={col:h.cellCol,row:h.cellRow};
+    const occ=new Set();
+    g.party.forEach(x=>{ if(x&&x.hp>0) occ.add(x.cellCol+','+x.cellRow); });
+    b.enemies.forEach(e=>{ if(e&&e.alive) occ.add(e.cellCol+','+e.cellRow); });
+    const expected=[];
+    for(let r=0;r<8;r++) for(let c=0;c<15;c++){
+      const dist=Math.abs(c-from.col)+Math.abs(r-from.row);
+      if(dist>=1&&dist<=4&&!occ.has(c+','+r)) expected.push(c+','+r);
+    }
+    const rep=d.battleMoveReport();
+    const got=rep.cells.map(x=>x.col+','+x.row);
+    return {from,range:rep.range,alpha:rep.alpha,got,expected,sorted:got.slice().sort(),
+      turn:rep.turn,busy:rep.busy,expectedSorted:expected.slice().sort()};
+  })()`);
+  const blinkAlphas = [blink1.alpha];
+  for (let i = 0; i < 4; i++) {
+    await apiSleep(180);
+    blinkAlphas.push(await ev(`window.__mm6Debug.battleMoveReport().alpha`));
+  }
+  const blinkMin = Math.min(...blinkAlphas), blinkMax = Math.max(...blinkAlphas);
+  check('поле хода в ход героя подсвечивает клетки радиуса без занятых и пульсирует alpha 0.2–0.4',
+    blink1.range === 4 && blink1.turn === 'hero' && !blink1.busy &&
+    blink1.got.length > 0 && JSON.stringify(blink1.sorted) === JSON.stringify(blink1.expectedSorted) &&
+    blinkAlphas.every(a => a >= 0.2 && a <= 0.4) && blinkMax - blinkMin > 0.01,
+    JSON.stringify({blink1:{range:blink1.range,count:blink1.got.length,alpha:blink1.alpha,
+      from:blink1.from,expected:blink1.expected.length},alphas:blinkAlphas}));
+
+  const farClick = await ev(`(()=>{
+    const d=window.__mm6Debug,g=window.__mm6State(),b=g.battle,hi=b.heroIdx,h=g.party[hi];
+    const from={col:h.cellCol,row:h.cellRow};
+    const target={col:Math.max(0,from.col-10),row:from.row};
+    const dist=Math.abs(target.col-from.col)+Math.abs(target.row-from.row);
+    const beforeToast=document.getElementById('toast').textContent;
+    const ok=d.gridMove(hi,target.col,target.row);
+    return {ok,from,dist,to:{col:h.cellCol,row:h.cellRow},range:d.heroMoveRange(hi),
+      toast:document.getElementById('toast').textContent,beforeToast,busy:!!b.busy,
+      moving:!!b.move,changed:from.col!==h.cellCol||from.row!==h.cellRow};
+  })()`);
+  check('клик дальше радиуса: toast «Слишком далеко: N клеток, у вас M», герой не двигается',
+    farClick.ok === false && farClick.dist === 10 && farClick.range === 4 &&
+    !farClick.changed && !farClick.busy && !farClick.moving &&
+    /^Слишком далеко: 10 клеток, у вас 4$/.test(farClick.toast),
+    JSON.stringify(farClick));
+
+  const stepMove = await ev(`(async()=>{
+    const d=window.__mm6Debug,g=window.__mm6State(),b=g.battle,hi=b.heroIdx,h=g.party[hi];
+    const from={col:h.cellCol,row:h.cellRow};
+    const to={col:from.col-3,row:from.row};
+    const ok=d.gridMove(hi,to.col,to.row);
+    const initial={col:h.cellCol,row:h.cellRow};
+    const seen=[];
+    const t0=performance.now();
+    let sawEnemyTurn=false, nextHeroIdx=-1;
+    const push=()=>{const c={col:h.cellCol,row:h.cellRow,t:Math.round(performance.now()-t0)};
+      if(!seen.length||seen[seen.length-1].col!==c.col||seen[seen.length-1].row!==c.row) seen.push(c);};
+    push();
+    while(performance.now()-t0<4000){
+      push();
+      const bb=window.__mm6State().battle;
+      if(!bb||bb.end) break;
+      if(bb.turn==='enemy') sawEnemyTurn=true;
+      if(!bb.busy&&!bb.move&&bb.turn==='hero'&&bb.phase==='idle'&&!bb.attacking){ nextHeroIdx=bb.heroIdx; break; }
+      await new Promise(r=>setTimeout(r,15));
+    }
+    return {ok,from,to,initial,seen,mode:b.battleMode,heroIdx:hi,sawEnemyTurn,nextHeroIdx,
+      steps:seen.map((c,i)=>i===0?0:Math.abs(c.col-seen[i-1].col)+Math.abs(c.row-seen[i-1].row)),
+      totalMs:seen.length>1?seen[seen.length-1].t-seen[0].t:0};
+  })()`);
+  check('gridMove идёт пошагово по клеткам 150–200 мс, без телепорта, затем передаёт ход',
+    stepMove.ok && stepMove.initial.col === stepMove.from.col &&
+    stepMove.initial.row === stepMove.from.row &&
+    stepMove.seen.length >= 4 &&
+    stepMove.seen[stepMove.seen.length-1].col === stepMove.to.col &&
+    stepMove.seen[stepMove.seen.length-1].row === stepMove.to.row &&
+    stepMove.steps.every(s => s === 0 || s === 1) &&
+    stepMove.totalMs >= 280 &&
+    stepMove.nextHeroIdx >= 0 && stepMove.nextHeroIdx !== stepMove.heroIdx,
+    JSON.stringify(stepMove));
+  await ev(`window.__mm6Debug.setSettings({heroSpeed:${rangeCheck.oldSpeed}}); true`);
+  await waitFor(`(()=>{const b=window.__mm6State().battle;return !!b&&b.turn==='hero'&&!b.busy&&b.phase==='idle'&&!b.attacking;})()`, 8000);
   const collide = await ev(`(()=>{const b=window.__mm6State().battle,g=window.__mm6State();
     const hi=b.heroIdx,e=b.enemies.findIndex(x=>x.alive),cell=(()=>{
       const c=b.enemies[e];return {col:c.cellCol,row:c.cellRow};})();
-    const near={col:Math.max(0,Math.min(14,cell.col+1)),row:cell.row};
-    const other=g.party.findIndex((h,i)=>i!==hi&&h.hp>0&&h.cellCol===near.col&&h.cellRow===near.row);
-    if(other>=0) near.col=Math.max(0,cell.col-1);
-    const ok=window.__mm6Debug.gridMove(hi,near.col,near.row);
+    // Ставим активного героя вплотную к врагу: столкновение на его клетке сразу открывает дуэль.
+    const h=g.party[hi];
+    h.cellCol=Math.min(14,cell.col+1); h.cellRow=cell.row;
+    const other=g.party.findIndex((x,i)=>i!==hi&&x.hp>0&&x.cellCol===h.cellCol&&x.cellRow===h.cellRow);
+    if(other>=0) h.cellCol=Math.max(0,cell.col-1);
+    const ok=window.__mm6Debug.gridMove(hi,cell.col,cell.row);
     return {ok,mode:b.battleMode,duel:b.duel&&{heroIdx:b.duel.heroIdx,enemyIdx:b.duel.enemyIdx},
       field:window.__mm6Debug.battleFieldReport().duel};})()`);
   check('столкновение на сетке переводит бой в дуэль 1v1 (герой слева, враг справа)',

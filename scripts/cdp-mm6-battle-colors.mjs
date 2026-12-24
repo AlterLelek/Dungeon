@@ -63,6 +63,9 @@ runCdp('BATTLE COLORS', async api => {
   // 2. Пиксели холста: центр каждой клетки ряда 6 и окрестность ±3 пикселя
   //    окрашены ровно в цвет своего типа, а не в общий зелёный цвет поля.
   const sampleCols = { 2: 'grass', 5: 'forest', 7: 'swamp', 9: 'stone', 11: 'water' };
+  // Мигающее поле хода рисуется только в ход героя; для проверки базовых цветов клеток
+  // временно показываем ход врага, затем возвращаем ход герою.
+  await api.ev(`(()=>{const b=window.__mm6State().battle; if(b) b.turn='enemy'; return true;})()`);
   await api.sleep(250);
   const pixels = await api.ev(`(()=>{
     const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
@@ -83,6 +86,7 @@ runCdp('BATTLE COLORS', async api => {
     });
     return out;
   })()`);
+  await api.ev(`(()=>{const b=window.__mm6State().battle; if(b&&!b.end) b.turn='hero'; return true;})()`);
   const badPixels = [];
   for(const [colStr, kind] of Object.entries(sampleCols)) {
     const samples = pixels[colStr] || [];
@@ -128,6 +132,7 @@ runCdp('BATTLE COLORS', async api => {
     return {row2:f.terrainRows[2],row3:f.terrainRows[3],row4:f.terrainRows[4],
       active:f.active,hero0:f.heroes[0]};
   })()`);
+  await api.ev(`(()=>{const b=window.__mm6State().battle; if(b) b.turn='enemy'; return true;})()`);
   await api.sleep(250);
   const forestPixels = await api.ev(`(()=>{
     const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
@@ -136,6 +141,7 @@ runCdp('BATTLE COLORS', async api => {
     return {forest:at(11,4),forest2:at(12,4),swamp:at(12,2),stone:at(11,2),
       water:at(12,3),grass:at(11,3)};
   })()`);
+  await api.ev(`(()=>{const b=window.__mm6State().battle; if(b&&!b.end) b.turn='hero'; return true;})()`);
   api.check('герой на лесу: land effect «Лес +30%», тип героя — лес, вокруг лес, болото, скалы, вода и трава',
     forestSetup.hero0 && forestSetup.hero0.kind === 'forest' &&
     forestSetup.hero0.col === 14 && forestSetup.hero0.row === 3 &&

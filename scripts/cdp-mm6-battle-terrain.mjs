@@ -103,9 +103,14 @@ runCdp('BATTLE TERRAIN', async api => {
     setupWaterMove.active.defense === Math.round(setupWaterMove.active.defenseBase * 1.1),
     JSON.stringify(setupWaterMove));
 
-  const moved = await api.ev(`(()=>{
+  const moved = await api.ev(`(async()=>{
     const d=window.__mm6Debug, g=window.__mm6State(), b=g.battle;
     const ok=d.gridMove(0,13,3);
+    const t0=performance.now();
+    while(performance.now()-t0<2500){
+      if(g.party[0].cellCol===13&&g.party[0].cellRow===3&&!b.move) break;
+      await new Promise(r=>setTimeout(r,20));
+    }
     const f=d.battleFieldReport();
     const unit=b.units.find(u=>u.side==='hero'&&u.idx===0&&!u.bonusAct);
     return {ok,active:f.active,hero0:f.heroes[0],unitSpeed:unit&&unit.speed,

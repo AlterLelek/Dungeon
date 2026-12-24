@@ -34,7 +34,7 @@ const MAP_CELLS = {
 
 // Запуск боя с одним героем и одним врагом; клетки окна 15×8 задаются картой.
 // cells — объект вида {"3,3":"water","2,2":"stone"}; остальные клетки — трава.
-const duelSource = (cells) => `(()=>{
+const duelSource = (cells) => `(async()=>{
   const d=window.__mm6Debug, g=window.__mm6State(), m=g.world.maps[g.world.current];
   const px=Math.floor(m.size/2), py=Math.floor(m.size/2), start={col:px-7,row:py-4};
   for(let r=0;r<8;r++) for(let c=0;c<15;c++) m.cells[start.row+r][start.col+c]={t:'grass',ground:'grass'};
@@ -48,8 +48,16 @@ const duelSource = (cells) => `(()=>{
   g.party.forEach((h,i)=>{ h.hp=i===0?9999:0; h.maxHp=9999; });
   if(g.battle) d.closeBattle();
   d.startBattle([{name:'Тест',alive:true,hp:100000,maxHp:100000,atk:5,defVal:5,speed:1,def:{},gold:[0,0]}]);
-  // Герой шагает на клетку (3,3) по соседству с врагом на (2,2) — начинается дуэль.
+  // Герой начинает в радиусе хода от (3,3) и шагает на неё по соседству с врагом (2,2) — дуэль.
+  g.party[0].cellCol=4; g.party[0].cellRow=3;
   const ok=d.gridMove(0,3,3);
+  const t0=performance.now();
+  while(performance.now()-t0<2500){
+    const bb=window.__mm6State().battle;
+    if(!bb||bb.end) break;
+    if(bb.battleMode==='duel'&&!bb.move) break;
+    await new Promise(r=>setTimeout(r,20));
+  }
   const b=g.battle, f=d.battleFieldReport();
   return {ok,mode:f.mode,duel:f.duel,active:f.active,log:b.log.map(e=>e.text),grid:f.grid};
 })()`;
