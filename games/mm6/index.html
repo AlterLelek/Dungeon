@@ -1175,7 +1175,46 @@ const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
 const pick = a => a[Math.floor(Math.random()*a.length)];
 const ckey = (x,y) => x+','+y;
 let uidSeq = 0;
-const uid = () => 'i'+(++uidSeq);
+const UID_SEQ_RE = /^i(\d+)$/;
+/* uid — первичный ключ предмета: он не должен повторяться даже после загрузки
+   сохранения или ручного добавления. Следующий номер всегда ищется с учётом
+   уже занятых uid в сумке и экипировке, иначе клик по одному предмету надевал бы
+   другой предмет с тем же uid. */
+function usedItemUids(extra){
+  const used = new Set();
+  if(game && Array.isArray(game.bag)) game.bag.forEach(it=>{ if(it && it.uid) used.add(String(it.uid)); });
+  party().forEach(h=>{ if(h && h.equip) Object.values(h.equip).forEach(v=>{ if(v) used.add(String(v)); }); });
+  if(extra) for(const v of extra){ if(v) used.add(String(v)); }
+  return used;
+}
+function nextFreeUid(extra){
+  const used = usedItemUids(extra);
+  let candidate;
+  do { candidate = 'i' + (++uidSeq); } while (used.has(candidate));
+  return candidate;
+}
+function syncUidSeqFromBag(){
+  if(!game || !Array.isArray(game.bag)) return;
+  game.bag.forEach(it=>{
+    const match = it && typeof it.uid === 'string' ? UID_SEQ_RE.exec(it.uid) : null;
+    if(match) uidSeq = Math.max(uidSeq, Number(match[1]) || 0);
+  });
+}
+/* Старые сохранения могли получить совпадающие uid после перезагрузки страницы.
+   Первый предмет сохраняет uid (на него уже смотрят слоты), дубликаты получают новый. */
+function ensureUniqueBagUids(){
+  if(!game || !Array.isArray(game.bag)) return;
+  syncUidSeqFromBag();
+  const seen = new Set();
+  game.bag.forEach(it=>{
+    if(!it || !it.uid) return;
+    if(!seen.has(it.uid)){ seen.add(it.uid); return; }
+    const fresh = nextFreeUid();
+    it.uid = fresh;
+    seen.add(fresh);
+  });
+}
+const uid = () => nextFreeUid();
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 // Подбор размера текста зависит только от строки, ширины и базового размера:
 // повторные measureText в каждом кадре боя не нужны. Кэш ограничен, чтобы не копить строки.
@@ -2621,6 +2660,13 @@ function equipBlockReason(h,it,slot){
 }
 function equipOnHero(h,slot,it){
   if(!h||!it) return false;
+  /* Надеваем именно переданный предмет (по uid), а не другой предмет с тем же
+     именем или типом. Если пришла копия, ищем в сумке строго по uid. */
+  if(game&&Array.isArray(game.bag)&&!game.bag.includes(it)){
+    const exact=game.bag.find(x=>x&&x.uid===it.uid);
+    if(!exact) return false;
+    it=exact;
+  }
   const rawRequested=slot||'';
   const requested=rawRequested==='feet'?'boots':rawRequested;
   const target=requested===OFFHAND_SLOT&&isSecondHandItem(it)?OFFHAND_SLOT:mannequinSlotForItem(it);
@@ -2946,6 +2992,7 @@ function loadWorldState(){
   const shell=freshGameShell(migrated.difficulty||selDiff);
   Object.assign(shell,migrated);
   game=shell;
+  ensureUniqueBagUids();
   game.stockRotation=Math.max(0,Math.floor(Number(game.stockRotation)||0));
   const loadedTurn=Math.max(0,Math.floor(Number(game.world&&game.world.turn)||0));
   game.stockTurnTick=data&&Object.prototype.hasOwnProperty.call(data,'stockTurnTick')&&Number.isFinite(Number(game.stockTurnTick))
@@ -4047,6 +4094,7 @@ function addItem(o){
   const found=game.bag.find(i=>i.id&&i.id===o.id&&i.type===o.type);
   if(found&&o.count!==undefined){ found.count+=o.count||1; return found; }
   const it=makeItem(o);
+  if(game.bag.some(x=>x&&x.uid===it.uid)) it.uid=nextFreeUid();
   /* Авто-подбор кладёт находку в подходящий контейнер. Если все подходящие
      контейнеры полны, предмет остаётся в общем инвентаре — но только пока
      есть свободная клетка сетки 5×5; лишнее не добавляется и не теряется. */
@@ -8668,12 +8716,12 @@ function itemDurabilityText(it){
 function itemCardModel(it,h){
   if(!it) return null;
   const li=h?loadInfo(h,it):null;
-  const block=h&&(it.type==='weapon'||it.type==='armor')?equipBlockReason(h,it):'';
+  const block=h&&mannequinSlotForItem(it)&&it.type!=='container'?equipBlockReason(h,it):'';
   const notes=[];
   if(isTwoHanded(it)) notes.push('Двуручное: щит блокируется.');
   if(it.enchant) notes.push('Зачарование: '+it.enchant.stat+' +'+it.enchant.value+'.');
-  if(it.type==='weapon'&&isRingItem(it)) notes.push('Кольцо не занимает руки.');
-  if(it.type==='weapon'&&isAmuletItem(it)) notes.push('Амулет не занимает руки.');
+  if(isRingItem(it)) notes.push('Кольцо не занимает руки.');
+  if(isAmuletItem(it)) notes.push('Амулет не занимает руки.');
   if(h) notes.push('Нагрузка: '+li.weight+'/'+li.capacity+' · '+li.percent+'% · скорость ×'+li.speedMult+'.');
   if(h&&li.magicBlocked) notes.push('Перегруз: магия недоступна.');
   else if(h&&li.failChance>0) notes.push('Провал магии в металле: '+li.failChance+'%.');
@@ -8959,11 +9007,14 @@ function packInventoryCells(cells,cols,rows){
 }
 function itemCell(it,h){
   const target=mannequinSlotForItem(it);
+  // Надеваем всё, для чего у манекена есть слот: оружие, броню, кольца и амулеты.
+  // Контейнеры (пояс, мошна) живут в отдельной секции ёмкостей.
+  const equippable=!!target&&it.type!=='container';
   // Выбранный на манекене слот второй руки направляет туда одноручное оружие.
   const preferred=invSlot===OFFHAND_SLOT&&isSecondHandItem(it)?OFFHAND_SLOT:target;
   const block=equipBlockReason(h,it,preferred);
   let action=null, actionLabel='';
-  if(it.type==='weapon'||it.type==='armor'){
+  if(equippable){
     actionLabel=block?'Нельзя надеть':'Надеть';
     action=()=>{
       if(block){ toast(block); return; }
@@ -8982,7 +9033,7 @@ function itemCell(it,h){
     wear:durabilityState(it),stat:itemPrimaryStat(it),
     count:it.count||1,action,actionLabel,card:itemCardModel(it,h),
     context:(it.type==='herb'||it.type==='scroll')?it.uid:null,contextKind:it.type,
-    blocked:!!block&&(it.type==='weapon'||it.type==='armor'),blockReason:block,
+    blocked:!!block&&equippable,blockReason:block,
     moveFrom:invContainer?it.uid:null,moveTo:invContainer?nextContainerFor(it,invContainer):null};
 }
 /* Виртуальная ячейка золота: в сумке монет нет — рисуем стопки из game.gold. */

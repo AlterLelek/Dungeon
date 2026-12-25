@@ -191,4 +191,148 @@ runCdp('INVENTORY PART 7', async api => {
     finalView.report.scroll.content <= finalView.report.scroll.height &&
     finalDoll.overlaps.length === 0,
     JSON.stringify({view:finalView, overlaps:finalDoll.overlaps}));
+
+  /* Экипировка строго по uid: два одинаковых кольца в сетке не подменяют друг друга. */
+  await api.ev(`(()=>{const d=window.__mm6Debug;
+    d.unequipBySlot('ring');
+    [...document.querySelectorAll('#invTabs [data-tab]')].find(b=>b.dataset.tab==='Общий').click();
+    return true;})()`);
+  const ringPair = await api.ev(`(()=>{const d=window.__mm6Debug;
+    const a=d.addItemBySpec({type:'weapon',name:'Кольцо (1 ур.)',icon:'◯',dmg:1,baseDmg:1,cost:12,sell:6,
+      wkind:'ring',set:'any',quality:1,reforges:0,enchant:null,weight:0.1,
+      sprite:'../../assets/sprites/items/boots_1.svg'});
+    const b=d.addItemBySpec({type:'weapon',name:'Кольцо (1 ур.)',icon:'◯',dmg:1,baseDmg:1,cost:12,sell:6,
+      wkind:'ring',set:'any',quality:1,reforges:0,enchant:null,weight:0.1,
+      sprite:'../../assets/sprites/items/boots_2.svg'});
+    return {a,b};})()`);
+  await api.sleep(100);
+  const ringSnapshot = () => api.ev(`(()=>{const g=window.__mm6State(), h=g.party[0];
+    const cells=[...document.querySelectorAll('#invList .invCell')].filter(c=>c.dataset.uid).map(c=>c.dataset.uid);
+    const slot=document.querySelector('#mannequin .mq-stage .mq-slot[data-slot="ring"]');
+    const img=slot&&slot.querySelector('img');
+    const owner=uid=>{const it=g.bag.find(i=>i.uid===uid);return it?(it.owner===undefined?'none':it.owner):null;};
+    return {ring:h.equip.ring, toast:document.getElementById('toast').textContent, cells,
+      slotTitle:slot?slot.title:null, slotImg:img?img.getAttribute('src'):null,
+      ownerA:owner(${JSON.stringify(ringPair.a)}), ownerB:owner(${JSON.stringify(ringPair.b)}),
+      bagA:g.bag.some(i=>i.uid===${JSON.stringify(ringPair.a)}),
+      bagB:g.bag.some(i=>i.uid===${JSON.stringify(ringPair.b)})};})()`);
+  const pointForUid = uid => api.ev(`(()=>{const c=[...document.querySelectorAll('#invList .invCell')]
+    .find(el=>el.dataset.uid===${JSON.stringify(uid)}); if(!c) return null;
+    const r=c.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);
+  const ringBBefore = await pointForUid(ringPair.b);
+  if(ringBBefore) await api.dblclick(ringBBefore.x, ringBBefore.y);
+  await api.sleep(150);
+  const ringAfterSecond = await ringSnapshot();
+  api.check('двойной клик по второму из двух одинаковых колец надевает именно его uid',
+    ringAfterSecond.ring === ringPair.b && ringAfterSecond.cells.includes(ringPair.a) &&
+    !ringAfterSecond.cells.includes(ringPair.b) &&
+    ringAfterSecond.cells.filter(u => u === ringPair.a).length === 1 &&
+    ringAfterSecond.bagA && ringAfterSecond.bagB && ringAfterSecond.ownerA === 'none' &&
+    ringAfterSecond.toast === 'Надето: Кольцо (1 ур.)' &&
+    /boots_2\.svg$/.test(ringAfterSecond.slotImg || ''),
+    JSON.stringify({ ringPair, ringAfterSecond }));
+
+  const ringAPoint = await pointForUid(ringPair.a);
+  if(ringAPoint) await api.dblclick(ringAPoint.x, ringAPoint.y);
+  await api.sleep(150);
+  const ringAfterSwap = await ringSnapshot();
+  api.check('занятый слот кольца возвращает старый предмет в bag, а в слот ставит кликнутый uid',
+    ringAfterSwap.ring === ringPair.a && ringAfterSwap.cells.includes(ringPair.b) &&
+    !ringAfterSwap.cells.includes(ringPair.a) &&
+    ringAfterSwap.bagA && ringAfterSwap.bagB && ringAfterSwap.ownerB === 'none' &&
+    ringAfterSwap.toast === 'Надето: Кольцо (1 ур.)' &&
+    /boots_1\.svg$/.test(ringAfterSwap.slotImg || ''),
+    JSON.stringify({ ringPair, ringAfterSwap }));
+
+  const typedPair = await api.ev(`(()=>{const d=window.__mm6Debug;
+    const a=d.addItemBySpec({type:'ring',name:'Кольцо силы',icon:'💍',cost:10,sell:5,weight:0.1,
+      sprite:'../../assets/sprites/items/boots_1.svg'});
+    const b=d.addItemBySpec({type:'ring',name:'Кольцо силы',icon:'💍',cost:10,sell:5,weight:0.1,
+      sprite:'../../assets/sprites/items/boots_2.svg'});
+    return {a,b};})()`);
+  await api.sleep(100);
+  const typedBefore = await api.ev(`(()=>({
+    hasA:!!document.querySelector('#invList .invCell[data-uid="${typedPair.a}"]'),
+    hasB:!!document.querySelector('#invList .invCell[data-uid="${typedPair.b}"]')}))()`);
+  const typedBPoint = await pointForUid(typedPair.b);
+  if(typedBPoint) await api.dblclick(typedBPoint.x, typedBPoint.y);
+  await api.sleep(150);
+  const typedAfter = await api.ev(`(()=>{const g=window.__mm6State(), h=g.party[0];
+    const cells=[...document.querySelectorAll('#invList .invCell')].filter(c=>c.dataset.uid).map(c=>c.dataset.uid);
+    const slot=document.querySelector('#mannequin .mq-stage .mq-slot[data-slot="ring"]');
+    const img=slot&&slot.querySelector('img');
+    const it=uid=>g.bag.find(i=>i.uid===uid);
+    return {ring:h.equip.ring, cells, toast:document.getElementById('toast').textContent,
+      slotImg:img?img.getAttribute('src'):null,
+      typedAOwner:it(${JSON.stringify(typedPair.a)})&&it(${JSON.stringify(typedPair.a)}).owner,
+      typedBOwner:it(${JSON.stringify(typedPair.b)})&&it(${JSON.stringify(typedPair.b)}).owner,
+      oldAOwner:it(${JSON.stringify(ringPair.a)})&&it(${JSON.stringify(ringPair.a)}).owner,
+      bagAll:[${JSON.stringify(ringPair.a)},${JSON.stringify(ringPair.b)},${JSON.stringify(typedPair.a)},${JSON.stringify(typedPair.b)}]
+        .every(uid=>!!it(uid))};})()`);
+  api.check('кольцо типа ring тоже надевается по uid, старый предмет возвращается в сетку',
+    typedBefore.hasA && typedBefore.hasB && typedAfter.ring === typedPair.b &&
+    typedAfter.cells.includes(typedPair.a) && typedAfter.cells.includes(ringPair.a) &&
+    !typedAfter.cells.includes(typedPair.b) &&
+    typedAfter.typedAOwner === undefined && typedAfter.oldAOwner === undefined &&
+    typedAfter.typedBOwner === 0 && typedAfter.bagAll &&
+    typedAfter.toast === 'Надето: Кольцо силы' && /boots_2\.svg$/.test(typedAfter.slotImg || ''),
+    JSON.stringify({ typedPair, typedBefore, typedAfter }));
+
+  /* После перезагрузки страницы новые uid не должны совпадать с загруженными из сохранения. */
+  const savedRing = await api.ev(`(()=>{const ok=window.__mm6Debug.saveWorld(), g=window.__mm6State();
+    return {ok, ring:g.party[0].equip.ring, uids:g.bag.map(i=>i.uid)};})()`);
+  await api.ev(`(()=>{location.reload(); return true;})()`);
+  await api.waitFor('!!window.__mm6Debug', 8000);
+  await api.sleep(250);
+  const loadedRing = await api.ev(`(()=>{const ok=window.__mm6Debug.loadWorld();
+    const ul=document.getElementById('unified-launch'); if(ul) ul.classList.add('ul-hidden');
+    window.__mm6Debug.toggleInventory(true);
+    const g=window.__mm6State();
+    return {ok, ring:g.party[0].equip.ring, uids:g.bag.map(i=>i.uid)};})()`);
+  api.check('сохранение и загрузка сохраняют надетое кольцо и его uid',
+    loadedRing.ok && loadedRing.ring === savedRing.ring && loadedRing.ring === typedPair.b &&
+    loadedRing.uids.includes(typedPair.b) && loadedRing.uids.length === savedRing.uids.length,
+    JSON.stringify({ savedRing, loadedRing }));
+  const ringPair2 = await api.ev(`(()=>{const d=window.__mm6Debug;
+    const a=d.addItemBySpec({type:'weapon',name:'Кольцо (1 ур.)',icon:'◯',dmg:1,baseDmg:1,cost:12,sell:6,
+      wkind:'ring',set:'any',quality:1,reforges:0,enchant:null,weight:0.1,
+      sprite:'../../assets/sprites/items/boots_1.svg'});
+    const b=d.addItemBySpec({type:'weapon',name:'Кольцо (1 ур.)',icon:'◯',dmg:1,baseDmg:1,cost:12,sell:6,
+      wkind:'ring',set:'any',quality:1,reforges:0,enchant:null,weight:0.1,
+      sprite:'../../assets/sprites/items/boots_2.svg'});
+    return {a,b};})()`);
+  await api.sleep(150);
+  const freshUids = await api.ev(`(()=>({
+    bag:window.__mm6State().bag.map(i=>i.uid),
+    cellA:!!document.querySelector('#invList .invCell[data-uid="${ringPair2.a}"]'),
+    cellB:!!document.querySelector('#invList .invCell[data-uid="${ringPair2.b}"]')}))()`);
+  api.check('после загрузки новые кольца получают уникальные uid и видны в сетке',
+    ringPair2.a !== ringPair2.b &&
+    !loadedRing.uids.includes(ringPair2.a) && !loadedRing.uids.includes(ringPair2.b) &&
+    freshUids.bag.filter(u => u === ringPair2.a).length === 1 &&
+    freshUids.bag.filter(u => u === ringPair2.b).length === 1 &&
+    freshUids.cellA && freshUids.cellB,
+    JSON.stringify({ ringPair2, freshUids, loadedUids: loadedRing.uids }));
+  const ringPair2BPoint = await pointForUid(ringPair2.b);
+  if(ringPair2BPoint) await api.dblclick(ringPair2BPoint.x, ringPair2BPoint.y);
+  await api.sleep(150);
+  const afterReloadEquip = await api.ev(`(()=>{const g=window.__mm6State(), h=g.party[0];
+    const cells=[...document.querySelectorAll('#invList .invCell')].filter(c=>c.dataset.uid).map(c=>c.dataset.uid);
+    const owner=uid=>{const it=g.bag.find(i=>i.uid===uid);return it?(it.owner===undefined?'none':it.owner):null;};
+    const slot=document.querySelector('#mannequin .mq-stage .mq-slot[data-slot="ring"]');
+    const img=slot&&slot.querySelector('img');
+    return {ring:h.equip.ring, cells, toast:document.getElementById('toast').textContent,
+      slotImg:img?img.getAttribute('src'):null,
+      newAOwner:owner(${JSON.stringify(ringPair2.a)}), newBOwner:owner(${JSON.stringify(ringPair2.b)}),
+      oldOwner:owner(${JSON.stringify(typedPair.b)}),
+      newAInBag:g.bag.some(i=>i.uid===${JSON.stringify(ringPair2.a)}),
+      oldInBag:g.bag.some(i=>i.uid===${JSON.stringify(typedPair.b)})};})()`);
+  api.check('после загрузки двойной клик надевает именно новое кольцо, старое возвращается в bag и сетку',
+    afterReloadEquip.ring === ringPair2.b && afterReloadEquip.cells.includes(ringPair2.a) &&
+    afterReloadEquip.cells.includes(typedPair.b) && !afterReloadEquip.cells.includes(ringPair2.b) &&
+    afterReloadEquip.newAInBag && afterReloadEquip.oldInBag &&
+    afterReloadEquip.newAOwner === 'none' && afterReloadEquip.oldOwner === 'none' &&
+    afterReloadEquip.newBOwner === 0 && afterReloadEquip.toast === 'Надето: Кольцо (1 ур.)' &&
+    /boots_2\.svg$/.test(afterReloadEquip.slotImg || ''),
+    JSON.stringify({ ringPair2, afterReloadEquip }));
 });
