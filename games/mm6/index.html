@@ -1729,15 +1729,59 @@ function weaponKind(name){
   if(n.includes('стрел')||n.includes('болт')) return 'arrow';
   return 'sword';
 }
-/* Дистанция оружия в клетках сетки: ближний бой — 1, посох/стрелы — 2,
-   лук/арбалет и метательное (гранаты) — 3. В дуэли дистанция не важна. */
-function attackRange(item){
+/* Подпись оружия для лога дистанции: «Дистанция 2 (лук)». */
+function weaponRangeLabel(item){
+  if(!item) return 'кулаки';
+  if(item.type==='grenade'||item.throwable) return 'граната';
+  const kind=item.wkind||item.kind||weaponKind(item.name||'');
+  const label={sword:'меч',axe:'топор',mace:'молот',dagger:'кинжал',spear:'копьё',
+    bow:'лук',arbalest:'лук',staff:'посох',arrow:'стрелы',fist:'кулаки'};
+  return label[kind]||'оружие';
+}
+/* Качество оружия числом 0..3: ржавое, острое, золотое, волшебное. */
+function attackRangeQuality(item){
+  if(!item) return 0;
+  const qid=String(item.qualityId||'').toLowerCase();
+  const byId={rusty:0,sharp:1,gold:2,magic:3};
+  if(byId[qid]!==undefined) return byId[qid];
+  const q=Number(item.quality);
+  if(Number.isFinite(q)) return Math.max(0,Math.min(3,Math.round(q)));
+  return 0;
+}
+function isSpellRangeItem(item){
+  if(!item) return false;
+  if(typeof item==='string') return !!spell(item);
+  if(item.type==='spell') return true;
+  return SPELLS.indexOf(item)>=0;
+}
+/* Дальность магии по тиру заклинания: слабая — 2, средняя — 3, сильная — 4. */
+function spellRangeByTier(spellObj){
+  const tier=spellObj&&spellObj.tier;
+  if(tier==='weak') return 2;
+  if(tier==='medium') return 3;
+  if(tier==='strong') return 4;
+  return 3;
+}
+/* Дистанция атаки в клетках сетки: ближний бой и двуручное — 1,
+   копьё и посох — 2, лук слабый (ржавое/острое) — 2, сильный (золотое/волшебное) — 3,
+   гранаты — 3, магия по тиру заклинания: слабая 2, средняя 3, сильная 4.
+   В дуэли (1 на 1) дистанция не важна. Второй аргумент h оставлен для героя. */
+function attackRange(item, h){
   if(!item) return 1;
+  if(typeof item==='string'){
+    const s=spell(item);
+    return s?spellRangeByTier(s):1;
+  }
+  if(isSpellRangeItem(item)){
+    const s=item.type==='spell'?item:(spell(item.id)||item);
+    return spellRangeByTier(s);
+  }
   if(item.type==='grenade'||item.throwable) return 3;
   const kind=item.wkind||item.kind||weaponKind(item.name||'');
-  if(kind==='bow'||kind==='arbalest') return 3;
+  if(kind==='bow'||kind==='arbalest') return attackRangeQuality(item)>=2?3:2;
+  if(kind==='spear') return 2;
   if(kind==='staff') return 2;
-  if(kind==='arrow'||item.type==='ammo') return 2;
+  if(kind==='arrow'||kind==='ammo'||item.type==='ammo') return 2;
   return 1;
 }
 function qualityOf(css,name){
@@ -4326,11 +4370,7 @@ if($('enemyHud')) $('enemyHud').addEventListener('click',ev=>{
   const b=game&&game.battle; if(!card||!b||b.end) return;
   const i=Number(card.dataset.enemy), e=b.enemies[i];
   if(!e||!e.alive) return;
-  b.targetIdx=i; clearArmedAction(); sfx('ui');
-  const far=gridTooFarText(b,i);
-  if(far){ toast(far); pushLog(far,C_NEUTRAL,'neutral'); }
-  else toast('Цель: '+(e.name||'враг'));
-  updateParty(); updateControls();
+  battleSelectEnemy(b,i);
 });
 // Полная очередь ходов: текущий ход всегда сверху, следующие — под ним.
 // Имена классов пишутся полностью; одинаковые классы и монстры получают номер.
@@ -4618,7 +4658,7 @@ function tooFarMessage(dist,range){
 function gridTooFarText(b,enemyIdx){
   if(!b||b.battleMode!=='grid') return '';
   const h=party()[b.heroIdx]; if(!h) return '';
-  const range=attackRange(equippedWeapon(h));
+  const range=attackRange(equippedWeapon(h),h);
   const dist=battleGridDistance(b,b.heroIdx,enemyIdx);
   return dist>range?tooFarMessage(dist,range):'';
 }
@@ -4915,6 +4955,88 @@ function gridMove(heroArg,col,row){
   b.moveTimer=setTimeout(tick,move.stepMs);
   move.timer=b.moveTimer;
   return true;
+}
+/* Клетка, ближайшая к врагу за heroMoveRange: BFS по свободным клеткам,
+   занятые герои и враги обходятся. Возвращает null, если сдвинуться ближе нельзя. */
+function gridApproachCell(b,heroIdx,enemyIdx){
+  const g=battleGrid, h=party()[heroIdx], e=b&&b.enemies?b.enemies[enemyIdx]:null;
+  if(!b||!g||!h||!e||!e.alive) return null;
+  const from=ensureBattleHeroCell(b,heroIdx), target=ensureBattleEnemyCell(b,enemyIdx);
+  const range=heroMoveRange(h,from.col,from.row);
+  const dirs=[[0,-1],[1,0],[0,1],[-1,0]];
+  const seen=Array.from({length:g.rows},()=>Array(g.cols).fill(false));
+  const queue=[{col:from.col,row:from.row,steps:0}];
+  seen[from.row][from.col]=true;
+  const baseDist=Math.abs(from.col-target.col)+Math.abs(from.row-target.row);
+  let best={col:from.col,row:from.row,steps:0,dist:baseDist};
+  for(let q=0;q<queue.length;q++){
+    const cur=queue[q];
+    const dist=Math.abs(cur.col-target.col)+Math.abs(cur.row-target.row);
+    if(dist<best.dist||(dist===best.dist&&cur.steps>0&&cur.steps<best.steps))
+      best={col:cur.col,row:cur.row,steps:cur.steps,dist};
+    if(cur.steps>=range) continue;
+    for(const d of dirs){
+      const nc=cur.col+d[0], nr=cur.row+d[1];
+      if(!battleCellInBounds(nc,nr)||seen[nr][nc]) continue;
+      if(battleCellOccupant(b,nc,nr,{side:'hero',idx:heroIdx})) continue;
+      seen[nr][nc]=true;
+      queue.push({col:nc,row:nr,steps:cur.steps+1});
+    }
+  }
+  if(best.steps<1||best.dist>=baseDist) return null;
+  return best;
+}
+function gridMoveTowardEnemy(b,heroIdx,enemyIdx){
+  const cell=gridApproachCell(b,heroIdx,enemyIdx);
+  if(!cell) return null;
+  return gridMove(heroIdx,cell.col,cell.row)?cell:null;
+}
+/* Клик по врагу в сетке: в радиусе атаки — выбор цели (как раньше) и запись
+   «Дистанция N (оружие)»; вне радиуса — герой шагает к врагу насколько
+   позволяет heroMoveRange и пишет «Идёт к цели». «Слишком далеко» остаётся
+   только для случая, когда подойти некуда (или ход ещё не героя). */
+function battleSelectEnemy(b,idx){
+  if(!b||b.end) return {ok:false};
+  const e=b.enemies&&b.enemies[idx];
+  if(!e||!e.alive) return {ok:false};
+  b.targetIdx=idx;
+  if(b.battleMode==='duel'&&b.duel) b.duel.enemyIdx=idx;
+  clearArmedAction(); sfx('ui');
+  const h=party()[b.heroIdx];
+  if(battleModeOf(b)!=='grid'||!h||h.hp<=0){
+    toast('Цель: '+(e.name||'враг'));
+    updateParty(); updateControls();
+    return {ok:true,moved:false,text:''};
+  }
+  const w=equippedWeapon(h);
+  const range=attackRange(w,h);
+  const dist=battleGridDistance(b,b.heroIdx,idx);
+  if(dist<=range){
+    const line='Дистанция '+dist+' ('+weaponRangeLabel(w)+').';
+    pushLog(line,C_NEUTRAL,'neutral');
+    toast('Цель: '+(e.name||'враг'));
+    updateParty(); updateControls();
+    return {ok:true,moved:false,text:line,dist,range};
+  }
+  const canAct=b.turn==='hero'&&!b.busy&&!b.attacking&&!b.move;
+  if(!canAct){
+    toast('Цель: '+(e.name||'враг'));
+    updateParty(); updateControls();
+    return {ok:true,moved:false,text:'',dist,range};
+  }
+  const cell=gridMoveTowardEnemy(b,b.heroIdx,idx);
+  if(cell){
+    const line='Идёт к цели: '+heroName(h)+' — до '+e.name+' '+dist+' клеток, шаг '+cell.steps+'.';
+    pushLog(line,C_HERO,'hero');
+    toast('Идёт к цели: '+(e.name||'враг'));
+    updateParty(); updateControls();
+    return {ok:true,moved:true,text:line,dist,range,steps:cell.steps,
+      to:{col:cell.col,row:cell.row}};
+  }
+  const far=tooFarMessage(dist,range)+'. Кликните клетку для движения.';
+  toast(far); pushLog(far,C_NEUTRAL,'neutral');
+  updateParty(); updateControls();
+  return {ok:true,moved:false,text:far,dist,range};
 }
 function stepEnemyTowardHero(b,idx,heroIdx){
   const g=battleGrid, e=b.enemies[idx], h=party()[heroIdx];
@@ -5567,13 +5689,14 @@ function heroAttack(){
   const enemyIdx=b.enemies.indexOf(target);
   const w=equippedWeapon(h);
   if(b.battleMode==='grid'){
-    const range=attackRange(w);
+    const range=attackRange(w,h);
     const dist=battleGridDistance(b,b.heroIdx,enemyIdx);
     if(dist>range){
       const msg=tooFarMessage(dist,range);
       toast(msg); pushLog(msg,C_NEUTRAL,'neutral'); updateControls();
       return false;
     }
+    pushLog('Дистанция '+dist+' ('+weaponRangeLabel(w)+').',C_NEUTRAL,'neutral');
   }
   if(b.battleMode==='grid') startBattleDuel(b,b.heroIdx,enemyIdx,'hero');
   const token=beginAction(b);
@@ -5730,6 +5853,30 @@ function castSpell(id,targetIdx){
   const target=Number.isInteger(targetIdx)?(b.enemies[targetIdx]||selectedTarget(b)):selectedTarget(b);
   // Целевое заклинание не расходует ману, когда цели нет.
   if(spellNeedsTarget(s)&&!target){ toast('Выберите цель: щёлкните по врагу или стрелками влево/вправо.'); return false; }
+  // В сетке дальность магии зависит от тира заклинания; в дуэли дистанция не важна.
+  if(b.battleMode==='grid'&&spellNeedsTarget(s)){
+    const range=attackRange(s,h);
+    if(s.aoe){
+      const minDist=b.enemies.reduce((m,e,i)=>e&&e.alive?Math.min(m,battleGridDistance(b,b.heroIdx,i)):m,99);
+      if(minDist>range){
+        const msg=tooFarMessage(minDist,range);
+        toast(msg); pushLog(msg,C_NEUTRAL,'neutral'); updateControls();
+        return false;
+      }
+      pushLog('Дистанция '+minDist+' (магия «'+s.name+'»).',C_NEUTRAL,'neutral');
+    }else{
+      const enemyIdx=target?b.enemies.indexOf(target):-1;
+      if(enemyIdx>=0){
+        const dist=battleGridDistance(b,b.heroIdx,enemyIdx);
+        if(dist>range){
+          const msg=tooFarMessage(dist,range);
+          toast(msg); pushLog(msg,C_NEUTRAL,'neutral'); updateControls();
+          return false;
+        }
+        pushLog('Дистанция '+dist+' (магия «'+s.name+'»).',C_NEUTRAL,'neutral');
+      }
+    }
+  }
   const cost=Math.max(1,Math.ceil(s.mp*(h.mpDiscount||1)));
   if(h.mp<cost){ toast('Не хватает маны: нужно '+cost+'.'); return false; }
   const token=Number(b.actSeq)||0;
@@ -5820,13 +5967,14 @@ function throwGrenade(element,targetIdx,uid){
   const wanted=Number.isInteger(targetIdx)?b.enemies[targetIdx]:selectedTarget(b);
   const target=(wanted&&wanted.alive?wanted:live[0].e);
   if(b.battleMode==='grid'){
-    const range=attackRange({type:'grenade',element});
+    const range=attackRange({type:'grenade',element},h);
     const dist=battleGridDistance(b,b.heroIdx||0,b.enemies.indexOf(target));
     if(dist>range){
       const msg=tooFarMessage(dist,range);
       toast(msg); pushLog(msg,C_NEUTRAL,'neutral'); updateControls();
       return false;
     }
+    pushLog('Дистанция '+dist+' ('+weaponRangeLabel({type:'grenade',element})+').',C_NEUTRAL,'neutral');
   }
   const token=Number(b.actSeq)||0;
   pushLog(heroName(h)+' бросает «'+g.name+' гранату» ('+g.damage+' урона, '+g.effect+').',C_HERO,'hero');
@@ -11439,15 +11587,10 @@ cv.addEventListener('pointerdown',e=>{
   if(game.invOpen||game.shopOpen||game.spellOpen||game.reward) return;
   const idx=pickBattleEnemyAt(e);
   if(idx>=0){
-    // Клик/тап по врагу только выбирает цель: он не бьёт и не тратит ману.
+    // Клик/тап по врагу выбирает цель: он не бьёт и не тратит ману.
+    // Вне дистанции атаки герой шагает к врагу насколько позволяет heroMoveRange.
     // Удар/заклинание выполняются отдельной кнопкой или пробелом по выбранной цели.
-    b.targetIdx=idx;
-    if(b.battleMode==='duel'&&b.duel) b.duel.enemyIdx=idx;
-    clearArmedAction(); sfx('ui');
-    const far=gridTooFarText(b,idx);
-    if(far){ toast(far); pushLog(far,C_NEUTRAL,'neutral'); }
-    else toast('Цель: '+(b.enemies[idx]&&b.enemies[idx].name||'враг'));
-    updateParty(); updateControls();
+    battleSelectEnemy(b,idx);
     return;
   }
   if(battleModeOf(b)==='grid'){
@@ -12368,14 +12511,15 @@ window.__mm6Debug={
       turn:b.turn,heroIdx:b.heroIdx,targetIdx:b.targetIdx,busy:!!b.busy,
       attacking:!!b.attacking}:null;
   },
-  attackRange:(item)=>attackRange(item),
+  attackRange:(item,h)=>attackRange(item,h),
   attackRangeReport:()=>{
     const b=game&&game.battle, h=b?party()[b.heroIdx]:null, w=h?equippedWeapon(h):null;
     const idx=b&&Number.isInteger(b.targetIdx)?b.targetIdx:-1;
-    const range=attackRange(w);
+    const range=attackRange(w,h);
     const dist=b&&idx>=0?battleGridDistance(b,b.heroIdx,idx):0;
-    return {range,dist,tooFar:!!b&&b.battleMode==='grid'&&dist>range,
-      text:dist>range?tooFarMessage(dist,range):''};
+    const tooFar=!!b&&b.battleMode==='grid'&&dist>range;
+    return {range,dist,tooFar,label:weaponRangeLabel(w),
+      text:tooFar?tooFarMessage(dist,range):''};
   },
   tryMove:(dx,dy)=>tryMove(dx,dy),
   canInteract:()=>canInteractHere(),

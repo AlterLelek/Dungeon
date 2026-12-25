@@ -105,6 +105,29 @@ try {
     const p = await clientOf(await ev(`window.__mm6Debug.battleEnemyCanvasPoint(${i})`));
     await click(p.x, p.y);
   };
+  // Ставит врага на свободную соседнюю клетку активного героя (ближе к отряду),
+  // чтобы в сетке клик по нему выбирал цель и не запускал движение.
+  const placeEnemyNearHero = async enemyIdx => ev(`(()=>{
+    const g=window.__mm6State(), b=g.battle, hi=b.heroIdx, h=g.party[hi], e=b.enemies[${enemyIdx}];
+    if(!b||!h||!e) return {ok:false};
+    const grid=window.__mm6Debug.battleFieldReport().grid;
+    const occ=new Set();
+    g.party.forEach(x=>{ if(x) occ.add(x.cellCol+','+x.cellRow); });
+    b.enemies.forEach((x,i)=>{ if(i!==${enemyIdx}&&x&&x.alive) occ.add(x.cellCol+','+x.cellRow); });
+    const aliveHeroes=g.party.filter(x=>x&&x.hp>0);
+    const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+    let best=null;
+    for(const d of dirs){
+      const c=h.cellCol+d[0], r=h.cellRow+d[1];
+      if(c<0||r<0||c>=grid.cols||r>=grid.rows||occ.has(c+','+r)) continue;
+      const worst=aliveHeroes.reduce((m,x)=>Math.max(m,Math.abs(x.cellCol-c)+Math.abs(x.cellRow-r)),0);
+      if(!best||worst<best.worst) best={col:c,row:r,worst};
+    }
+    if(!best) return {ok:false};
+    e.cellCol=best.col; e.cellRow=best.row;
+    if(b.terrain&&b.terrain[best.row]) b.terrain[best.row][best.col]='grass';
+    return {ok:true,col:best.col,row:best.row,worst:best.worst};
+  })()`);
   const CHIP_BUTTON={attack:'btnAttack',spell:'btnSpell',flee:'btnFlee',inv:'btnInv'};
   const clickChip = async id => {
     const p = await ev(`(()=>{const e=document.getElementById('${CHIP_BUTTON[id]}');
@@ -153,6 +176,7 @@ try {
 
   // Выбор цели и сохранение её между ходами.
   const firstHero = (await state()).heroIdx;
+  await placeEnemyNearHero(1);
   await clickEnemy(1);
   const selected = await state();
   // Возвращаемся на сетку, чтобы ход перешёл следующему герою отряда, а не только паре дуэли.
@@ -189,6 +213,7 @@ try {
     JSON.stringify({ hp: casted.hp, mp: casted.mp }));
 
   // Клик по другому врагу только меняет цель: мана не расходуется.
+  await placeEnemyNearHero(0);
   const beforeSwitch = await state();
   await clickEnemy(0);
   const switched = await state();

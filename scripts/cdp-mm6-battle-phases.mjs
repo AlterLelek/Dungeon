@@ -737,6 +737,168 @@ try {
     lastEnemy.col === 13 && lastEnemy.row === 9,
     JSON.stringify({last: reinforce.last, manyAfterRep}));
 
+  // Дистанция атаки зависит от оружия/магии: таблица attackRange.
+  await ev(`window.__mm6Debug.closeBattle(); true`);
+  const rangeTable = await ev(`(()=>{
+    const d=window.__mm6Debug;
+    const w=(wkind,quality,qualityId,name)=>({type:'weapon',wkind,quality,qualityId,name});
+    return {
+      sword:d.attackRange(w('sword',1,'sharp','Острый меч')),
+      axe:d.attackRange(w('axe',1,'sharp','Острый топор')),
+      mace:d.attackRange(w('mace',2,'gold','Золотой молот')),
+      dagger:d.attackRange(w('dagger',0,'rusty','Ржавый кинжал')),
+      fist:d.attackRange(null),
+      twoHanded:d.attackRange(w('sword',3,'magic','Волшебный двуручный меч')),
+      spear:d.attackRange(w('spear',1,'sharp','Острое копьё')),
+      staff:d.attackRange(w('staff',0,'rusty','Ржавый посох')),
+      bowRusty:d.attackRange(w('bow',0,'rusty','Ржавый лук')),
+      bowSharp:d.attackRange(w('bow',1,'sharp','Острый лук')),
+      bowGold:d.attackRange(w('bow',2,'gold','Золотой лук')),
+      bowMagic:d.attackRange(w('bow',3,'magic','Волшебный лук')),
+      grenade:d.attackRange({type:'grenade',element:'frost'}),
+      magicWeak:d.attackRange('magic_arrow'),
+      magicMedium:d.attackRange('fire'),
+      magicStrong:d.attackRange('lightning_strong'),
+      magicWeakObj:d.attackRange({type:'spell',tier:'weak'}),
+      magicMediumObj:d.attackRange({type:'spell',tier:'medium'}),
+      magicStrongObj:d.attackRange({type:'spell',tier:'strong'})
+    };
+  })()`);
+  check('attackRange: ближний бой (меч/топор/молот/кинжал/кулаки/двуручное) — 1',
+    rangeTable.sword === 1 && rangeTable.axe === 1 && rangeTable.mace === 1 &&
+    rangeTable.dagger === 1 && rangeTable.fist === 1 && rangeTable.twoHanded === 1,
+    JSON.stringify(rangeTable));
+  check('attackRange: копьё — 2, посох — 2, гранаты — 3',
+    rangeTable.spear === 2 && rangeTable.staff === 2 && rangeTable.grenade === 3,
+    JSON.stringify(rangeTable));
+  check('attackRange: лук слабый (rusty/sharp) — 2, сильный (gold/magic) — 3',
+    rangeTable.bowRusty === 2 && rangeTable.bowSharp === 2 &&
+    rangeTable.bowGold === 3 && rangeTable.bowMagic === 3, JSON.stringify(rangeTable));
+  check('attackRange: магия weak — 2, medium — 3, strong — 3–4',
+    rangeTable.magicWeak === 2 && rangeTable.magicWeakObj === 2 &&
+    rangeTable.magicMedium === 3 && rangeTable.magicMediumObj === 3 &&
+    rangeTable.magicStrong >= 3 && rangeTable.magicStrong <= 4 &&
+    rangeTable.magicStrongObj >= 3 && rangeTable.magicStrongObj <= 4,
+    JSON.stringify(rangeTable));
+
+  // Сетка: удар с 13 клеток — «Слишком далеко», вплотную — «Дистанция 1 (оружие)» и урон;
+  // в дуэли дистанция не важна.
+  const weaponRange = await ev(`(async()=>{
+    const d=window.__mm6Debug, wait=ms=>new Promise(r=>setTimeout(r,ms));
+    const state=()=>window.__mm6State();
+    if(state().battle) d.closeBattle();
+    const b=d.startBattle([{name:'Мишень',alive:true,hp:100000,maxHp:100000,atk:1,defVal:0,speed:1,def:{},gold:[0,0]}]);
+    if(!b) return {error:'бой не начался'};
+    const g=state();
+    g.party.forEach((h,i)=>{ h.hp=i===0?9999:0; h.maxHp=9999; h.mp=999; h.maxMp=999; });
+    g.party.forEach((h,i)=>{ h.cellCol=[19,12,12][i]; h.cellRow=[5,0,1][i]; });
+    b.enemies[0].cellCol=6; b.enemies[0].cellRow=5;
+    b.battleMode='grid'; b.duel=null; b.turn='hero'; b.heroIdx=0; b.targetIdx=0;
+    b.phase='idle'; b.busy=false; b.attacking=false; b.move=null;
+    for(let r=0;r<10;r++) for(let c=0;c<20;c++) if(b.terrain&&b.terrain[r]) b.terrain[r][c]='grass';
+    const cap=[], orig=b.log.push.bind(b.log);
+    b.log.push=(e)=>{cap.push(e.text); return orig(e);};
+    // В дуэли та же дальняя цель не считается «слишком далёкой».
+    b.battleMode='duel'; b.duel={heroIdx:0,enemyIdx:0,initiator:'hero'};
+    const duelRep=d.attackRangeReport();
+    b.battleMode='grid'; b.duel=null;
+    const rep=d.attackRangeReport();
+    const farMark=cap.length, farHp=b.enemies[0].hp;
+    const farOk=d.heroAttack();
+    const farLogs=cap.slice(farMark);
+    const farHpAfter=b.enemies[0].hp;
+    b.enemies[0].cellCol=18; b.enemies[0].cellRow=5;
+    b.turn='hero'; b.heroIdx=0; b.busy=false; b.attacking=false; b.phase='idle';
+    const nearMark=cap.length;
+    const nearOk=d.heroAttack();
+    const nearLogs=cap.slice(nearMark);
+    const nearHp=b.enemies[0].hp;
+    const nearMode=b.battleMode;
+    await wait(60);
+    return {error:null,rep,duelRep,farOk,farLogs,farUnchanged:farHp===farHpAfter,
+      nearOk,nearLogs,nearMode,nearDamage:farHp-nearHp};
+  })()`);
+  check('сетка: в дуэли дистанция не важна, в сетке с 13 клеток tooFar и текст «Слишком далеко»',
+    !weaponRange.error && weaponRange.rep.dist === 13 && weaponRange.rep.range < 13 &&
+    weaponRange.rep.tooFar && /^Слишком далеко: дистанция 13, у вас \d+$/.test(weaponRange.rep.text) &&
+    !weaponRange.duelRep.tooFar && weaponRange.duelRep.text === '',
+    JSON.stringify(weaponRange));
+  check('сетка: удар с 13 клеток отклонён с логом «Слишком далеко», враг не ранен',
+    weaponRange.farOk === false && weaponRange.farUnchanged &&
+    weaponRange.farLogs.some(t => /^Слишком далеко: дистанция 13, у вас \d+$/.test(t)),
+    JSON.stringify(weaponRange));
+  check('сетка: удар вплотную проходит, в логе «Дистанция 1 (оружие)», урон и дуэль',
+    weaponRange.nearOk === true && weaponRange.nearDamage > 0 && weaponRange.nearMode === 'duel' &&
+    weaponRange.nearLogs.some(t => /^Дистанция 1 \([^)]+\)\.$/.test(t)),
+    JSON.stringify(weaponRange));
+
+  // Магия в сетке: weak — 2, medium — 3, strong — 3–4; вне дальности отказ без траты маны.
+  await ev(`window.__mm6Debug.closeBattle(); true`);
+  const magicRange = await ev(`(async()=>{
+    const d=window.__mm6Debug, wait=ms=>new Promise(r=>setTimeout(r,ms));
+    const state=()=>window.__mm6State();
+    const b=d.startBattle([{name:'Цель магии',alive:true,hp:100000,maxHp:100000,atk:1,defVal:0,speed:1,def:{},gold:[0,0]}]);
+    if(!b) return {error:'бой не начался'};
+    const g=state();
+    g.party.forEach((h,i)=>{ h.hp=i===0?9999:0; h.maxHp=9999; h.mp=999; h.maxMp=999;
+      h.spells=['magic_arrow','fire','lightning_strong']; });
+    g.party.forEach((h,i)=>{ h.cellCol=[19,12,12][i]; h.cellRow=[5,0,1][i]; });
+    b.battleMode='grid'; b.duel=null; b.turn='hero'; b.heroIdx=0; b.targetIdx=0;
+    b.phase='idle'; b.busy=false; b.attacking=false; b.move=null;
+    for(let r=0;r<10;r++) for(let c=0;c<20;c++) if(b.terrain&&b.terrain[r]) b.terrain[r][c]='grass';
+    const cap=[], orig=b.log.push.bind(b.log);
+    b.log.push=(e)=>{cap.push(e.text); return orig(e);};
+    const idle=async()=>{
+      const end=Date.now()+9000;
+      while(Date.now()<end){
+        const bb=state().battle;
+        if(bb&&!bb.end&&bb.turn==='hero'&&bb.phase==='idle'&&!bb.busy&&!bb.attacking&&bb.heroIdx===0) return bb;
+        await wait(20);
+      }
+      return state().battle;
+    };
+    await idle();
+    const tryCast=async(spellId,dist)=>{
+      const bb=state().battle;
+      bb.enemies[0].cellCol=19-dist; bb.enemies[0].cellRow=5;
+      bb.turn='hero'; bb.heroIdx=0; bb.targetIdx=0; bb.busy=false; bb.attacking=false; bb.phase='idle';
+      const mark=cap.length, hpBefore=bb.enemies[0].hp, mpBefore=g.party[0].mp;
+      const ok=d.castSpell(spellId,0);
+      const logs=cap.slice(mark);
+      const res={ok,logs,damage:hpBefore-bb.enemies[0].hp,mpSpent:mpBefore-g.party[0].mp};
+      await wait(50);
+      return res;
+    };
+    const farWeak=await tryCast('magic_arrow',5); await idle();
+    const nearWeak=await tryCast('magic_arrow',2); await idle();
+    const farMedium=await tryCast('fire',4); await idle();
+    const nearMedium=await tryCast('fire',3); await idle();
+    const farStrong=await tryCast('lightning_strong',5); await idle();
+    const nearStrong=await tryCast('lightning_strong',3); await idle();
+    return {error:null,farWeak,nearWeak,farMedium,nearMedium,farStrong,nearStrong};
+  })()`);
+  check('магия weak (дальность 2): с 5 клеток отказ «Слишком далеко» без маны, с 2 клеток урон и лог дистанции',
+    !magicRange.error && magicRange.farWeak.ok === false && magicRange.farWeak.damage === 0 &&
+    magicRange.farWeak.mpSpent === 0 &&
+    magicRange.farWeak.logs.some(t => /^Слишком далеко: дистанция 5, у вас 2$/.test(t)) &&
+    magicRange.nearWeak.ok === true && magicRange.nearWeak.damage > 0 &&
+    magicRange.nearWeak.logs.some(t => t === 'Дистанция 2 (магия «Магическая стрела»).'),
+    JSON.stringify(magicRange));
+  check('магия medium (дальность 3): с 4 клеток отказ «Слишком далеко» без маны, с 3 клеток урон и лог дистанции',
+    !magicRange.error && magicRange.farMedium.ok === false && magicRange.farMedium.damage === 0 &&
+    magicRange.farMedium.mpSpent === 0 &&
+    magicRange.farMedium.logs.some(t => /^Слишком далеко: дистанция 4, у вас 3$/.test(t)) &&
+    magicRange.nearMedium.ok === true && magicRange.nearMedium.damage > 0 &&
+    magicRange.nearMedium.logs.some(t => t === 'Дистанция 3 (магия «Огненный шар»).'),
+    JSON.stringify(magicRange));
+  check('магия strong (дальность 3–4): с 5 клеток отказ «Слишком далеко» без маны, с 3 клеток урон и лог дистанции',
+    !magicRange.error && magicRange.farStrong.ok === false && magicRange.farStrong.damage === 0 &&
+    magicRange.farStrong.mpSpent === 0 &&
+    magicRange.farStrong.logs.some(t => /^Слишком далеко: дистанция 5, у вас [34]$/.test(t)) &&
+    magicRange.nearStrong.ok === true && magicRange.nearStrong.damage > 0 &&
+    magicRange.nearStrong.logs.some(t => /^Дистанция 3 \(магия «Молния сильная»\)\.$/.test(t)),
+    JSON.stringify(magicRange));
+
   await ev(`window.__mm6Debug.closeBattle(); true`);
   console.log(failures ? `BATTLE PHASES CHECKS FAILED (${failures})` : 'BATTLE PHASES CHECKS PASSED');
   process.exitCode = failures ? 1 : 0;

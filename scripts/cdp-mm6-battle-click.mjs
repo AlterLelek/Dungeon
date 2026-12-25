@@ -119,6 +119,23 @@ try {
     await waitFor(`(()=>{const b=window.__mm6State().battle;return !!b&&!b.end&&b.turn==='hero'&&!b.busy&&` +
       (heroIdx === null ? 'true' : `b.heroIdx===${heroIdx}`) + `;})()`);
   }
+  // Ставит врага на свободную соседнюю клетку активного героя (в радиусе любой атаки).
+  const placeEnemyNearHero = async (enemyIdx) => ev(`(()=>{
+    const g=window.__mm6State(),b=g.battle,hi=b.heroIdx,h=g.party[hi],e=b.enemies[${enemyIdx}];
+    const grid=window.__mm6Debug.battleFieldReport().grid;
+    const occ=new Set();
+    g.party.forEach((x,i)=>{ if(i!==hi&&x&&x.hp>0) occ.add(x.cellCol+','+x.cellRow); });
+    b.enemies.forEach((x,i)=>{ if(i!==${enemyIdx}&&x&&x.alive) occ.add(x.cellCol+','+x.cellRow); });
+    const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+    for(const d of dirs){
+      const c=h.cellCol+d[0], r=h.cellRow+d[1];
+      if(c<0||r<0||c>=grid.cols||r>=grid.rows||occ.has(c+','+r)) continue;
+      e.cellCol=c; e.cellRow=r;
+      if(b.terrain&&b.terrain[r]) b.terrain[r][c]='grass';
+      return {ok:true,col:c,row:r,heroIdx:hi};
+    }
+    return {ok:false};
+  })()`);
   async function setupBattle() {
     await ev(`(()=>{window.__mm6Debug.startGame('normal',[0,1,2]);
       const g=window.__mm6State();g.party.forEach(h=>{h.spells=['fire','shield'];h.mp=999;h.maxMp=999;h.hp=999;h.maxHp=999;});
@@ -182,12 +199,15 @@ try {
     JSON.stringify(s1.anim));
 
   // Выбор цели сам по себе не наносит урона и не тратит ману.
+  // Врага ставим в радиусе атаки: клик в упор только выбирает цель и не двигает героя.
   await waitHero();
+  await placeEnemyNearHero(1);
   await clickEnemy(1);
   const s2 = await state();
-  check('клик по врагу выбирает цель, но не атакует',
-    s2.targetIdx === 1 && !s2.armed && s2.hp[1] === s1.hp[1] && s2.mp[s2.heroIdx] === s1.mp[s1.heroIdx],
-    JSON.stringify({ target: s2.targetIdx, hp: s2.hp, mp: s2.mp }));
+  check('клик по врагу в радиусе атаки выбирает цель, но не атакует',
+    s2.targetIdx === 1 && !s2.armed && !s2.busy && s2.hp[1] === s1.hp[1] && s2.mp[s2.heroIdx] === s1.mp[s1.heroIdx] &&
+    s2.log.some(t => /^Дистанция 1 \(/.test(t)),
+    JSON.stringify({ target: s2.targetIdx, hp: s2.hp, mp: s2.mp, busy: s2.busy }));
 
   // После ответа врага бой возвращается на сетку и ход переходит следующему герою:
   // ставим выбранного врага в соседнюю клетку, чтобы удар в сетке был в пределах дальности.
@@ -200,10 +220,12 @@ try {
   await clickChip('attack');
   const s3 = await state();
   check('атака по выбранной цели бьёт без повторного клика',
-    s3.targetIdx === 1 && !s3.armed && s3.hp[1] < s2.hp[1] && s3.log.some(t => /ударил|ударила/.test(t)),
+    s3.targetIdx === 1 && !s3.armed && s3.hp[1] < s2.hp[1] && s3.log.some(t => /ударил|ударила/.test(t)) &&
+    s3.log.some(t => /^Дистанция 1 \(/.test(t)),
     JSON.stringify({ target: s3.targetIdx, hp: s3.hp, armed: s3.armed }));
 
   await waitHero();
+  await placeEnemyNearHero(0);
   const beforeSwitch = await state();
   await clickEnemy(0);
   const afterSwitch = await state();
@@ -227,6 +249,7 @@ try {
     JSON.stringify({ hp: cast.hp, mp: cast.mp }));
 
   await waitHero();
+  await placeEnemyNearHero(1);
   const beforeMpSwitch = await state();
   await clickEnemy(1);
   const mpSwitch = await state();
@@ -276,6 +299,7 @@ try {
   check('тап по «Атаке» сразу бьёт по первому врагу',
     !m1.armed && m1.hp[0] < m0.hp[0], JSON.stringify({ target: m1.targetIdx, hp: m1.hp, armed: m1.armed }));
   await waitHero();
+  await placeEnemyNearHero(1);
   await tapEnemy(1);
   const m2 = await state();
   check('тап по другому врагу только переключает цель',
@@ -430,6 +454,150 @@ try {
     return {mode:b.battleMode,end:b.end,alive:b.enemies.map(e=>e.alive)};})()`);
   check('последний враг завершает бой и возвращает на карту',
     cleared.end === 'win' || cleared.end === 'lose', JSON.stringify(cleared));
+
+  // --- Дистанция атаки по оружию и магии, подход к врагу кликом ---
+  // Дожидаемся, пока заставка победы прошлого боя снимется и перестанет перехватывать клавиши.
+  await waitFor(`!document.getElementById('battleEndOverlay')`, 5000);
+  const ranges = await ev(`(()=>{
+    const d=window.__mm6Debug;
+    const w=(wkind,quality,qualityId,name)=>({type:'weapon',wkind,quality,qualityId,name});
+    return {
+      sword:d.attackRange(w('sword',1,'sharp','Острый меч')),
+      axe:d.attackRange(w('axe',1,'sharp','Острый топор')),
+      twoHanded:d.attackRange(w('axe',2,'gold','Золотой двуручный топор')),
+      dagger:d.attackRange(w('dagger',0,'rusty','Ржавый кинжал')),
+      fist:d.attackRange(null),
+      spear:d.attackRange(w('spear',1,'sharp','Острое копьё')),
+      staff:d.attackRange(w('staff',0,'rusty','Ржавый посох')),
+      bowRusty:d.attackRange(w('bow',0,'rusty','Ржавый лук')),
+      bowSharp:d.attackRange(w('bow',1,'sharp','Острый лук')),
+      bowGold:d.attackRange(w('bow',2,'gold','Золотой лук')),
+      bowMagic:d.attackRange(w('bow',3,'magic','Волшебный лук')),
+      grenade:d.attackRange({type:'grenade',element:'fire'}),
+      magicWeak:d.attackRange('magic_arrow'),
+      magicMedium:d.attackRange('fire'),
+      magicStrong:d.attackRange('lightning_strong'),
+      magicWeakObj:d.attackRange({type:'spell',tier:'weak'}),
+      magicMediumObj:d.attackRange({type:'spell',tier:'medium'}),
+      magicStrongObj:d.attackRange({type:'spell',tier:'strong'})
+    };
+  })()`);
+  check('attackRange: ближний бой и двуручное — 1, кулаки — 1',
+    ranges.sword === 1 && ranges.axe === 1 && ranges.twoHanded === 1 &&
+    ranges.dagger === 1 && ranges.fist === 1, JSON.stringify(ranges));
+  check('attackRange: копьё — 2, посох — 2, гранаты — 3',
+    ranges.spear === 2 && ranges.staff === 2 && ranges.grenade === 3, JSON.stringify(ranges));
+  check('attackRange: лук слабый (ржавый/острый) — 2, сильный (золотой/волшебный) — 3',
+    ranges.bowRusty === 2 && ranges.bowSharp === 2 &&
+    ranges.bowGold === 3 && ranges.bowMagic === 3, JSON.stringify(ranges));
+  check('attackRange: магия weak — 2, medium — 3, strong — 3–4',
+    ranges.magicWeak === 2 && ranges.magicWeakObj === 2 &&
+    ranges.magicMedium === 3 && ranges.magicMediumObj === 3 &&
+    ranges.magicStrong >= 3 && ranges.magicStrong <= 4 &&
+    ranges.magicStrongObj >= 3 && ranges.magicStrongObj <= 4, JSON.stringify(ranges));
+
+  await ev(`(()=>{const d=window.__mm6Debug; if(window.__mm6State().battle) d.closeBattle();
+    const mk=(name)=>({name,alive:true,hp:100000,maxHp:100000,atk:1,defVal:0,speed:1,def:{},gold:[0,0]});
+    d.startBattle([mk('Дальний A'),mk('Дальний B')]); return true;})()`);
+  await waitFor(`(()=>{const b=window.__mm6State().battle;return !!b&&b.turn==='hero'&&b.phase==='idle'&&!b.busy&&!b.attacking;})()`, 8000);
+  // Герой в 13 клетках от врага: клик по врагу ведёт героя к цели, а не показывает «Слишком далеко».
+  const farSetup = await ev(`(()=>{
+    const d=window.__mm6Debug,g=window.__mm6State(),b=g.battle,grid=d.battleFieldReport().grid;
+    g.party.forEach((h,i)=>{ h.hp=9999; h.maxHp=9999; h.cellCol=[19,10,10][i]; h.cellRow=[5,0,1][i]; });
+    b.enemies[0].cellCol=6; b.enemies[0].cellRow=5;
+    b.enemies[1].cellCol=6; b.enemies[1].cellRow=7;
+    b.battleMode='grid'; b.duel=null; b.turn='hero'; b.heroIdx=0; b.targetIdx=1;
+    b.phase='idle'; b.busy=false; b.attacking=false; b.move=null;
+    for(let r=0;r<grid.rows;r++) for(let c=0;c<grid.cols;c++)
+      if(b.terrain&&b.terrain[r]) b.terrain[r][c]='grass';
+    b.targetIdx=0;
+    const rep=d.attackRangeReport();
+    return {dist:rep.dist,attackRange:rep.range,label:rep.label,moveRange:d.heroMoveRange(0),
+      grid:{cols:grid.cols,rows:grid.rows}};
+  })()`);
+  check('подготовка подхода: герой в 13 клетках от врага, дистанция атаки меньше 13, радиус хода есть',
+    farSetup.dist === 13 && farSetup.attackRange < 13 && farSetup.moveRange >= 2 &&
+    farSetup.grid.cols === 20 && farSetup.grid.rows === 10, JSON.stringify(farSetup));
+  const farLogStart = await ev(`window.__mm6State().battle.log.length`);
+  const farEnemyPoint = await enemyPoint(0);
+  await click(farEnemyPoint.x, farEnemyPoint.y);
+  await apiSleep(40);
+  const approachStart = await ev(`(()=>{const g=window.__mm6State(),b=g.battle,h=g.party[0];
+    return {targetIdx:b.targetIdx,busy:!!b.busy,moving:!!b.move,
+      path:b.move?b.move.path.map(c=>({col:c.col,row:c.row})):[],
+      cur:{col:h.cellCol,row:h.cellRow},
+      toast:document.getElementById('toast').textContent,
+      logs:b.log.slice(${farLogStart}).map(e=>e.text)};})()`);
+  check('клик по врагу в 13 клетках: герой идёт к цели пошагово, в логе «Идёт к цели», без «Слишком далеко»',
+    approachStart.targetIdx === 0 && approachStart.moving && approachStart.busy &&
+    approachStart.path.length >= 2 &&
+    approachStart.path[approachStart.path.length - 1].col < 19 &&
+    approachStart.path.every((c, i) => i === 0 ? Math.abs(c.col - 19) + Math.abs(c.row - 5) === 1 :
+      Math.abs(c.col - approachStart.path[i - 1].col) + Math.abs(c.row - approachStart.path[i - 1].row) === 1) &&
+    approachStart.logs.some(t => t.includes('Идёт к цели')) &&
+    !approachStart.logs.some(t => t.includes('Слишком далеко')) &&
+    !approachStart.toast.includes('Слишком далеко'),
+    JSON.stringify(approachStart));
+  await waitFor(`(()=>{const g=window.__mm6State(),b=g.battle,h=g.party[0];
+    return !!b&&!b.busy&&!b.move&&(h.cellCol!==19||h.cellRow!==5);})()`, 6000);
+  const approachEnd = await ev(`(()=>{const g=window.__mm6State(),b=g.battle,h=g.party[0];
+    const dist=Math.abs(h.cellCol-6)+Math.abs(h.cellRow-5);
+    return {cur:{col:h.cellCol,row:h.cellRow},dist,steps:${approachStart.path.length},
+      logs:b.log.slice(${farLogStart}).map(e=>e.text),
+      toast:document.getElementById('toast').textContent};})()`);
+  check('подход завершён: герой приблизился ровно на шаги пути и не получил отказ',
+    approachEnd.dist === 13 - approachEnd.steps &&
+    approachEnd.logs.some(t => /переходит в клетку/.test(t)) &&
+    !approachEnd.logs.some(t => t.includes('Слишком далеко')) &&
+    !approachEnd.toast.includes('Слишком далеко'),
+    JSON.stringify(approachEnd));
+
+  // В радиусе атаки: клик по врагу выбирает цель и пишет «Дистанция 1 (оружие)»,
+  // затем удар по выбранной цели проходит без отказа.
+  await waitFor(`(()=>{const b=window.__mm6State().battle;return !!b&&b.turn==='hero'&&b.phase==='idle'&&!b.busy&&!b.attacking;})()`, 8000);
+  const nearSetup = await ev(`(()=>{
+    const d=window.__mm6Debug,g=window.__mm6State(),b=g.battle,hi=b.heroIdx,h=g.party[hi];
+    g.party.forEach((p,i)=>{ if(i!==hi){ p.hp=9999; p.maxHp=9999; p.cellCol=10+i; p.cellRow=0; } });
+    h.cellCol=10; h.cellRow=5;
+    b.enemies[0].cellCol=11; b.enemies[0].cellRow=5; b.enemies[0].hp=100000;
+    b.enemies[1].cellCol=6; b.enemies[1].cellRow=7;
+    b.battleMode='grid'; b.duel=null; b.turn='hero'; b.busy=false; b.attacking=false; b.phase='idle';
+    b.targetIdx=0;
+    for(let r=0;r<10;r++) for(let c=0;c<20;c++)
+      if(b.terrain&&b.terrain[r]) b.terrain[r][c]='grass';
+    // Захватываем все новые строки боя: сам лог хранит только 9 последних.
+    window.__nearLogCap=[];
+    const origPush=b.log.push.bind(b.log);
+    b.log.push=(e)=>{ window.__nearLogCap.push(e.text); return origPush(e); };
+    const rep=d.attackRangeReport();
+    return {heroIdx:hi,hero:h.def.name,atkRange:rep.range,label:rep.label,dist:rep.dist,
+      hp:b.enemies[0].hp};})()`);
+  await clickEnemy(0);
+  await apiSleep(40);
+  const nearClick = await ev(`(()=>{const g=window.__mm6State(),b=g.battle,h=g.party[${nearSetup.heroIdx}];
+    return {targetIdx:b.targetIdx,busy:!!b.busy,moving:!!b.move,
+      cell:{col:h.cellCol,row:h.cellRow},
+      logs:window.__nearLogCap.slice()};})()`);
+  check('клик по врагу в радиусе атаки: выбор цели, «Дистанция 1 (оружие)», без движения',
+    nearSetup.dist === 1 && nearSetup.atkRange >= 1 && nearClick.targetIdx === 0 &&
+    !nearClick.busy && !nearClick.moving &&
+    nearClick.cell.col === 10 && nearClick.cell.row === 5 &&
+    nearClick.logs.some(t => t === 'Дистанция 1 (' + nearSetup.label + ').'),
+    JSON.stringify({nearSetup, nearClick}));
+  const hpBeforeNearHit = await ev(`window.__mm6State().battle.enemies[0].hp`);
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: ' ', code: 'Space', windowsVirtualKeyCode: 32, nativeVirtualKeyCode: 32 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: ' ', code: 'Space', windowsVirtualKeyCode: 32, nativeVirtualKeyCode: 32 });
+  await apiSleep(60);
+  const nearHit = await ev(`(()=>{const g=window.__mm6State(),b=g.battle;
+    return {mode:b.battleMode,hp:b.enemies[0].hp,
+      logs:window.__nearLogCap.slice()};})()`);
+  check('удар в радиусе атаки проходит: урон, дуэль и лог «Дистанция 1 (оружие)»',
+    nearHit.hp < hpBeforeNearHit &&
+    nearHit.logs.some(t => /^Дистанция 1 \(/.test(t)) &&
+    nearHit.logs.some(t => /ударил|ударила/.test(t)) &&
+    !nearHit.logs.some(t => t.includes('Слишком далеко')),
+    JSON.stringify(nearHit));
+  await ev(`window.__mm6Debug.closeBattle(); true`);
 
   check('консоль без ошибок', consoleErrors.length === 0, JSON.stringify(consoleErrors));
   check('нет 4xx/5xx', badResponses.length === 0, JSON.stringify(badResponses));
