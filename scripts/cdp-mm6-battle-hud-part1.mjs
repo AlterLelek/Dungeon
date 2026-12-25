@@ -65,18 +65,20 @@ runCdp('BATTLE HUD PART 1', async api => {
   const field = layout.field, grid = field.grid;
   const inCell = p => p.x === grid.x0 + p.col * grid.cellW + grid.cellW / 2 &&
     p.y === grid.y0 + p.row * grid.cellH + grid.cellH / 2;
-  const heroesOk = field.heroes.length === 3 &&
-    field.heroes.every((p, i) => p.col === grid.cols - 1 - i && p.row === 3 + i && inCell(p));
+  const heroRowsOk = field.heroes.length === 3 &&
+    field.heroes.every((p, i) => p.col === grid.cols - 1 - i &&
+      p.row === Math.floor(grid.rows / 2) - 2 + i && inCell(p));
+  const enemyRow0 = Math.floor(grid.rows / 2) - 2;
   const enemiesOk = field.enemies.length === 3 &&
     field.enemies.every((p, i) => p.col === 2 + Math.floor(i / 2) &&
-      p.row === (i % 2 ? 4 : 2) && inCell(p));
-  api.check('сетка 15×8 в правых двух третях: отряд в клетках 14/13/12, враги — шахматным строем',
-    grid.cols === 15 && grid.rows === 8 && grid.cellW === 28 && grid.cellH === 24 &&
+      p.row === (i % 2 ? enemyRow0 + 2 : enemyRow0) && inCell(p));
+  api.check('базовая сетка 20×10 в правых двух третях: отряд справа (19/18/17), враги — шахматным строем',
+    grid.cols === 20 && grid.rows === 10 && grid.cellW === 21 && grid.cellH === 22 &&
     grid.x0 >= 640 / 3 && grid.x0 + grid.cols * grid.cellW <= 640 &&
     grid.y0 + grid.rows * grid.cellH <= layout.msg.y &&
-    heroesOk && enemiesOk &&
-    field.terrainRows.length === 8 && field.terrainRows.every(r => r.length === 15) &&
-    Object.values(field.terrain).reduce((a, b) => a + b, 0) === 120 &&
+    heroRowsOk && enemiesOk &&
+    field.terrainRows.length === 10 && field.terrainRows.every(r => r.length === 20) &&
+    Object.values(field.terrain).reduce((a, b) => a + b, 0) === 200 &&
     !!field.active && !!field.active.text && !!field.active.text.short,
     JSON.stringify({ grid, heroes: field.heroes, enemies: field.enemies, terrain: field.terrain }));
   const gridBottom = grid.y0 + grid.rows * grid.cellH;

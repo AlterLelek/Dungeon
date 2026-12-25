@@ -1,6 +1,6 @@
 // CDP-проверка дуэли 1v1: под ногами каждого участника рисуется платформа
-// размером с его клетку плюс по клетке по периметру — 3×3 клетки сетки
-// (84×72 при клетке 28×24), центр — точка юнита. Цвета местности: вода #1d4ed8
+// размером с его клетку плюс по клетке по периметру — 3×3 клетки текущей
+// сетки (63×66 при базовой клетке 21×22), центр — точка юнита. Цвета местности: вода #1d4ed8
 // (синяя), болото #31532f, скалы #5a6470, трава #2f6f3d, лес #1f4d2a,
 // alpha около 0.7, окантовка rgba(255,255,255,.15), лёгкая тень. Фигура
 // рисуется поверх платформы. В верхнем правом углу остаётся land effect
@@ -32,12 +32,12 @@ const MAP_CELLS = {
   forest: { t: 'tree', ground: 'grass' }
 };
 
-// Запуск боя с одним героем и одним врагом; клетки окна 15×8 задаются картой.
-// cells — объект вида {"3,3":"water","2,2":"stone"}; остальные клетки — трава.
+// Запуск боя с одним героем и одним врагом; клетки окна 20×10 задаются картой.
+// cells — объект вида {"3,3":"water","2,3":"stone"}; остальные клетки — трава.
 const duelSource = (cells) => `(async()=>{
   const d=window.__mm6Debug, g=window.__mm6State(), m=g.world.maps[g.world.current];
-  const px=Math.floor(m.size/2), py=Math.floor(m.size/2), start={col:px-7,row:py-4};
-  for(let r=0;r<8;r++) for(let c=0;c<15;c++) m.cells[start.row+r][start.col+c]={t:'grass',ground:'grass'};
+  const px=Math.floor(m.size/2), py=Math.floor(m.size/2), start={col:px-10,row:py-5};
+  for(let r=0;r<10;r++) for(let c=0;c<20;c++) m.cells[start.row+r][start.col+c]={t:'grass',ground:'grass'};
   const kinds=${JSON.stringify(MAP_CELLS)};
   const overrides=${JSON.stringify(cells)};
   Object.keys(overrides).forEach(k=>{
@@ -48,7 +48,7 @@ const duelSource = (cells) => `(async()=>{
   g.party.forEach((h,i)=>{ h.hp=i===0?9999:0; h.maxHp=9999; });
   if(g.battle) d.closeBattle();
   d.startBattle([{name:'Тест',alive:true,hp:100000,maxHp:100000,atk:5,defVal:5,speed:1,def:{},gold:[0,0]}]);
-  // Герой начинает в радиусе хода от (3,3) и шагает на неё по соседству с врагом (2,2) — дуэль.
+  // Герой начинает в радиусе хода от (3,3) и шагает на неё по соседству с врагом (2,3) — дуэль.
   g.party[0].cellCol=4; g.party[0].cellRow=3;
   const ok=d.gridMove(0,3,3);
   const t0=performance.now();
@@ -65,23 +65,23 @@ const duelSource = (cells) => `(async()=>{
 const pixelSource = `(()=>{
   const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
   const at=(x,y)=>{ const p=ctx.getImageData(Math.round(x),Math.round(y),1,1).data; return [p[0],p[1],p[2]]; };
-  const f=window.__mm6Debug.battleFieldReport(), duel=f.duel;
+  const f=window.__mm6Debug.battleFieldReport(), duel=f.duel, pf=duel.platform;
   const hx=duel.hero.x, hy=duel.hero.y, ex=duel.enemy.x, ey=duel.enemy.y;
-  // Точки платформы 84×72 с центром в позиции юнита: внутри у всех четырёх
-  // краёв и за прежней клеткой 32×24 (left/right на ±32, edge на ±38,
-  // bottom на +30), а также за новыми границами платформы (beyond*).
+  // Точки платформы 3×3 клетки с центром в позиции юнита: внутри у всех
+  // четырёх краёв, за прежней клеткой и за границами платформы (beyond*).
+  const hw=pf.w/2, hh=pf.h/2, inX=Math.max(4,hw-10), inY=Math.max(4,hh-12);
   const sample=(x,y)=>({
-    tl:at(x-32,y-22), tr:at(x+32,y-22),
-    left:at(x-32,y+8), right:at(x+32,y+8),
-    bl:at(x-32,y+22), br:at(x+32,y+22),
-    bottom:at(x,y+30),
-    edgeL:at(x-38,y+8), edgeR:at(x+38,y+8),
-    beyondLeft:at(x-46,y+8), beyondRight:at(x+46,y+8), beyondBottom:at(x,y+40),
+    tl:at(x-inX,y-inY), tr:at(x+inX,y-inY),
+    left:at(x-inX,y+6), right:at(x+inX,y+6),
+    bl:at(x-inX,y+inY), br:at(x+inX,y+inY),
+    bottom:at(x,y+hh-6),
+    edgeL:at(x-hw+4,y+6), edgeR:at(x+hw-4,y+6),
+    beyondLeft:at(x-hw-12,y+6), beyondRight:at(x+hw+12,y+6), beyondBottom:at(x,y+hh+8),
     body:at(x,y-24), shin:at(x,y-5)
   });
   const hero=sample(hx,hy), enemy=sample(ex,ey);
   // Пиксели текста подсказки в правом верхнем углу (та же плашка, что на сетке).
-  const img=ctx.getImageData(484,12,150,22).data;
+  const img=ctx.getImageData(f.right-150,12,150,22).data;
   let red=0, yellow=0;
   for(let i=0;i<img.length;i+=4){
     const r=img[i], g=img[i+1], b=img[i+2];
@@ -91,15 +91,16 @@ const pixelSource = `(()=>{
   return {platform:duel.platform,hero,enemy,label:{red,yellow}};
 })()`;
 
-// Платформа под юнитом — 2–3 клетки по ширине и высоте (клетка 28×24):
-// ширина 56–84, высота 48–72, то есть клетка юнита плюс клетка по периметру.
+// Платформа под юнитом — 3×3 клетки текущей сетки (в базовом бою клетка 21×22 →
+// платформа 63×66), то есть клетка юнита плюс клетка по периметру.
 function platformSizeOk(duel) {
   const p = duel && duel.platform;
   if (!p) return false;
-  return p.cellW === 28 && p.cellH === 24 &&
+  return p.cellW === 21 && p.cellH === 22 &&
+    p.w === 3 * p.cellW && p.h === 3 * p.cellH &&
     p.w >= 2 * p.cellW && p.w <= 3 * p.cellW &&
     p.h >= 2 * p.cellH && p.h <= 3 * p.cellH &&
-    p.w >= 56 && p.w <= 84 && p.h >= 48 && p.h <= 72;
+    p.w >= 42 && p.w <= 63 && p.h >= 44 && p.h <= 66;
 }
 
 // Платформа цвета kind (или синяя для воды) на всех опорных точках, включая
@@ -155,19 +156,19 @@ runCdp('DUEL WATER', async api => {
       center: defBlock.includes('roundRect(x-w/2,y-h/2,w,h,r)'), orderOk }));
 
   // 1. Герой в воде, враг на траве.
-  const heroWater = await api.ev(duelSource({ '3,3': 'water', '2,2': 'grass' }));
+  const heroWater = await api.ev(duelSource({ '3,3': 'water', '2,3': 'grass' }));
   await api.sleep(350);
   const heroWaterPx = await api.ev(pixelSource);
   api.check('дуэль: герой в воде — режим duel, клетка героя вода, в логе штраф воды',
     heroWater.ok && heroWater.mode === 'duel' && heroWater.duel &&
     heroWater.duel.heroKind === 'water' && heroWater.duel.enemyKind === 'grass' &&
     heroWater.duel.heroCell.col === 3 && heroWater.duel.heroCell.row === 3 &&
-    heroWater.duel.enemyCell.col === 2 && heroWater.duel.enemyCell.row === 2 &&
+    heroWater.duel.enemyCell.col === 2 && heroWater.duel.enemyCell.row === 3 &&
     heroWater.log.includes(WATER_LOG),
     JSON.stringify({ mode: heroWater.mode, duel: heroWater.duel, log: heroWater.log }));
-  api.check('дуэль: платформа под юнитом 2–3 клетки (84×72 при клетке 28×24), центр в позиции юнита',
+  api.check('дуэль: платформа под юнитом 3×3 клетки (63×66 при клетке 21×22), центр в позиции юнита',
     platformSizeOk(heroWater.duel) && heroWaterPx.platform &&
-    heroWaterPx.platform.w === 84 && heroWaterPx.platform.h === 72,
+    heroWaterPx.platform.w === 63 && heroWaterPx.platform.h === 66,
     JSON.stringify(heroWaterPx.platform));
   api.check('дуэль: герой в воде — в интерфейсе «Вода −10%» красным, land effect отрицательный',
     heroWater.active && heroWater.active.hero === 0 && heroWater.active.land === -10 &&
@@ -184,13 +185,13 @@ runCdp('DUEL WATER', async api => {
     JSON.stringify(heroWaterPx.enemy));
 
   // 2. Враг в воде, герой на траве.
-  const enemyWater = await api.ev(duelSource({ '2,2': 'water', '3,3': 'grass' }));
+  const enemyWater = await api.ev(duelSource({ '2,3': 'water', '3,3': 'grass' }));
   await api.sleep(350);
   const enemyWaterPx = await api.ev(pixelSource);
   api.check('дуэль: враг в воде — клетка врага вода, клетка героя трава',
     enemyWater.ok && enemyWater.mode === 'duel' && enemyWater.duel &&
     enemyWater.duel.enemyKind === 'water' && enemyWater.duel.heroKind === 'grass' &&
-    enemyWater.duel.enemyCell.col === 2 && enemyWater.duel.enemyCell.row === 2 &&
+    enemyWater.duel.enemyCell.col === 2 && enemyWater.duel.enemyCell.row === 3 &&
     enemyWater.duel.heroCell.col === 3 && enemyWater.duel.heroCell.row === 3,
     JSON.stringify({ mode: enemyWater.mode, duel: enemyWater.duel }));
   api.check('дуэль: герой на траве — в интерфейсе «Поле +10%» жёлтым, без красного текста',
@@ -207,7 +208,7 @@ runCdp('DUEL WATER', async api => {
     JSON.stringify({ enemy: enemyWaterPx.enemy, hero: enemyWaterPx.hero }));
 
   // 3. Оба на траве: платформы травы есть у обоих, подсказка «Поле +10%».
-  const grassBoth = await api.ev(duelSource({ '3,3': 'grass', '2,2': 'grass' }));
+  const grassBoth = await api.ev(duelSource({ '3,3': 'grass', '2,3': 'grass' }));
   await api.sleep(350);
   const grassPx = await api.ev(pixelSource);
   api.check('дуэль: оба на траве — land effect «Поле +10%», у обоих увеличенные зелёные платформы 2–3 клетки',
@@ -224,7 +225,7 @@ runCdp('DUEL WATER', async api => {
       hero: grassPx.hero, enemy: grassPx.enemy }));
 
   // 4. Герой в болоте, враг на скалах: цвета платформ #31532f и #5a6470.
-  const swampStone = await api.ev(duelSource({ '3,3': 'swamp', '2,2': 'stone' }));
+  const swampStone = await api.ev(duelSource({ '3,3': 'swamp', '2,3': 'stone' }));
   await api.sleep(350);
   const swampPx = await api.ev(pixelSource);
   api.check('дуэль: болото и скалы — увеличенные платформы 2–3 клетки #31532f под героем и #5a6470 под врагом',
@@ -238,7 +239,7 @@ runCdp('DUEL WATER', async api => {
     JSON.stringify({ duel: swampStone.duel, hero: swampPx.hero, enemy: swampPx.enemy }));
 
   // 5. Герой в лесу: платформа #1f4d2a, враг на траве — #2f6f3d.
-  const forestHero = await api.ev(duelSource({ '3,3': 'forest', '2,2': 'grass' }));
+  const forestHero = await api.ev(duelSource({ '3,3': 'forest', '2,3': 'grass' }));
   await api.sleep(350);
   const forestPx = await api.ev(pixelSource);
   api.check('дуэль: герой в лесу — увеличенная платформа 2–3 клетки #1f4d2a, у врага на траве — #2f6f3d',

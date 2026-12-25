@@ -1070,9 +1070,41 @@ const UI_FONT='"Segoe UI",Tahoma,sans-serif';
    сетка боя занимает правые две трети, отряд и враги стоят строго в клетках. */
 const BF={enemyScale:.7125,heroScale:.7125,msgY:274,msgH:70,
   msgX:16,msgW:300,enemyPanelW:258,enemyPanelH:134,badgeW:100};
-/* Сетка 15×8 клеток по 28×24 пикселя: x0=214 оставляет левую треть (до 213,3)
-   нетронутой, справа поле заканчивается на 634, снизу — на 238 до окна лога. */
-const battleGrid={x0:214,y0:46,cellW:28,cellH:24,cols:15,rows:8};
+/* Сетка боя адаптивная: базовая 20×10, при 7–8 врагах — 25×12, при девяти
+   врагах или боссовом бое — 30×20. Поле всегда вписывается в правые две трети
+   холста (x от 214 до 634) и остаётся выше окна лога. */
+const BATTLE_GRID_BASE={cols:20,rows:10};
+const BATTLE_GRID_WIDE={cols:25,rows:12};
+const BATTLE_GRID_LARGE={cols:30,rows:20};
+const BATTLE_GRID_VIEW={left:214,right:634,top:40,bottom:260};
+const battleGrid={x0:214,y0:40,cellW:21,cellH:22,cols:20,rows:10};
+function battleGridSpec(enemyCount,isBoss){
+  if(isBoss||enemyCount>=9) return BATTLE_GRID_LARGE;
+  if(enemyCount>6) return BATTLE_GRID_WIDE;
+  return BATTLE_GRID_BASE;
+}
+function applyBattleGrid(cols,rows){
+  const view=BATTLE_GRID_VIEW;
+  const availW=view.right-view.left, availH=view.bottom-view.top;
+  const cellW=Math.max(1,Math.floor(availW/cols));
+  const cellH=Math.max(1,Math.floor(availH/rows));
+  const width=cellW*cols, height=cellH*rows;
+  battleGrid.cols=cols; battleGrid.rows=rows;
+  battleGrid.cellW=cellW; battleGrid.cellH=cellH;
+  battleGrid.x0=Math.round(view.left+(availW-width)/2);
+  battleGrid.y0=Math.round(view.top+(availH-height)/2);
+  return battleGrid;
+}
+function battleIsBossEnemy(e){
+  return !!(e&&(e.isBoss||e.boss||(e.def&&(e.def.isBoss||e.def.boss))));
+}
+function setBattleGridForBattle(enemies,mapRef){
+  const list=enemies||[];
+  const isBoss=!!(mapRef&&mapRef.boss&&mapRef.boss.def)||list.some(battleIsBossEnemy);
+  const spec=battleGridSpec(list.length,isBoss);
+  return applyBattleGrid(spec.cols,spec.rows);
+}
+function resetBattleGrid(){ return applyBattleGrid(BATTLE_GRID_BASE.cols,BATTLE_GRID_BASE.rows); }
 const BATTLE_TERRAIN_FILL={grass:'#2f6f3d',forest:'#1f4d2a',swamp:'#31532f',
   stone:'#5a6470',water:'#1d4ed8'};
 const LAND_EFFECT_PCT={grass:10,forest:30,swamp:20,stone:40,water:-10};
@@ -4402,7 +4434,7 @@ function retargetAfterKill(b){
   if(!b||!b.enemies) return;
   b.targetIdx=firstAliveEnemyIndex(b);
 }
-/* --- Сетка боя: 15×8 клеток, рельеф и эффект местности --- */
+/* --- Сетка боя: адаптивный размер, рельеф и эффект местности --- */
 function cellCenter(col,row){
   const g=battleGrid;
   const c=clamp(Math.round(col),0,g.cols-1);
@@ -4412,11 +4444,13 @@ function cellCenter(col,row){
   return {x:g.x0+shown*g.cellW+g.cellW/2,y:g.y0+r*g.cellH+g.cellH/2};
 }
 function battleHeroCell(i){
-  return {col:battleGrid.cols-1-i,row:3+i};
+  const g=battleGrid;
+  return {col:Math.max(0,g.cols-1-i),row:clamp(Math.floor(g.rows/2)-2+i,0,g.rows-1)};
 }
 function battleEnemyCell(i){
   // Шахматный строй: чётные впереди, нечётные на ряд глубже; до девяти активных врагов.
-  return {col:Math.min(battleGrid.cols-2,2+Math.floor(i/2)),row:i%2?4:2};
+  const g=battleGrid, base=Math.floor(g.rows/2)-2;
+  return {col:Math.min(g.cols-2,2+Math.floor(i/2)),row:clamp(i%2?base+2:base,0,g.rows-1)};
 }
 const BATTLE_TERRAIN_KINDS=['grass','forest','swamp','stone','water'];
 /* Тип клетки карты → тип клетки поля боя. Неизвестные объекты и постройки
@@ -4689,12 +4723,12 @@ function battleHeroAtOrNearCell(b,col,row){
   return best;
 }
 function duelHeroPoint(b){
-  const g=battleGrid;
-  return {x:g.x0+4*g.cellW+g.cellW/2,y:g.y0+4*g.cellH+g.cellH/2};
+  const g=battleGrid, col=Math.floor(g.cols/2)-6, row=Math.floor(g.rows/2);
+  return {x:g.x0+col*g.cellW+g.cellW/2,y:g.y0+row*g.cellH+g.cellH/2};
 }
 function duelEnemyPoint(b){
-  const g=battleGrid;
-  return {x:g.x0+10*g.cellW+g.cellW/2,y:g.y0+4*g.cellH+g.cellH/2};
+  const g=battleGrid, col=Math.floor(g.cols/2), row=Math.floor(g.rows/2);
+  return {x:g.x0+col*g.cellW+g.cellW/2,y:g.y0+row*g.cellH+g.cellH/2};
 }
 function startBattleDuel(b,heroIdx,enemyIdx,initiator){
   if(!b||b.end) return false;
@@ -4992,6 +5026,8 @@ function startBattle(list,mapRef,opts){
   const spectators=(opts&&Array.isArray(opts.spectators)?opts.spectators:all.slice(ACTIVE_ENEMY_LIMIT)).filter(e=>e&&e.alive);
   const firstTarget=firstAliveEnemyIndex({enemies});
   const terrainMap=mapRef||currentMap();
+  // Размер поля выбирается до генерации рельефа и расстановки клеток.
+  setBattleGridForBattle(enemies,mapRef);
   const playerCell=game.player||{x:0,y:0};
   const terrain=terrainMap
     ?generateBattleTerrain(terrainMap.biome,terrainMap.seed,terrainMap,playerCell.x,playerCell.y)
@@ -5150,7 +5186,7 @@ function nextTurn(expected){
     b.actSeq=(Number(b.actSeq)||0)+1;
     b.actionTurn=null;
     clearArmedAction();
-    // Любая передача хода возвращает вид на сетку 15×8, дуэль была только выпадом.
+    // Любая передача хода возвращает вид на сетку боя, дуэль была только выпадом.
     if(b.battleMode==='duel') battleReturnToGrid(b);
     if(expected&&Number.isInteger(expected.nextHeroAfter)){
       if(checkBattleEnd()) return;
@@ -5394,7 +5430,7 @@ function finishReplyChain(b){
   if(!b||b.end) return;
   clearPhaseTimer(b);
   b.attacking=false;
-  // Ответы закончились: сразу возвращаем вид на сетку 15×8, затем фаза grid.
+  // Ответы закончились: сразу возвращаем вид на сетку боя, затем фаза grid.
   if(b.battleMode==='duel') battleReturnToGrid(b);
   b.phase='grid';
   const token=Number(b.actSeq)||0;
@@ -5848,6 +5884,7 @@ function closeBattleKeep(opts){
   }
   game.battle.pendingXp=0; game.pendingXp=0;
   game.battle=null; game.msg='Отряд отступил. Враги остались на карте.';
+  resetBattleGrid();
   clearStatuses(); updateParty(); updateControls();
 }
 /* Единая точка начисления опыта: убийство фиксируется здесь независимо от
@@ -6261,6 +6298,7 @@ function finishBattle(win){
     showBattleEndOverlay('win',()=>{
       fadeToBlack(()=>{
         if(game&&game.battle===b) game.battle=null;
+        resetBattleGrid();
         showBossReward(m,b.boss);
         fadeFromBlack();
       });
@@ -6270,7 +6308,7 @@ function finishBattle(win){
     showBattleEndOverlay('win',()=>{
       fadeToBlack(()=>{
         if(game&&game.battle===b){
-          game.battle=null; updateParty(); updateControls();
+          game.battle=null; resetBattleGrid(); updateParty(); updateControls();
           toast('Победа! '+totalGold+' монет');
         }
         fadeFromBlack();
@@ -6309,7 +6347,7 @@ function chooseReward(id){
   }
   if(!placed){ Object.assign(game.player,{x:bx,y:by,px:bx,py:by,fromX:bx,fromY:by,moveT:0}); }
   markSeen(m,game.player.x,game.player.y);
-  if(game.battle){ game.battle=null; }
+  if(game.battle){ game.battle=null; resetBattleGrid(); }
   toast('Награда получена: '+b.name);
   openBossChest(); updateParty(); updateControls();
   game.msg=b.name+' · награда отряда получена.';
@@ -10977,13 +11015,16 @@ function drawBattleScenery(biome,now){
   noteTerrainTime('battle',performance.now()-t0);
 }
 /* Знаки местности в углах клетки: центр клетки остаётся чистым цветом типа,
-   поэтому тип читается и по заливке, и по рисунку. */
+   поэтому тип читается и по заливке, и по рисунку. Рисунок задан в базовых
+   координатах клетки 28×24 и масштабируется под текущий размер клетки. */
 function drawBattleCellMarks(kind,x,y,w,h){
   ctx.save();
-  ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
+  ctx.translate(x,y);
+  ctx.scale(w/28,h/24);
+  ctx.beginPath(); ctx.rect(0,0,28,24); ctx.clip();
   if(kind==='grass'){
     ctx.strokeStyle='rgba(214,244,198,.24)'; ctx.lineWidth=1; ctx.lineCap='round';
-    [[x+4,y+20],[x+23,y+6]].forEach(([bx,by])=>{
+    [[4,20],[23,6]].forEach(([bx,by])=>{
       ctx.beginPath();
       ctx.moveTo(bx,by); ctx.lineTo(bx-1.5,by-3);
       ctx.moveTo(bx,by); ctx.lineTo(bx,by-3.5);
@@ -10992,7 +11033,7 @@ function drawBattleCellMarks(kind,x,y,w,h){
     });
   } else if(kind==='forest'){
     // Две ели в углах: тёмная крона и светлая грань.
-    [[x+4,y+21,4],[x+23,y+9,4]].forEach(([bx,by,sz])=>{
+    [[4,21,4],[23,9,4]].forEach(([bx,by,sz])=>{
       const top=by-sz*2;
       ctx.fillStyle='rgba(8,26,14,.55)';
       ctx.beginPath(); ctx.moveTo(bx,top); ctx.lineTo(bx-sz,by); ctx.lineTo(bx+sz,by); ctx.closePath(); ctx.fill();
@@ -11002,32 +11043,32 @@ function drawBattleCellMarks(kind,x,y,w,h){
   } else if(kind==='swamp'){
     // Кочки и пузырьки болота.
     ctx.strokeStyle='rgba(170,200,110,.48)'; ctx.lineWidth=1; ctx.lineCap='round';
-    [[x+2,y+18,x+7],[x+3,y+21,x+6],[x+20,y+6,x+25],[x+21,y+3,x+24]].forEach(([x1,yy,x2])=>{
+    [[2,18,7],[3,21,6],[20,6,25],[21,3,24]].forEach(([x1,yy,x2])=>{
       ctx.beginPath(); ctx.moveTo(x1,yy); ctx.lineTo(x2,yy); ctx.stroke();
     });
     ctx.fillStyle='rgba(6,14,8,.55)';
-    [[x+22,y+8],[x+25,y+5],[x+5,y+15]].forEach(([bx,by])=>{
+    [[22,8],[25,5],[5,15]].forEach(([bx,by])=>{
       ctx.beginPath(); ctx.arc(bx,by,1.2,0,Math.PI*2); ctx.fill();
     });
   } else if(kind==='stone'){
     // Трещины и грани камня.
     ctx.strokeStyle='rgba(18,22,28,.45)'; ctx.lineWidth=1; ctx.lineJoin='round';
-    ctx.beginPath(); ctx.moveTo(x+2,y+15); ctx.lineTo(x+5,y+18); ctx.lineTo(x+3,y+21); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x+22,y+4); ctx.lineTo(x+26,y+7); ctx.lineTo(x+24,y+9); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(2,15); ctx.lineTo(5,18); ctx.lineTo(3,21); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(22,4); ctx.lineTo(26,7); ctx.lineTo(24,9); ctx.stroke();
     ctx.strokeStyle='rgba(255,255,255,.2)';
-    ctx.beginPath(); ctx.moveTo(x+20,y+5); ctx.lineTo(x+23,y+3); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(20,5); ctx.lineTo(23,3); ctx.stroke();
   } else if(kind==='water'){
     // Волны у верхнего и нижнего края клетки.
     ctx.strokeStyle='rgba(191,219,254,.55)'; ctx.lineWidth=1; ctx.lineCap='round';
-    [[x+1,y+5,x+7],[x+20,y+19,x+26]].forEach(([x1,yy,x2])=>{
+    [[1,5,7],[20,19,26]].forEach(([x1,yy,x2])=>{
       ctx.beginPath();
       ctx.moveTo(x1,yy);
       ctx.quadraticCurveTo((x1+x2)/2,yy-2.5,x2,yy);
       ctx.stroke();
     });
     ctx.strokeStyle='rgba(255,255,255,.34)';
-    ctx.beginPath(); ctx.moveTo(x+3,y+8); ctx.lineTo(x+6,y+8); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x+22,y+22); ctx.lineTo(x+25,y+22); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(3,8); ctx.lineTo(6,8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(22,22); ctx.lineTo(25,22); ctx.stroke();
   }
   ctx.restore();
 }
@@ -11038,15 +11079,19 @@ function duelFeetKind(b,side,idx){
   return landKindForCell(b,cell.col,cell.row);
 }
 /* Платформа под ногами участника дуэли: его клетка плюс по одной клетке
-   по периметру — 3×3 клетки сетки (84×72 при клетке 28×24). Центр — в точке
+   по периметру — 3×3 клетки текущей сетки. Центр — в точке
    юнита, фигура рисуется поверх платформы. */
-const DUEL_PLATFORM={w:84,h:72,r:8,
+const DUEL_PLATFORM={r:8,
   colors:{water:'rgba(29,78,216,.7)',swamp:'rgba(49,83,47,.7)',
     stone:'rgba(90,100,112,.7)',grass:'rgba(47,111,61,.7)',forest:'rgba(31,77,42,.7)'}};
+function duelPlatformSize(){
+  const g=battleGrid;
+  return {w:g.cellW*3,h:g.cellH*3};
+}
 function drawDuelFeetGround(kind,x,y){
   if(!kind) return;
   const fill=DUEL_PLATFORM.colors[kind]||DUEL_PLATFORM.colors.grass;
-  const w=DUEL_PLATFORM.w, h=DUEL_PLATFORM.h, r=DUEL_PLATFORM.r;
+  const size=duelPlatformSize(), w=size.w, h=size.h, r=DUEL_PLATFORM.r;
   ctx.save();
   // Лёгкая тень под платформой.
   ctx.fillStyle='rgba(0,0,0,.30)';
@@ -12301,11 +12346,12 @@ window.__mm6Debug={
       mode:b?battleModeOf(b):'map',
       duel:b&&b.duel?(()=>{const hp=duelHeroPoint(b),ep=duelEnemyPoint(b);
         const hc=ensureBattleHeroCell(b,b.duel.heroIdx), ec=ensureBattleEnemyCell(b,b.duel.enemyIdx);
+        const ps=duelPlatformSize();
         return {heroIdx:b.duel.heroIdx,enemyIdx:b.duel.enemyIdx,
           hero:{x:+hp.x.toFixed(2),y:+hp.y.toFixed(2)},enemy:{x:+ep.x.toFixed(2),y:+ep.y.toFixed(2)},
           heroCell:{col:hc.col,row:hc.row},enemyCell:{col:ec.col,row:ec.row},
           heroKind:landKindForCell(b,hc.col,hc.row),enemyKind:landKindForCell(b,ec.col,ec.row),
-          platform:{w:DUEL_PLATFORM.w,h:DUEL_PLATFORM.h,cellW:g.cellW,cellH:g.cellH}};})():null,
+          platform:{w:ps.w,h:ps.h,cellW:g.cellW,cellH:g.cellH}};})():null,
       grid:Object.assign({},g),
       leftThird:+(W/3).toFixed(2),right:g.x0+g.cols*g.cellW,bottom:g.y0+g.rows*g.cellH,
       cells:g.cols*g.rows,terrain:counts,

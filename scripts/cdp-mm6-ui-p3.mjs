@@ -203,7 +203,8 @@ try {
     b.enemies[b.targetIdx].hp=1;
     // После каждого хода бой возвращается на сетку: ставим цель в соседнюю клетку для удара.
     const h=g.party[b.heroIdx],e=b.enemies[b.targetIdx];
-    e.cellCol=h.cellCol+1<15?h.cellCol+1:h.cellCol-1; e.cellRow=h.cellRow;
+    const cols=window.__mm6Debug.battleFieldReport().grid.cols;
+    e.cellCol=h.cellCol+1<cols?h.cellCol+1:h.cellCol-1; e.cellRow=h.cellRow;
     return true;})()`);
   await clickChip('attack');
   const killed = await state();

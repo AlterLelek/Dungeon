@@ -1,4 +1,4 @@
-// CDP-проверка цвета клеток боевой сетки 15×8: каждая клетка заливается цветом
+// CDP-проверка цвета клеток боевой сетки 20×10: каждая клетка заливается цветом
 // своего типа из b.terrain (трава, лес, болото, скалы, вода), тип сохраняется
 // в структуре боя и не подменяется биомом карты; границы клеток остаются светлыми.
 // Запуск: node scripts/cdp-mm6-battle-colors.mjs
@@ -24,8 +24,8 @@ runCdp('BATTLE COLORS', async api => {
   // 1. Полоса типов по свободному ряду 6: трава, лес, болото, скалы, вода.
   const setup = await api.ev(`(()=>{
     const d=window.__mm6Debug, g=window.__mm6State(), m=g.world.maps[g.world.current];
-    const size=m.size, px=Math.floor(size/2), py=Math.floor(size/2), start={col:px-7,row:py-4};
-    for(let r=0;r<8;r++) for(let c=0;c<15;c++){
+    const size=m.size, px=Math.floor(size/2), py=Math.floor(size/2), start={col:px-10,row:py-5};
+    for(let r=0;r<10;r++) for(let c=0;c<20;c++){
       const x=start.col+c,y=start.row+r;
       if(x>=0&&y>=0&&x<size&&y<size) m.cells[y][x]={t:'grass',ground:'grass'};
     }
@@ -36,7 +36,7 @@ runCdp('BATTLE COLORS', async api => {
     for(let c=9;c<11;c++) set(c,6,'mountain');
     for(let c=11;c<13;c++) set(c,6,'water',{water:true});
     // Углы окна: лес и болото (проверка маппинга «tree → forest», «swamp → swamp»).
-    set(0,0,'tree'); set(14,7,'swamp');
+    set(0,0,'tree'); set(19,9,'swamp');
     g.player.x=px; g.player.y=py;
     if(g.battle) d.closeBattle();
     const mk=()=>({name:'Тест',alive:true,hp:100000,maxHp:100000,atk:1,defVal:0,speed:1,def:{},gold:[0,0]});
@@ -46,13 +46,14 @@ runCdp('BATTLE COLORS', async api => {
 
   const rep = setup.report || {};
   const expectedRow6 = ['grass', 'grass', 'grass', 'grass', 'grass', 'forest', 'forest',
-    'swamp', 'swamp', 'stone', 'stone', 'water', 'water', 'grass', 'grass'];
+    'swamp', 'swamp', 'stone', 'stone', 'water', 'water',
+    'grass', 'grass', 'grass', 'grass', 'grass', 'grass', 'grass'];
   api.check('типы клеток сохранены в b.terrain и совпадают с типами карты',
-    setup.battle && Array.isArray(rep.terrainRows) && rep.terrainRows.length === 8 &&
+    setup.battle && Array.isArray(rep.terrainRows) && rep.terrainRows.length === 10 &&
     JSON.stringify(rep.terrainRows[6]) === JSON.stringify(expectedRow6) &&
-    rep.terrainRows[0][0] === 'forest' && rep.terrainRows[7][14] === 'swamp' &&
+    rep.terrainRows[0][0] === 'forest' && rep.terrainRows[9][19] === 'swamp' &&
     rep.terrain.forest === 3 && rep.terrain.swamp === 3 &&
-    rep.terrain.water === 2 && rep.terrain.stone === 2 && rep.terrain.grass === 110,
+    rep.terrain.water === 2 && rep.terrain.stone === 2 && rep.terrain.grass === 190,
     JSON.stringify({ row6: rep.terrainRows && rep.terrainRows[6], counts: rep.terrain }));
   api.check('цвета заливки клеток соответствуют типам местности',
     rep.terrainColors &&
@@ -69,7 +70,7 @@ runCdp('BATTLE COLORS', async api => {
   await api.sleep(250);
   const pixels = await api.ev(`(()=>{
     const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
-    const g={x0:214,y0:46,cellW:28,cellH:24};
+    const g=window.__mm6Debug.battleFieldReport().grid;
     const cols=${JSON.stringify(Object.keys(sampleCols).map(Number))};
     const out={};
     cols.forEach(col=>{
@@ -80,7 +81,7 @@ runCdp('BATTLE COLORS', async api => {
         return [p[0],p[1],p[2]];
       });
       // Пиксель на линии сетки слева от клетки — светлее заливки (границы сохранены).
-      const bx=g.x0+col*g.cellW, by=Math.round(cy);
+      const bx=Math.round(g.x0+col*g.cellW), by=Math.round(cy);
       const lp=ctx.getImageData(bx,by,1,1).data;
       out['line'+col]=[lp[0],lp[1],lp[2]];
     });
@@ -113,16 +114,16 @@ runCdp('BATTLE COLORS', async api => {
   //    серые, синие и травяные клетки; цвет клеток сохраняется спустя время.
   const forestSetup = await api.ev(`(()=>{
     const d=window.__mm6Debug, g=window.__mm6State(), m=g.world.maps[g.world.current];
-    const px=Math.floor(m.size/2), py=Math.floor(m.size/2), start={col:px-7,row:py-4};
-    for(let r=0;r<8;r++) for(let c=0;c<15;c++) m.cells[start.row+r][start.col+c]={t:'grass',ground:'grass'};
+    const px=Math.floor(m.size/2), py=Math.floor(m.size/2), start={col:px-10,row:py-5};
+    for(let r=0;r<10;r++) for(let c=0;c<20;c++) m.cells[start.row+r][start.col+c]={t:'grass',ground:'grass'};
     const set=(rx,ry,t,extra)=>{ m.cells[start.row+ry][start.col+rx]=Object.assign({t,ground:'grass'},extra||{}); };
-    set(14,3,'tree');            // клетка героя 0 → лес
-    set(13,3,'tree');            // слева от героя — лес
-    set(12,2,'swamp');           // сверху — болото
-    set(11,2,'mountain');        // сверху-слева — скалы
-    set(12,3,'water',{water:true}); // слева — вода
-    set(11,3,'grass');           // дальше слева — трава
-    set(11,4,'tree'); set(12,4,'tree'); // лес в нижнем ряду
+    set(19,3,'tree');            // клетка героя 0 → лес
+    set(18,3,'tree');            // слева от героя — лес
+    set(17,2,'swamp');           // сверху — болото
+    set(16,2,'mountain');        // сверху-слева — скалы
+    set(17,3,'water',{water:true}); // слева — вода
+    set(16,3,'grass');           // дальше слева — трава
+    set(16,4,'tree'); set(17,4,'tree'); // лес в нижнем ряду
     g.player.x=px; g.player.y=py;
     g.party.forEach((h,i)=>{ h.hp=i===0?9999:0; h.maxHp=9999; });
     if(g.battle) d.closeBattle();
@@ -136,21 +137,23 @@ runCdp('BATTLE COLORS', async api => {
   await api.sleep(250);
   const forestPixels = await api.ev(`(()=>{
     const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
-    const g={x0:214,y0:46,cellW:28,cellH:24};
-    const at=(col,row)=>{ const p=ctx.getImageData(g.x0+col*g.cellW+14,g.y0+row*g.cellH+12,1,1).data; return [p[0],p[1],p[2]]; };
-    return {forest:at(11,4),forest2:at(12,4),swamp:at(12,2),stone:at(11,2),
-      water:at(12,3),grass:at(11,3)};
+    const g=window.__mm6Debug.battleFieldReport().grid;
+    const at=(col,row)=>{ const p=ctx.getImageData(
+      Math.round(g.x0+(col+0.5)*g.cellW),Math.round(g.y0+(row+0.5)*g.cellH),1,1).data;
+      return [p[0],p[1],p[2]]; };
+    return {forest:at(16,4),forest2:at(17,4),swamp:at(17,2),stone:at(16,2),
+      water:at(17,3),grass:at(16,3)};
   })()`);
   await api.ev(`(()=>{const b=window.__mm6State().battle; if(b&&!b.end) b.turn='hero'; return true;})()`);
   api.check('герой на лесу: land effect «Лес +30%», тип героя — лес, вокруг лес, болото, скалы, вода и трава',
     forestSetup.hero0 && forestSetup.hero0.kind === 'forest' &&
-    forestSetup.hero0.col === 14 && forestSetup.hero0.row === 3 &&
+    forestSetup.hero0.col === 19 && forestSetup.hero0.row === 3 &&
     forestSetup.active && forestSetup.active.hero === 0 && forestSetup.active.land === 30 &&
     forestSetup.active.text && forestSetup.active.text.short === 'Лес +30%' &&
-    forestSetup.row2 && forestSetup.row2[11] === 'stone' && forestSetup.row2[12] === 'swamp' &&
-    forestSetup.row3 && forestSetup.row3[11] === 'grass' && forestSetup.row3[12] === 'water' &&
-    forestSetup.row3[13] === 'forest' && forestSetup.row3[14] === 'forest' &&
-    forestSetup.row4 && forestSetup.row4[11] === 'forest' && forestSetup.row4[12] === 'forest',
+    forestSetup.row2 && forestSetup.row2[16] === 'stone' && forestSetup.row2[17] === 'swamp' &&
+    forestSetup.row3 && forestSetup.row3[16] === 'grass' && forestSetup.row3[17] === 'water' &&
+    forestSetup.row3[18] === 'forest' && forestSetup.row3[19] === 'forest' &&
+    forestSetup.row4 && forestSetup.row4[16] === 'forest' && forestSetup.row4[17] === 'forest',
     JSON.stringify({ active: forestSetup.active, hero0: forestSetup.hero0,
       row2: forestSetup.row2, row3: forestSetup.row3, row4: forestSetup.row4 }));
   api.check('вокруг героя на лесу клетки окрашены в свои цвета: лес темнее травы, болото, скалы и вода отличимы',

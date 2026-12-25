@@ -96,7 +96,7 @@ try {
       b.battleMode='duel'; b.duel={heroIdx:0,enemyIdx:0,initiator:'hero'};
       b.heroIdx=0; b.turn='hero'; b.busy=false; b.attacking=false; b.phase='idle'; b.targetIdx=0;
       // Враг стоит в соседней клетке: после возврата в grid повторные удары доступны.
-      b.enemies[0].cellCol=13; b.enemies[0].cellRow=3;
+      b.enemies[0].cellCol=Math.max(0,(g.party[0].cellCol||1)-1); b.enemies[0].cellRow=g.party[0].cellRow||0;
       const cap=[], orig=b.log.push.bind(b.log);
       b.log.push=(e)=>{cap.push(e.text);return orig(e);};
       const t0=performance.now(), phaseLog=[];
@@ -151,7 +151,7 @@ try {
       b.battleMode='duel'; b.duel={heroIdx:0,enemyIdx:0,initiator:'hero'};
       b.heroIdx=0; b.turn='hero'; b.busy=false; b.attacking=false; b.phase='idle'; b.targetIdx=0;
       // Враг стоит в соседней клетке: после возврата в grid повторные удары доступны.
-      b.enemies[0].cellCol=13; b.enemies[0].cellRow=3;
+      b.enemies[0].cellCol=Math.max(0,(g.party[0].cellCol||1)-1); b.enemies[0].cellRow=g.party[0].cellRow||0;
       const cap=[], orig=b.log.push.bind(b.log);
       b.log.push=(e)=>{cap.push(e.text);return orig(e);};
       const t0=performance.now(), phaseLog=[];
@@ -235,8 +235,9 @@ try {
           // Каждый живой юнит — на своей клетке: остальных героев уводим в дальний ряд,
           // а активного ставим вплотную к врагу для удара в grid.
           g.party.forEach((p,j)=>{ if(p){ p.cellCol=12+j; p.cellRow=5; } });
+          const cols=d.battleFieldReport().grid.cols;
           const ec=Number.isInteger(e.cellCol)?e.cellCol:2, er=Number.isInteger(e.cellRow)?e.cellRow:2;
-          h.cellCol=ec+1<15?ec+1:ec-1; h.cellRow=er;
+          h.cellCol=ec+1<cols?ec+1:ec-1; h.cellRow=er;
         }
         const modeBefore=bb.battleMode, phaseBefore=bb.phase;
         const logStart=cap.length, phaseStart=phaseLog.length;
@@ -484,7 +485,7 @@ try {
     stall.resetAt != null && stall.resetAt >= 900 && stall.resetAt <= 2400,
     JSON.stringify(stall));
 
-  // 7. Коллизии на сетке 15×8: у каждого живого героя и врага уникальная клетка,
+  // 7. Коллизии на базовой сетке 20×10: у каждого живого героя и врага уникальная клетка,
   // герой не встаёт на клетку врага, враг подходит и останавливается на соседней,
   // подкрепление из зрителей получает свободную клетку (в том числе через BFS).
   const collisionReport = `(()=>{
@@ -548,7 +549,7 @@ try {
 
   const collStart = await startCollisionBattle(2);
   const collStartRep = await ev(collisionReport);
-  check('коллизии: старт боя 3 героя + 2 врага — все пятеро на разных клетках сетки 15×8',
+  check('коллизии: старт боя 3 героя + 2 врага — все пятеро на разных клетках базовой сетки 20×10',
     collStart.ok && collStart.party === 3 && collStart.enemies === 2 && collStartRep &&
     collStartRep.unique && collStartRep.valid && collStartRep.units.length === 5 &&
     collStartRep.units.filter(u => u.side === 'hero').length === 3 &&
@@ -675,11 +676,12 @@ try {
       const occ=new Set(), enemies=[];
       g.party.forEach(x=>{ if(x&&x.hp>0) occ.add(x.cellCol+','+x.cellRow); });
       b.enemies.forEach(e=>{ if(e&&e.alive){ occ.add(e.cellCol+','+e.cellRow); enemies.push(e); } });
+      const grid=window.__mm6Debug.battleFieldReport().grid;
       const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1],
         [2,0],[-2,0],[0,2],[0,-2]];
       for(const d of dirs){
         const c=h.cellCol+d[0], r=h.cellRow+d[1];
-        if(c<0||r<0||c>=15||r>=8||occ.has(c+','+r)) continue;
+        if(c<0||r<0||c>=grid.cols||r>=grid.rows||occ.has(c+','+r)) continue;
         if(enemies.some(e=>Math.max(Math.abs(e.cellCol-c),Math.abs(e.cellRow-r))<=1)) continue;
         const heroIdx=hi, from={col:h.cellCol,row:h.cellRow};
         const ok=window.__mm6Debug.gridMove(hi,c,r);
@@ -701,15 +703,19 @@ try {
     collThirdRep && collThirdRep.unique && collThirdRep.valid,
     JSON.stringify({collMoves, collLastTurn, collSampler, collThirdRep}));
 
-  // Девять активных врагов + подкрепление: клетки уникальны, включая BFS-подбор
-  // для индексов, у которых штатная клетка battleEnemyCell совпала бы с героем.
+  // Девять активных врагов + подкрепление: поле расширяется до 30×20, клетки
+  // уникальны, включая BFS-подбор для индекса, чья штатная клетка занята героем.
   await ev(`window.__mm6Debug.closeBattle(); true`);
   const collMany = await startCollisionBattle(24);
   const manyRep = await ev(collisionReport);
-  check('коллизии: 9 активных врагов + 3 героя — все двенадцать клеток уникальны',
+  check('коллизии: 9 активных врагов + 3 героя на сетке 30×20 — все двенадцать клеток уникальны',
     collMany.ok && collMany.active === 9 && collMany.spectators === 15 &&
+    manyRep.cols === 30 && manyRep.rows === 20 &&
     manyRep.unique && manyRep.valid && manyRep.units.length === 12,
     JSON.stringify({collMany, manyRep}));
+  // Ставим героя 1 ровно на штатную клетку подкрепления №23 (13,10 в сетке 30×20),
+  // чтобы BFS увёл подкрепление на соседнюю свободную клетку (13,9).
+  await ev(`(()=>{const g=window.__mm6State(); g.party[1].cellCol=13; g.party[1].cellRow=10; return true;})()`);
   const reinforce = await ev(`(()=>{
     const d=window.__mm6Debug, steps=[];
     for(let i=0;i<15;i++){
@@ -720,15 +726,15 @@ try {
   })()`);
   const manyAfterRep = await ev(collisionReport);
   // forceReinforcement оставляет живыми первых трёх врагов и последнего подкреплённого
-  // (индекс 23: его штатная клетка 13,4 совпала бы с героем 1 — BFS уводит его на 13,3).
+  // (индекс 23: его штатная клетка 13,10 занята героем 1 — BFS уводит его на 13,9).
   const lastEnemy = manyAfterRep && manyAfterRep.units.find(u => u.side === 'enemy' && u.idx === 23);
   check('коллизии: подкрепление с конфликтной штатной клеткой получает свободную клетку по BFS',
     reinforce.steps.every((s, i) => s.ok && s.active === 10 + i) &&
     reinforce.last.active === 24 && reinforce.last.spectators === 0 &&
     manyAfterRep.unique && manyAfterRep.valid && manyAfterRep.units.length === 7 &&
     manyAfterRep.units.filter(u => u.side === 'enemy').length === 4 &&
-    !!lastEnemy && !(lastEnemy.col === 13 && lastEnemy.row === 4) &&
-    lastEnemy.col === 13 && lastEnemy.row === 3,
+    !!lastEnemy && !(lastEnemy.col === 13 && lastEnemy.row === 10) &&
+    lastEnemy.col === 13 && lastEnemy.row === 9,
     JSON.stringify({last: reinforce.last, manyAfterRep}));
 
   await ev(`window.__mm6Debug.closeBattle(); true`);
