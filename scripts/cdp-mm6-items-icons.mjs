@@ -136,17 +136,18 @@ runCdp('ITEMS ICONS', async api => {
         src:i.getAttribute('src'),role:i.dataset.role||null,element:i.dataset.element||null,
         quality:i.dataset.quality||null,mask:i.style.maskImage||null,
         w:+i.getBoundingClientRect().width.toFixed(1),h:+i.getBoundingClientRect().height.toFixed(1)}));
-      return {id:s.id,imgs};
+      return {id:s.id,stacks:cell.querySelectorAll('.itemStack').length,
+        nested:cell.querySelectorAll('.itemStack .itemStack').length,imgs};
     });})()`);
-  const badCells = cells.filter(c => c.missing || c.imgs.length < 2 ||
+  const badCells = cells.filter(c => c.missing || c.stacks !== 1 || c.nested !== 0 || c.imgs.length < 2 ||
     c.imgs.some(i => i.w < 30 || i.h < 30) ||
     c.imgs[c.imgs.length - 1].role !== 'quality' ||
     !c.imgs[c.imgs.length - 1].mask ||
     !c.imgs.some(i => i.role === 'base' && c.imgs[c.imgs.length - 1].mask.includes(i.src)) ||
     c.imgs.some((i, n) => i.role === 'backdrop' && n > c.imgs.findIndex(x => x.role === 'base')));
-  api.check('в инвентаре качество маскируется базой, иконки крупнее 30px',
+  api.check('в ячейке одна иконка-стопка без дублей: качество маскируется базой, иконки крупнее 30px',
     cells.length === samples.length && !badCells.length,
-    JSON.stringify(badCells.length ? badCells : cells.map(c => ({ id: c.id, roles: c.imgs.map(i => i.role) }))));
+    JSON.stringify(badCells.length ? badCells : cells.map(c => ({ id: c.id, stacks: c.stacks, roles: c.imgs.map(i => i.role) }))));
 
   const twoSchools = cells.find(c => c.id === 'sword_dark_ice');
   api.check('две школы дают двеelement-подложки под мечом',

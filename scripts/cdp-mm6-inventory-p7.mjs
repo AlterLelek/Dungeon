@@ -209,10 +209,11 @@ runCdp('INVENTORY PART 7', async api => {
   const ringSnapshot = () => api.ev(`(()=>{const g=window.__mm6State(), h=g.party[0];
     const cells=[...document.querySelectorAll('#invList .invCell')].filter(c=>c.dataset.uid).map(c=>c.dataset.uid);
     const slot=document.querySelector('#mannequin .mq-stage .mq-slot[data-slot="ring"]');
-    const img=slot&&slot.querySelector('img');
+    const wornImg=document.querySelector('#mannequin .mq-stage .mq-worn[data-worn-slot="ring"] img[data-role="base"]');
     const owner=uid=>{const it=g.bag.find(i=>i.uid===uid);return it?(it.owner===undefined?'none':it.owner):null;};
     return {ring:h.equip.ring, toast:document.getElementById('toast').textContent, cells,
-      slotTitle:slot?slot.title:null, slotImg:img?img.getAttribute('src'):null,
+      slotTitle:slot?slot.title:null, slotImg:wornImg?wornImg.getAttribute('src'):null,
+      slotImgs:slot?slot.querySelectorAll('img').length:-1,
       ownerA:owner(${JSON.stringify(ringPair.a)}), ownerB:owner(${JSON.stringify(ringPair.b)}),
       bagA:g.bag.some(i=>i.uid===${JSON.stringify(ringPair.a)}),
       bagB:g.bag.some(i=>i.uid===${JSON.stringify(ringPair.b)})};})()`);
@@ -229,7 +230,7 @@ runCdp('INVENTORY PART 7', async api => {
     ringAfterSecond.cells.filter(u => u === ringPair.a).length === 1 &&
     ringAfterSecond.bagA && ringAfterSecond.bagB && ringAfterSecond.ownerA === 'none' &&
     ringAfterSecond.toast === 'Надето: Кольцо (1 ур.)' &&
-    /boots_2\.svg$/.test(ringAfterSecond.slotImg || ''),
+    /boots_2\.svg$/.test(ringAfterSecond.slotImg || '') && ringAfterSecond.slotImgs === 0,
     JSON.stringify({ ringPair, ringAfterSecond }));
 
   const ringAPoint = await pointForUid(ringPair.a);
@@ -241,7 +242,7 @@ runCdp('INVENTORY PART 7', async api => {
     !ringAfterSwap.cells.includes(ringPair.a) &&
     ringAfterSwap.bagA && ringAfterSwap.bagB && ringAfterSwap.ownerB === 'none' &&
     ringAfterSwap.toast === 'Надето: Кольцо (1 ур.)' &&
-    /boots_1\.svg$/.test(ringAfterSwap.slotImg || ''),
+    /boots_1\.svg$/.test(ringAfterSwap.slotImg || '') && ringAfterSwap.slotImgs === 0,
     JSON.stringify({ ringPair, ringAfterSwap }));
 
   const typedPair = await api.ev(`(()=>{const d=window.__mm6Debug;
@@ -260,10 +261,11 @@ runCdp('INVENTORY PART 7', async api => {
   const typedAfter = await api.ev(`(()=>{const g=window.__mm6State(), h=g.party[0];
     const cells=[...document.querySelectorAll('#invList .invCell')].filter(c=>c.dataset.uid).map(c=>c.dataset.uid);
     const slot=document.querySelector('#mannequin .mq-stage .mq-slot[data-slot="ring"]');
-    const img=slot&&slot.querySelector('img');
+    const wornImg=document.querySelector('#mannequin .mq-stage .mq-worn[data-worn-slot="ring"] img[data-role="base"]');
     const it=uid=>g.bag.find(i=>i.uid===uid);
     return {ring:h.equip.ring, cells, toast:document.getElementById('toast').textContent,
-      slotImg:img?img.getAttribute('src'):null,
+      slotImg:wornImg?wornImg.getAttribute('src'):null,
+      slotImgs:slot?slot.querySelectorAll('img').length:-1,
       typedAOwner:it(${JSON.stringify(typedPair.a)})&&it(${JSON.stringify(typedPair.a)}).owner,
       typedBOwner:it(${JSON.stringify(typedPair.b)})&&it(${JSON.stringify(typedPair.b)}).owner,
       oldAOwner:it(${JSON.stringify(ringPair.a)})&&it(${JSON.stringify(ringPair.a)}).owner,
@@ -275,7 +277,8 @@ runCdp('INVENTORY PART 7', async api => {
     !typedAfter.cells.includes(typedPair.b) &&
     typedAfter.typedAOwner === undefined && typedAfter.oldAOwner === undefined &&
     typedAfter.typedBOwner === 0 && typedAfter.bagAll &&
-    typedAfter.toast === 'Надето: Кольцо силы' && /boots_2\.svg$/.test(typedAfter.slotImg || ''),
+    typedAfter.toast === 'Надето: Кольцо силы' && /boots_2\.svg$/.test(typedAfter.slotImg || '') &&
+    typedAfter.slotImgs === 0,
     JSON.stringify({ typedPair, typedBefore, typedAfter }));
 
   /* После перезагрузки страницы новые uid не должны совпадать с загруженными из сохранения. */
@@ -320,9 +323,10 @@ runCdp('INVENTORY PART 7', async api => {
     const cells=[...document.querySelectorAll('#invList .invCell')].filter(c=>c.dataset.uid).map(c=>c.dataset.uid);
     const owner=uid=>{const it=g.bag.find(i=>i.uid===uid);return it?(it.owner===undefined?'none':it.owner):null;};
     const slot=document.querySelector('#mannequin .mq-stage .mq-slot[data-slot="ring"]');
-    const img=slot&&slot.querySelector('img');
+    const wornImg=document.querySelector('#mannequin .mq-stage .mq-worn[data-worn-slot="ring"] img[data-role="base"]');
     return {ring:h.equip.ring, cells, toast:document.getElementById('toast').textContent,
-      slotImg:img?img.getAttribute('src'):null,
+      slotImg:wornImg?wornImg.getAttribute('src'):null,
+      slotImgs:slot?slot.querySelectorAll('img').length:-1,
       newAOwner:owner(${JSON.stringify(ringPair2.a)}), newBOwner:owner(${JSON.stringify(ringPair2.b)}),
       oldOwner:owner(${JSON.stringify(typedPair.b)}),
       newAInBag:g.bag.some(i=>i.uid===${JSON.stringify(ringPair2.a)}),
@@ -333,6 +337,6 @@ runCdp('INVENTORY PART 7', async api => {
     afterReloadEquip.newAInBag && afterReloadEquip.oldInBag &&
     afterReloadEquip.newAOwner === 'none' && afterReloadEquip.oldOwner === 'none' &&
     afterReloadEquip.newBOwner === 0 && afterReloadEquip.toast === 'Надето: Кольцо (1 ур.)' &&
-    /boots_2\.svg$/.test(afterReloadEquip.slotImg || ''),
+    /boots_2\.svg$/.test(afterReloadEquip.slotImg || '') && afterReloadEquip.slotImgs === 0,
     JSON.stringify({ ringPair2, afterReloadEquip }));
 });

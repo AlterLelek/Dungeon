@@ -492,4 +492,235 @@ runCdp('SHOP PART 6', async api => {
     tavernShot.size > 5000 && tavernShot.cells > 0 && tavernShot.rows === 0 && tavernShot.grid &&
     !/Цена продажи|Продать/.test(tavernShot.text),
     JSON.stringify(tavernShot));
+
+  // --- Баг 2: товары, не влезшие в сетку 15×10, живут на следующих страницах пейджера ---
+  const pagerAudit = await api.ev(`(()=>{
+    const d=window.__mm6Debug, out=[];
+    d.setPartyGold(1000000);
+    for(const id of ['weapons','armory','forge','armor','magic','jeweler','market']){
+      const rep0=d.forceShop(id);
+      for(const tab of rep0.tabs.map(t=>t.id)){
+        const tabBtn=document.querySelector('#shopTabs [data-shop-tab="'+tab+'"]');
+        if(!tabBtn) continue;
+        tabBtn.click();
+        const r0=d.shopReport();
+        const list=document.getElementById('shopList');
+        const pager0=list.querySelector('.shopPager');
+        const entry={shop:id,tab:tab.id,total:r0.totalGoods,shown:r0.shownGoods,
+          overflow:r0.overflowGoods,pages:r0.pages,page0:r0.page,accessible:r0.overflowAccessible,
+          enabled:r0.enabledBuyGoods,pager:!!pager0,
+          unplacedNote:!!list.querySelector('.shopOverflow')};
+        if(!pager0){ out.push(entry); continue; }
+        entry.firstInfo=(pager0.querySelector('.shopPagerInfo')||{}).textContent||'';
+        entry.firstGridClip=(()=>{const g=list.querySelector('.invGrid');
+          return g?g.scrollHeight>g.clientHeight+1:null;})();
+        const seen=[r0.shownGoods];
+        let guard=0;
+        while(guard++<30){
+          const next=list.querySelector('.shopPager [data-shop-page="next"]');
+          if(!next||next.disabled) break;
+          next.click();
+          seen.push(d.shopReport().shownGoods);
+        }
+        const rLast=d.shopReport();
+        entry.seen=seen; entry.sum=seen.reduce((a,b)=>a+b,0);
+        entry.pageLast=rLast.page; entry.pagerUsable=rLast.pagerUsable;
+        entry.accessibleLast=rLast.overflowAccessible;
+        entry.lastInfo=(list.querySelector('.shopPagerInfo')||{}).textContent||'';
+        entry.prevDisabled=(list.querySelector('.shopPager [data-shop-page="prev"]')||{}).disabled;
+        const cell=list.querySelector('.shopCell');
+        if(cell){
+          cell.click();
+          const panel=document.getElementById('shopCategories');
+          entry.panelCats=[...panel.querySelectorAll('.sc-row')]
+            .filter(r=>!r.hasAttribute('data-shop-row')).length;
+          entry.panelPick=(panel.querySelector('[data-shop-pick-name]')||{}).textContent||'';
+          entry.panelTotal=!!panel.querySelector('.sc-total');
+          const g=window.__mm6State();
+          const goldBefore=g.gold;
+          const unitsBefore=g.bag.reduce((s,i)=>s+(Number(i.count)||1),0);
+          const price=Number(cell.dataset.price)||0;
+          const name=cell.dataset.name||'';
+          cell.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,cancelable:true}));
+          const goldAfter=g.gold;
+          const unitsAfter=g.bag.reduce((s,i)=>s+(Number(i.count)||1),0);
+          if(price>0) entry.bought={name,price,goldDelta:goldBefore-goldAfter,
+            unitsDelta:unitsAfter-unitsBefore,owned:g.bag.some(i=>i.name===name)};
+        }
+        out.push(entry);
+      }
+    }
+    d.forceShop('weapons');
+    return out;})()`);
+  const pagedShops = pagerAudit.filter(x => x.pager);
+  api.check('лавки при переполнении сетки 15×10 показывают пейджер: товары всех страниц доступны для покупки',
+    pagedShops.length >= 6 &&
+    new Set(pagedShops.map(x => x.shop)).size >= 5 &&
+    pagedShops.every(x => x.pages > 1 && x.overflow > 0 && x.pagerUsable &&
+      x.accessible && x.accessibleLast && x.enabled === x.total &&
+      x.sum === x.total && x.seen.length === x.pages &&
+      x.seen.every(n => n > 0 && n <= 100) &&
+      x.firstGridClip === false && x.unplacedNote === false &&
+      x.page0 === 1 && x.pageLast === x.pages && x.prevDisabled === false &&
+      /Стр\. 1 \/ \d+/.test(x.firstInfo) &&
+      /Стр\. \d+ \/ \d+/.test(x.lastInfo) &&
+      x.bought && x.bought.price > 0 && x.bought.goldDelta === x.bought.price &&
+      x.bought.unitsDelta === 1 && x.bought.owned &&
+      x.panelCats >= 1 && x.panelPick === x.bought.name && x.panelTotal === false),
+    JSON.stringify(pagedShops));
+  api.check('все 7 товарных лавок: без переполнения весь товар на одной странице, переполнение доступно',
+    ['weapons','armory','forge','armor','magic','jeweler','market'].every(id =>
+      pagerAudit.some(x => x.shop === id && x.total > 0 && x.overflow === 0 &&
+        x.shown === x.total && x.accessible)) &&
+    pagerAudit.every(x => x.accessible === true &&
+      (x.pager ? x.overflow > 0 : (x.overflow === 0 && x.shown === x.total))),
+    JSON.stringify(pagerAudit.filter(x => !x.accessible ||
+      (!x.pager && (x.overflow > 0 || x.shown !== x.total)))));
+
+  // --- Баг 3: кнопки «Усилить», «Перековать» и «Зачаровать» срабатывают и меняют предмет ---
+  const craft = await api.ev(`(()=>{
+    const d=window.__mm6Debug;
+    d.forceShop('weapons');
+    d.setPartyGold(10000);
+    const armorUid=d.addItemBySpec({type:'armor',name:'Тестовый панцирь',armorDef:12,baseArmor:12,
+      slot:'body',set:'any',quality:1,upgrades:0,weight:5,armorCategory:'heavy_metal',icon:'🛡'});
+    const swordUid=d.addItemBySpec({type:'weapon',name:'Тестовый меч',dmg:10,baseDmg:10,wkind:'sword',
+      set:'any',quality:2,reforges:0,weight:3,icon:'⚔'});
+    return {armorUid,swordUid,
+      equippedArmor:d.equipByUid(armorUid,'body'),equippedSword:d.equipByUid(swordUid,'weapon')};})()`);
+  const armorUp = await api.ev(`(()=>{
+    const d=window.__mm6Debug;
+    d.forceShop('armor');
+    document.querySelector('#shopTabs [data-shop-tab="services"]').click();
+    const findRow=()=>[...document.querySelectorAll('#shopList .shopActionRow')]
+      .find(r=>r.dataset.name==='Тестовый панцирь');
+    const row=findRow();
+    const btn=row?[...row.querySelectorAll('button.act')].find(b=>/усилить/.test(b.textContent)):null;
+    const before={gold:window.__mm6State().gold, stats:d.statsReport()[0]};
+    if(!btn) return {ok:false,why:'нет кнопки усиления'};
+    const price=Number(btn.dataset.price)||0, disabled=btn.disabled, title=btn.title;
+    btn.click();
+    const g=window.__mm6State();
+    const it=g.bag.find(i=>i.uid===${JSON.stringify(craft.armorUid)});
+    const s=d.statsReport()[0];
+    const row2=findRow();
+    return {ok:true,price,disabled,title,
+      goldBefore:before.gold,goldAfter:g.gold,
+      armorBefore:before.stats.defenseBreakdown.armor,armorAfter:s.defenseBreakdown.armor,
+      defBefore:before.stats.defense,defAfter:s.defense,
+      armorDef:it&&it.armorDef,upgrades:it&&it.upgrades,
+      sub:row2?row2.dataset.sub:null,
+      log:(g.log||[]).slice(-8).map(e=>e.text)};
+  })()`);
+  api.check('бронница: «Усилить» нажимается, списывает золото, поднимает защиту и пишет «Усилено: …»',
+    craft.equippedArmor && armorUp.ok && !armorUp.disabled && armorUp.price > 0 &&
+    armorUp.goldAfter === armorUp.goldBefore - armorUp.price &&
+    armorUp.armorDef === 15 && armorUp.upgrades === 1 &&
+    armorUp.armorAfter === armorUp.armorBefore + 3 &&
+    armorUp.defAfter === armorUp.defBefore + 3 &&
+    /улучшений 1\/5/.test(armorUp.sub || '') &&
+    armorUp.log.includes('Усилено: Тестовый панцирь +3 защиты'),
+    JSON.stringify(armorUp));
+
+  const forgeUp = await api.ev(`(()=>{
+    const d=window.__mm6Debug;
+    d.forceShop('forge');
+    document.querySelector('#shopTabs [data-shop-tab="services"]').click();
+    const findRow=()=>[...document.querySelectorAll('#shopList .shopActionRow')]
+      .find(r=>r.dataset.name==='Тестовый меч');
+    const row=findRow();
+    const btn=row?[...row.querySelectorAll('button.act')].find(b=>/перековать/.test(b.textContent)):null;
+    const before={gold:window.__mm6State().gold, stats:d.statsReport()[0]};
+    if(!btn) return {ok:false,why:'нет кнопки перековки'};
+    const price=Number(btn.dataset.price)||0;
+    btn.click();
+    const g=window.__mm6State();
+    const it=g.bag.find(i=>i.uid===${JSON.stringify(craft.swordUid)});
+    const s=d.statsReport()[0];
+    return {ok:true,price,disabled:btn.disabled,title:btn.title,
+      goldBefore:before.gold,goldAfter:g.gold,
+      dmg:it&&it.dmg,reforges:it&&it.reforges,
+      atkBefore:before.stats.attack,atkAfter:s.attack,
+      weaponBefore:before.stats.attackBreakdown.weapon,weaponAfter:s.attackBreakdown.weapon,
+      log:(g.log||[]).slice(-8).map(e=>e.text)};
+  })()`);
+  api.check('кузница: «Перековать» нажимается, списывает золото, поднимает урон и пишет «Перековано: …»',
+    craft.equippedSword && forgeUp.ok && !forgeUp.disabled && forgeUp.price > 0 &&
+    forgeUp.goldAfter === forgeUp.goldBefore - forgeUp.price &&
+    forgeUp.dmg === 12 && forgeUp.reforges === 1 &&
+    forgeUp.weaponAfter === forgeUp.weaponBefore + 2 &&
+    forgeUp.atkAfter === forgeUp.atkBefore + 2 &&
+    forgeUp.log.includes('Перековано: Тестовый меч +2 урона'),
+    JSON.stringify(forgeUp));
+
+  const enchantReady = await api.ev(`(()=>{
+    const d=window.__mm6Debug;
+    const crystalUid=d.addItemBySpec({type:'crystal',id:'crystal',name:'Кристалл',icon:'💎',cost:9,sell:4});
+    const liquidUid=d.addItemBySpec({type:'liquid',id:'liquid_hp',name:'Жидкость здоровья',icon:'🧴',
+      stat:'hp',value:8,color:'#f87171',cost:11,sell:5});
+    d.forceShop('jeweler');
+    document.querySelector('#shopTabs [data-shop-tab="services"]').click();
+    const row=[...document.querySelectorAll('#shopList .shopActionRow')].find(r=>r.dataset.name==='Тестовый меч');
+    const btn=row?[...row.querySelectorAll('button.act')].find(b=>/зачаровать/i.test(b.textContent)):null;
+    return {crystalUid,liquidUid,hasRow:!!row,hasBtn:!!btn,
+      disabled:btn?btn.disabled:null,title:btn?btn.title:null,sub:row?row.dataset.sub:null};})()`);
+  const enchantUp = await api.ev(`(()=>{
+    const d=window.__mm6Debug;
+    const row=[...document.querySelectorAll('#shopList .shopActionRow')].find(r=>r.dataset.name==='Тестовый меч');
+    const btn=row?[...row.querySelectorAll('button.act')].find(b=>/зачаровать/i.test(b.textContent)):null;
+    if(!btn||btn.disabled) return {ok:false,why:'кнопка зачарования недоступна',disabled:btn?btn.disabled:null,title:btn?btn.title:null};
+    const sub=row.dataset.sub||'';
+    const m=sub.match(/стоимость (\\d+) монет/);
+    const price=m?Number(m[1]):0;
+    const g=window.__mm6State();
+    const before={gold:g.gold,stats:d.statsReport()[0],
+      crystals:g.bag.filter(i=>i.type==='crystal').length,
+      liquids:g.bag.filter(i=>i.type==='liquid').length};
+    const sw=g.bag.find(i=>i.uid===${JSON.stringify(craft.swordUid)});
+    const pre={dmg:sw.dmg,reforges:sw.reforges,enchant:sw.enchant?Object.assign({},sw.enchant):null};
+    btn.click();
+    const g2=window.__mm6State();
+    const it=g2.bag.find(i=>i.uid===${JSON.stringify(craft.swordUid)});
+    const s2=d.statsReport()[0];
+    return {ok:true,price,before,pre,
+      after:{gold:g2.gold,stats:s2,
+        crystals:g2.bag.filter(i=>i.type==='crystal').length,
+        liquids:g2.bag.filter(i=>i.type==='liquid').length,
+        item:{name:it&&it.name,dmg:it&&it.dmg,reforges:it&&it.reforges,
+          enchant:it&&it.enchant?Object.assign({},it.enchant):null}},
+      log:(g2.log||[]).slice(-8).map(e=>e.text)};
+  })()`);
+  api.check('ювелир: «Зачаровать» с кристаллом и жидкостью нажимается, списывает золото один раз и пишет «Зачарование: …»',
+    enchantReady.hasRow && enchantReady.hasBtn && enchantReady.disabled === false &&
+    enchantUp.ok && enchantUp.price > 0 &&
+    enchantUp.after.gold === enchantUp.before.gold - enchantUp.price &&
+    enchantUp.before.crystals === 1 && enchantUp.after.crystals === 0 &&
+    enchantUp.before.liquids === 1 && enchantUp.after.liquids === 0 &&
+    enchantUp.after.item.enchant && enchantUp.after.item.enchant.stat === 'hp' &&
+    enchantUp.after.item.enchant.value === 8 &&
+    enchantUp.after.item.dmg === enchantUp.pre.dmg + 2 &&
+    enchantUp.after.item.reforges === enchantUp.pre.reforges + 1 &&
+    enchantUp.after.stats.attackBreakdown.weapon === enchantUp.before.stats.attackBreakdown.weapon + 2 &&
+    enchantUp.after.stats.attack === enchantUp.before.stats.attack + 2 &&
+    enchantUp.log.some(t => /^Зачарование: /.test(t)),
+    JSON.stringify({ enchantReady, enchantUp }));
+  const enchantBlocked = await api.ev(`(()=>{
+    const d=window.__mm6Debug;
+    d.forceShop('jeweler');
+    document.querySelector('#shopTabs [data-shop-tab="services"]').click();
+    // Зачарованный меч после зачарования называется «Тестовый здоровья» — ищем по имени.
+    const row=[...document.querySelectorAll('#shopList .shopActionRow')]
+      .filter(r=>/^Тестовый/.test(r.dataset.name||''))
+      .find(r=>/^Зачарование кристаллом/.test(r.dataset.sub||''));
+    const btn=row?[...row.querySelectorAll('button.act')].find(b=>/зачаровать/i.test(b.textContent)):null;
+    if(!btn) return {found:false,rows:[...document.querySelectorAll('#shopList .shopActionRow')]
+      .map(r=>({name:r.dataset.name,sub:r.dataset.sub}))};
+    const gold=window.__mm6State().gold;
+    btn.click();
+    return {found:true,row:row.dataset.name,disabled:btn.disabled,title:btn.title,
+      goldSame:window.__mm6State().gold===gold};})()`);
+  api.check('ювелир: без кристалла кнопка «Зачаровать» заблокирована с причиной «Нет кристалла» и золото не тратится',
+    enchantBlocked.found && enchantBlocked.disabled === true &&
+    enchantBlocked.title === 'Нет кристалла' && enchantBlocked.goldSame === true,
+    JSON.stringify(enchantBlocked));
 });

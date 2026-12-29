@@ -226,6 +226,19 @@ try {
     paired.okLegs && paired.okBoots && paired.bracers === 2 && paired.hands === 2 &&
     paired.legs === 2 && paired.boots === 2, JSON.stringify(paired));
 
+  const singleIcons = await ev(`(()=>{const stage=document.querySelector('#mannequin .mq-stage');
+    const filled=[...stage.querySelectorAll('.mq-slot.filled')].map(s=>({slot:s.dataset.slot,
+      imgs:s.querySelectorAll('img').length,children:s.children.length}));
+    const worn=[...stage.querySelectorAll('.mq-worn')].map(w=>w.dataset.wornSlot);
+    return {filled,worn};})()`);
+  const pairedSlots = ['bracers', 'hands', 'legs', 'boots'];
+  check('в заполненных слотах куклы нет дублирующей маленькой иконки — рисует только слой .mq-worn',
+    singleIcons.filled.length >= 6 &&
+    singleIcons.filled.every(s => s.imgs === 0) &&
+    pairedSlots.every(slot => singleIcons.worn.filter(s => s === slot).length === 2 &&
+      singleIcons.filled.some(s => s.slot === slot && s.children === 0)),
+    JSON.stringify(singleIcons));
+
   check('консоль без ошибок', consoleErrors.length === 0, JSON.stringify(consoleErrors));
   check('нет 4xx/5xx', badResponses.length === 0, JSON.stringify(badResponses));
   console.log(failures ? `HANDS PART 1 CHECKS FAILED (${failures})` : 'HANDS PART 1 CHECKS PASSED');

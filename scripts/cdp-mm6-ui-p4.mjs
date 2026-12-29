@@ -177,6 +177,52 @@ try {
     grid.count === 6 && grid.columns === 2 && grid.widths.every(w => w > 80 && w < 160),
     JSON.stringify(grid));
 
+  // Формула итоговой атаки/защиты: кулак + оружие + кольцо + амулет + набор.
+  const baseStat = stats[0];
+  const maceUid = await ev(`window.__mm6Debug.addCatalogItem('mace_earth_4',{quality:2,name:'Золотой молот земли'})`);
+  const maceOn = await ev(`(()=>{const d=window.__mm6Debug,ok=d.equipByUid(${JSON.stringify(maceUid)},'weapon');
+    return {ok,stats:d.statsReport()[0],card:document.querySelector('#party .pcard .mini').textContent};})()`);
+  const mb = maceOn.stats.attackBreakdown;
+  check('Золотой молот земли (13) прибавляет урон к кулаку: итог = кулак + 13 + набор',
+    maceOn.ok && mb.weapon === 13 && mb.fist === baseStat.attackBreakdown.fist &&
+    mb.total === mb.fist + mb.weapon + mb.jewelry + mb.set + mb.bonus + mb.statuses &&
+    maceOn.stats.attack === mb.total && maceOn.stats.attack >= baseStat.attack + 13 &&
+    maceOn.card.includes('⚔ ' + maceOn.stats.attack),
+    JSON.stringify({ base: baseStat.attackBreakdown, mace: mb, card: maceOn.card }));
+  const ringUid = await ev(`window.__mm6Debug.addItemBySpec({type:'weapon',name:'Кольцо (1 ур.)',icon:'◯',
+    dmg:1,baseDmg:1,atk:1,cost:12,sell:6,wkind:'ring',set:'any',quality:1,reforges:0,enchant:null,weight:0.1})`);
+  const ringOn = await ev(`(()=>{const d=window.__mm6Debug,ok=d.equipByUid(${JSON.stringify(ringUid)},'ring');
+    return {ok,stats:d.statsReport()[0]};})()`);
+  const rb = ringOn.stats.attackBreakdown;
+  check('кольцо с атакой 1 и уроном 1 прибавляет ровно +2 к итоговой атаке',
+    ringOn.ok && rb.jewelry === mb.jewelry + 2 &&
+    ringOn.stats.attack === maceOn.stats.attack + 2 &&
+    ringOn.stats.defense === maceOn.stats.defense && rb.total === ringOn.stats.attack,
+    JSON.stringify({ before: mb, after: rb, attack: ringOn.stats.attack }));
+  const amuletUid = await ev(`window.__mm6Debug.addItemBySpec({type:'weapon',name:'Амулет',icon:'◈',
+    dmg:2,baseDmg:2,atk:2,def:1,cost:24,sell:12,wkind:'amulet',set:'any',quality:2,reforges:0,enchant:null,weight:0.1})`);
+  const amuletOn = await ev(`(()=>{const d=window.__mm6Debug,ok=d.equipByUid(${JSON.stringify(amuletUid)},'amulet');
+    return {ok,stats:d.statsReport()[0]};})()`);
+  const ab = amuletOn.stats.attackBreakdown, ad = amuletOn.stats.defenseBreakdown;
+  check('амулет учитывается в атаке (+2 атака и +2 урон) и в защите (+1)',
+    amuletOn.ok && ab.jewelry === rb.jewelry + 4 &&
+    amuletOn.stats.attack === ringOn.stats.attack + 4 &&
+    amuletOn.stats.defense === ringOn.stats.defense + 1 && ad.jewelry === 1 &&
+    ad.total === ad.armor + ad.weaponEnchant + ad.jewelry + ad.set + ad.bonus + ad.statuses,
+    JSON.stringify({ attack: [rb, ab], defense: ad }));
+  const off = await ev(`(()=>{const d=window.__mm6Debug;
+    d.unequipBySlot('amulet'); d.unequipBySlot('ring'); d.unequipBySlot('weapon');
+    return {stats:d.statsReport()[0],mech:d.mechanicsReport().party[0]};})()`);
+  check('снятие оружия и украшений возвращает атаку и защиту к базовым, разбивка пишется в отчёт',
+    off.stats.attack === baseStat.attack && off.stats.defense === baseStat.defense &&
+    off.stats.attackBreakdown.weapon === 0 && off.stats.attackBreakdown.jewelry === 0 &&
+    /^Атака: кулак \d+/.test(off.mech.attackText || '') &&
+    /^Защита: броня \d+/.test(off.mech.defenseText || '') &&
+    typeof off.mech.attack === 'number' && typeof off.mech.defense === 'number',
+    JSON.stringify({ base: { attack: baseStat.attack, defense: baseStat.defense },
+      off: { attack: off.stats.attack, defense: off.stats.defense },
+      attackText: off.mech.attackText, defenseText: off.mech.defenseText }));
+
   check('консоль без ошибок', consoleErrors.length === 0, JSON.stringify(consoleErrors));
   check('нет 4xx/5xx', badResponses.length === 0, JSON.stringify(badResponses));
   console.log(failures ? `UI PART 4 CHECKS FAILED (${failures})` : 'UI PART 4 CHECKS PASSED');

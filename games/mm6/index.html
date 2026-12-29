@@ -568,6 +568,14 @@ body.no-npc-gestures #shopSeller g{animation:none!important;transition:none!impo
 /* Действия (тренер, ремонт, слухи) — отдельный список под товарной сеткой. */
 .shopActions{display:flex;flex-direction:column;gap:4px;margin-top:8px}
 .shopActions .rowItem{background:rgba(255,255,255,.03)}
+/* Пейджер витрины: товары, не влезшие в сетку 15×10, живут на следующих страницах. */
+.shopPager{display:flex;align-items:center;gap:6px;margin-top:6px;padding:3px 6px;
+  border:1px solid rgba(251,191,36,.25);border-radius:8px;background:rgba(6,8,18,.6);
+  font-size:10px;color:#9fb0d8}
+.shopPager .btn{min-height:22px;padding:2px 8px;font-size:10px;line-height:1.1}
+.shopPager .shopPagerInfo{flex:1;text-align:center;color:#ffe9b0;white-space:nowrap}
+.shopPager .btn:disabled{opacity:.38;cursor:not-allowed}
+.shopPick{margin-top:8px;padding-top:6px;border-top:1px solid rgba(251,191,36,.35)}
 .shopActionHead{margin:7px 0 2px 2px;padding-bottom:2px;color:#ffe09a;font-size:9px;letter-spacing:2px;
   text-transform:uppercase;border-bottom:1px solid rgba(251,191,36,.22)}
 /* Название и подпись плитки скрыты визуально, но доступны скринридеру и поиску по тексту. */
@@ -2882,18 +2890,23 @@ function equippedArmors(h){
   if(h.equip.armor&&!uids.includes(h.equip.armor)) uids.push(h.equip.armor);
   return game.bag.filter(i=>uids.includes(i.uid));
 }
-function equippedRings(h){
+/* Украшения (кольца и амулеты) носятся в своих слотах и дают атаку/защиту
+   независимо от рук: кольцо не занимает оружие, амулет — тем более. */
+function equippedJewelry(h){
   if(!h||!h.equip||!game) return [];
   const out=[];
   Object.keys(h.equip).forEach(k=>{
     if(k==='weapon'||!h.equip[k]) return;
     const it=game.bag.find(i=>i.uid===h.equip[k]);
-    if(it&&isRingItem(it)&&!out.includes(it)) out.push(it);
+    if(it&&(isRingItem(it)||isAmuletItem(it))&&!out.includes(it)) out.push(it);
   });
   return out;
 }
+function equippedRings(h){
+  return equippedJewelry(h).filter(it=>isRingItem(it));
+}
 function ringAttackBonus(h){
-  return equippedRings(h).reduce((sum,it)=>{
+  return equippedJewelry(h).reduce((sum,it)=>{
     let a=Number(it.atk)||0;
     const dmg=it.dmg!==undefined?Number(it.dmg):Number(it.baseDmg);
     a+=Number(dmg)||0;
@@ -2902,20 +2915,25 @@ function ringAttackBonus(h){
   },0);
 }
 function ringDefenseBonus(h){
-  return equippedRings(h).reduce((sum,it)=>{
+  return equippedJewelry(h).reduce((sum,it)=>{
     const base=Number(it.armorDef!==undefined?it.armorDef:it.def)||0;
     const ench=it.enchant&&it.enchant.stat==='def'?Number(it.enchant.value)||0:0;
     return sum+base+ench;
   },0);
 }
-function armorTotal(h){ return equippedArmors(h).reduce((s,a)=>s+effectiveArmorDef(a),0)+ringDefenseBonus(h); }
+function armorSlotBase(h){
+  return equippedArmors(h).reduce((s,a)=>s+effectiveArmorDef(a),0);
+}
+function armorTotal(h){ return armorSlotBase(h)+ringDefenseBonus(h); }
 /* Набор героя — его класс; бонус считается по надетым вещам того же набора. */
 function heroSetKey(h){ return (h&&((h.def&&h.def.set)||h.set))||'any'; }
-function equippedGear(h){
+function wornWeapon(h){
   const w=equippedWeapon(h);
-  const jewel=[h&&h.equip&&h.equip.ring,h&&h.equip&&h.equip.amulet]
-    .filter(Boolean).map(uid=>game.bag.find(i=>i.uid===uid)).filter(Boolean);
-  return [w,...equippedArmors(h),...equippedRings(h),...jewel].filter((it,i,a)=>it&&a.indexOf(it)===i);
+  return w&&!isRingItem(w)&&!isAmuletItem(w)?w:null;
+}
+function equippedGear(h){
+  const w=wornWeapon(h);
+  return [w,...equippedArmors(h),...equippedJewelry(h)].filter((it,i,a)=>it&&a.indexOf(it)===i);
 }
 function heroSetBonus(h){ return setBonusRule(equippedGear(h),heroSetKey(h)); }
 // Кулаки не предмет: их атака зависит от класса и никогда не равна единице.
@@ -2924,17 +2942,56 @@ function fistAttackValue(h){
   const set=h&&h.def?h.def.set:'';
   return Math.max(2,Number(FIST_ATTACK[key]||FIST_ATTACK[set]||2)||2);
 }
-function heroAtk(h){
-  const w=equippedWeapon(h), base=w?effectiveWeaponDamage(w):fistAttackValue(h);
-  let a=base+h.bonus.atk+statusSum(h,'atk')+heroSetBonus(h).atk+ringAttackBonus(h);
-  if(w&&w.enchant&&w.enchant.stat==='atk') a+=w.enchant.value;
-  return Math.max(2,a);
+/* Итоговая атака = кулак (класс) + оружие (урон износа + чары атаки) +
+   украшения (atk/dmg/чары) + набор + бонусы боссов + временные эффекты. */
+function attackBreakdown(h){
+  const w=wornWeapon(h);
+  const fist=fistAttackValue(h);
+  const weapon=w?effectiveWeaponDamage(w)+
+    (w.enchant&&w.enchant.stat==='atk'?Number(w.enchant.value)||0:0):0;
+  const jewelry=ringAttackBonus(h);
+  const set=Number(heroSetBonus(h).atk)||0;
+  const bonus=Number(h&&h.bonus&&h.bonus.atk)||0;
+  const statuses=statusSum(h,'atk');
+  const raw=fist+weapon+jewelry+set+bonus+statuses;
+  return {fist,weapon,jewelry,set,bonus,statuses,total:Math.max(2,raw),
+    weaponName:w?w.name:null};
 }
-function heroDef(h){
-  let d=armorTotal(h)+h.bonus.def+statusSum(h,'def')+heroSetBonus(h).def;
-  const w=equippedWeapon(h);
-  if(w&&w.enchant&&w.enchant.stat==='def') d+=w.enchant.value;
-  return Math.max(0,d);
+function heroAtk(h){ return attackBreakdown(h).total; }
+function attackBreakdownText(h){
+  const b=attackBreakdown(h);
+  const parts=['кулак '+b.fist];
+  if(b.weapon) parts.push((b.weaponName||'оружие')+' '+b.weapon);
+  if(b.jewelry) parts.push('украшения '+b.jewelry);
+  if(b.set) parts.push('набор '+b.set);
+  if(b.bonus) parts.push('бонус '+b.bonus);
+  if(b.statuses) parts.push('эффекты '+b.statuses);
+  return 'Атака: '+parts.join(' + ')+' = '+b.total;
+}
+/* Итоговая защита = броня всех слотов + украшения (защита/чары) +
+   чары защиты оружия + набор + бонусы + эффекты. Эффект клетки в бою
+   применяется отдельно через effectiveDefense. */
+function defenseBreakdown(h){
+  const armor=armorSlotBase(h);
+  const w=wornWeapon(h);
+  const weaponEnchant=w&&w.enchant&&w.enchant.stat==='def'?Number(w.enchant.value)||0:0;
+  const jewelry=ringDefenseBonus(h);
+  const set=Number(heroSetBonus(h).def)||0;
+  const bonus=Number(h&&h.bonus&&h.bonus.def)||0;
+  const statuses=statusSum(h,'def');
+  const raw=armor+weaponEnchant+jewelry+set+bonus+statuses;
+  return {armor,weaponEnchant,jewelry,set,bonus,statuses,total:Math.max(0,raw)};
+}
+function heroDef(h){ return defenseBreakdown(h).total; }
+function defenseBreakdownText(h){
+  const b=defenseBreakdown(h);
+  const parts=['броня '+b.armor];
+  if(b.weaponEnchant) parts.push('чары оружия '+b.weaponEnchant);
+  if(b.jewelry) parts.push('украшения '+b.jewelry);
+  if(b.set) parts.push('набор '+b.set);
+  if(b.bonus) parts.push('бонус '+b.bonus);
+  if(b.statuses) parts.push('эффекты '+b.statuses);
+  return 'Защита: '+parts.join(' + ')+' = '+b.total;
 }
 function weaponCrit(h,w){
   if(!w) return 5;
@@ -4271,12 +4328,12 @@ function updateParty(){
       '<div class="nums"><b>'+Math.max(0,Math.round(h.hp))+'/'+h.maxHp+'</b><em>'+Math.max(0,Math.round(h.mp))+'/'+h.maxMp+'</em></div>'+
       '<div class="pbar"><i style="width:'+hp+'%"></i></div><div class="pbar mp"><i style="width:'+mp+'%"></i></div>'+
       // Значки мечей и щита уже подписаны: слова «Атака»/«Защита» только съедали место.
-      '<div class="mini"><i title="Итоговая атака: оружие, броня, эффекты">⚔ '+heroAtk(h)+'</i>'+
-      '<i title="Итоговая защита: броня, эффекты">🛡 '+heroDef(h)+'</i>'+
+      '<div class="mini"><i title="'+esc(attackBreakdownText(h))+'">⚔ '+heroAtk(h)+'</i>'+
+      '<i title="'+esc(defenseBreakdownText(h))+'">🛡 '+heroDef(h)+'</i>'+
       '<i>✨ '+magicText(h)+'</i><i>⚡ '+heroSpeedValue(h)+'</i></div>'+
       '<div class="mini" title="Опыт общий на отряд; уровень повышает только тренер в гостинице">'+
       '<i>★ Ур. '+(h.level||1)+'</i><i>Цель: '+xpToNext(h)+'</i></div>'+
-      '<div class="pstats" title="Итоговые статы героя"><i>⚔ '+heroAtk(h)+'</i><i>🛡 '+heroDef(h)+'</i>'+
+      '<div class="pstats" title="'+esc(attackBreakdownText(h)+' · '+defenseBreakdownText(h))+'"><i>⚔ '+heroAtk(h)+'</i><i>🛡 '+heroDef(h)+'</i>'+
       '<i>✨ '+magicText(h)+'</i><i>⚡ '+heroSpeedValue(h)+'</i></div>'+
       '<div class="plevel" title="Опыт общий на отряд; уровень повышает только тренер в гостинице">'+
       'Ур. '+(h.level||1)+' · Цель: '+xpToNext(h)+'</div>'+
@@ -6620,7 +6677,7 @@ function openShop(type,name,cell){
   const def=SHOP_TYPES.find(s=>s.id===type&&allowed.includes(s.id))||
     SHOP_TYPES.find(s=>s.id===allowed[0]);
   game.shopKinds=allowed.slice();
-  shopCategory=defaultShopCategory(def); shopSaleOnly=false; shopSelection=null;
+  shopCategory=defaultShopCategory(def); shopSaleOnly=false; shopSelection=null; shopPage=0;
   game.shopType=def.id;
   game.shopCell=target;
   game.shopName=name||buildingTitleOf(target)||def.title;
@@ -6633,7 +6690,7 @@ function toggleShop(open,type){
   if(open===false){
     game.shopOpen=false;
     const list=$('shopList'); if(list) list.innerHTML='';
-    shopPending=[]; shopSelection=null;
+    shopPending=[]; shopSelection=null; shopPage=0;
     $('shop').classList.add('hidden'); updateControls(); return false;
   }
   const cell=findBuildingCell(true);
@@ -6860,10 +6917,12 @@ function buy(price,add){
   const goldBefore=game.gold;
   game.gold-=cost;
   lastAddBlocked=false;
-  add();
-  if(lastAddBlocked){
+  let result=true;
+  try{ result=add(); }
+  catch(err){ result=false; console.error('buy action failed',err); }
+  if(lastAddBlocked||result===false){
     game.gold=goldBefore;
-    shopNotice('Покупка отменена: нет места в инвентаре.');
+    shopNotice(lastAddBlocked?'Покупка отменена: нет места в инвентаре.':'Покупка отменена: действие не выполнено.');
     renderShop(); updateParty(); return false;
   }
   if(pendingShopStockKey) consumeShopStock(pendingShopStockKey);
@@ -6994,16 +7053,21 @@ function reforgeSection(h,kind){
     const cost=forgeCost({quality:q,reforges:upgrades});
     const owner=it.owner!==undefined&&it.owner!==null?(' · закреплено за героем '+(it.owner+1)):'';
     const ok=q>=1&&upgrades<5&&game.gold>=cost;
+    const why=q<1?'Ржавое нельзя улучшить':upgrades>=5?'Достигнут предел улучшений (5)':game.gold<cost?'Не хватает золота':'Недоступно';
     shopRow(isArmor?'🧵':'🔨',it.name,(isArmor?'Слот: '+((ARMOR_SLOTS.find(s=>s.id===it.slot)||{}).name||'тело')+' · защита '+(it.armorDef||0):
       'Качество: '+QUALITY[q].name)+' · улучшений '+upgrades+'/5 · цена 1 + качество + уровень'+owner,
       [shopButton('🪙 '+cost+' '+(isArmor?'усилить':'перековать'),()=>{
         if(buy(cost,()=>{
-          upgrades++;
           const inc=Math.max(1,Math.ceil(((isArmor?it.baseArmor:it.baseDmg)||1)/5));
-          if(isArmor){ it.upgrades=upgrades; it.armorDef+=inc; shopNotice('Усиление брони: '+it.name+' +'+inc+' защиты'); }
-          else { it.reforges=upgrades; it.dmg+=inc; shopNotice('Перековка: '+it.name+' +'+inc+' урона'); }
+          if(isArmor){
+            it.upgrades=(it.upgrades||0)+1; it.armorDef=(it.armorDef||0)+inc;
+            shopNotice('Усилено: '+it.name+' +'+inc+' защиты');
+          }else{
+            it.reforges=(it.reforges||0)+1; it.dmg=(it.dmg||0)+inc;
+            shopNotice('Перековано: '+it.name+' +'+inc+' урона');
+          }
         })) renderShop();
-      },!ok)],'УСИЛЕНИЕ',null,{item:it,action:true});
+      },!ok,null,why)],'УСИЛЕНИЕ',null,{item:it,action:true});
   });
 }
 /* Починка у кузнеца: цена по тиру, после ремонта прочность возвращается к максимуму. */
@@ -7256,7 +7320,7 @@ function questReport(){
     entries:(game.journal.active||[]).concat(game.journal.done||[]).map(x=>x.id)};
   return {ok:!errors.length,errors,quests,journal,hallMap:hall&&hall.index,tagged,saveIncludesJournal:!!game.journal};
 }
-let shopCategories=[], shopSaleOnly=false, shopCategory=null, shopCardPin=null, shopRowSeq=0, shopRowButtons=[], shopLayout='list', shopSelection=null;
+let shopCategories=[], shopSaleOnly=false, shopCategory=null, shopCardPin=null, shopRowSeq=0, shopRowButtons=[], shopLayout='list', shopSelection=null, shopPage=0;
 /* Товарные лавки показывают ту же сетку 15×10, что инвентарь; церковь,
    гостиница, таверна и ратуша остаются прежним списком, кроме вкладки
    «Продажа» — она везде сетка. */
@@ -7343,6 +7407,7 @@ function setShopCategory(id){
   shopCategory=id;
   shopSaleOnly=id==='sale';
   shopSelection=null;
+  shopPage=0;
   renderShop();
 }
 function applyShopCategoryFilter(){
@@ -7380,11 +7445,19 @@ function shopGridModel(entry){
    эффект (+HP/+MP) у трав, зелий и еды. Длинный текст остаётся в карточке. */
 function itemPrimaryStat(it){
   if(!it) return null;
+  if(isRingItem(it)||isAmuletItem(it)){
+    const dmg=Number(it.dmg||0);
+    const atk=Number(it.atk||0);
+    const def=Number(it.armorDef!==undefined?it.armorDef:(it.def||0));
+    if(dmg) return {label:'Урон',value:'+'+dmg,short:'+'+dmg};
+    if(atk) return {label:'Атака',value:'+'+atk,short:'+'+atk};
+    if(def) return {label:'Защита',value:'+'+def,short:'+'+def};
+    const v=Number(it.mp||it.hp||0);
+    if(v) return {label:it.mp?'Мана':'Здоровье',value:'+'+v,
+      short:'+'+v+(it.mp?' MP':' HP')};
+    return null;
+  }
   if(it.type==='weapon'){
-    if(isRingItem(it)||isAmuletItem(it)){
-      const v=Number(it.dmg||it.armorDef||0), label=it.dmg?'Урон':'Защита';
-      return v?{label,value:'+'+v,short:'+'+v}:null;
-    }
     const v=Number(it.dmg||0);
     return v?{label:'Урон',value:String(v),short:String(v)}:null;
   }
@@ -7544,12 +7617,29 @@ function renderShopGrid(){
     model.__shopEntry=entry;
     return model;
   });
-  const layout=packInventoryCells(cells,INVENTORY_GRID.cols,INVENTORY_GRID.rows);
+  // Сетка 15×10 — одна страница. Товары, не влезшие на первую страницу,
+  // раскладываются по следующим страницам, чтобы их можно было купить.
+  const pages=[];
+  let rest=cells;
+  while(rest.length){
+    const pack=packInventoryCells(rest,INVENTORY_GRID.cols,INVENTORY_GRID.rows);
+    if(!pack.placed.length) break;
+    pages.push(pack.placed);
+    rest=pack.overflow||[];
+  }
+  const totalGoods=cells.length;
+  const placedTotal=pages.reduce((s,p)=>s+p.length,0);
+  const unplaced=totalGoods-placedTotal;
+  if(!pages.length) pages.push([]);
+  shopPage=Math.max(0,Math.min(shopPage,pages.length-1));
+  const pagePlaced=pages[shopPage];
+  const pageStart=pages.slice(0,shopPage).reduce((s,p)=>s+p.length,0);
+  const pageEnd=pageStart+pagePlaced.length;
   const grid=document.createElement('div');
   grid.className='invGrid shopGrid';
   const prevSel=shopSelection;
   const placedCells=[];
-  layout.placed.forEach(p=>{
+  pagePlaced.forEach(p=>{
     const entry=p.cell.__shopEntry;
     const cell=makeInvCell(p.cell);
     cell.classList.add('shopCell');
@@ -7628,10 +7718,31 @@ function renderShopGrid(){
     stub.textContent=emptyEntry.emptyText;
     list.appendChild(stub);
   }
-  if(layout.overflow.length){
+  if(pages.length>1){
+    const pager=document.createElement('div');
+    pager.className='shopPager'; pager.dataset.shopPager='1';
+    pager.dataset.shopPage=String(shopPage+1);
+    pager.dataset.shopPages=String(pages.length);
+    pager.innerHTML='<button type="button" class="btn small shopPageBtn" data-shop-page="prev"'+
+      (shopPage<=0?' disabled':'')+' title="Предыдущая страница">◀ Назад</button>'+
+      '<span class="shopPagerInfo">Стр. '+(shopPage+1)+' / '+pages.length+
+      ' · товары '+(pageStart+1)+'–'+pageEnd+' из '+totalGoods+'</span>'+
+      '<button type="button" class="btn small shopPageBtn" data-shop-page="next"'+
+      (shopPage>=pages.length-1?' disabled':'')+' title="Следующая страница">Вперёд ▶</button>';
+    pager.querySelectorAll('button[data-shop-page]').forEach(b=>{
+      b.addEventListener('click',()=>{
+        if(b.disabled) return;
+        shopPage+=b.dataset.shopPage==='prev'?-1:1;
+        renderShopGrid();
+        renderShopCategoryPanel();
+      });
+    });
+    list.appendChild(pager);
+  }
+  if(unplaced>0){
     const over=document.createElement('div');
     over.className='invNote shopOverflow';
-    over.textContent='Ещё '+layout.overflow.length+' товаров не поместились в сетку '+
+    over.textContent='Ещё '+unplaced+' товаров не поместились в сетку '+
       INVENTORY_GRID.cols+'×'+INVENTORY_GRID.rows+'.';
     list.appendChild(over);
   }
@@ -7650,18 +7761,21 @@ function finishShopRender(def,stock){
 }
 function renderShopCategoryPanel(){
   const el=$('shopCategories'); if(!el) return;
+  // Разделы лавки в правой панели видны всегда — и при выбранном товаре тоже.
+  const rows=shopCategories.filter(c=>c.rows>0&&(!shopCategory||c.category===shopCategory));
+  const catsHtml=rows.length?rows.map(c=>
+    '<div class="sc-row"><span>'+esc(c.title)+'</span><b>'+c.rows+'</b></div>').join(''):
+    '<div class="sc-row"><span>Товаров нет</span><b>0</b></div>';
   if(shopSelection){
-    const sel=shopSelection, rows=shopSelectionRows(sel);
-    el.innerHTML='<h3>Разделы лавки</h3><div class="shopPick" data-shop-selected="'+esc(sel.key||'')+'">'+
+    const sel=shopSelection, pickRows=shopSelectionRows(sel);
+    el.innerHTML='<h3>Разделы лавки</h3>'+catsHtml+
+      '<div class="shopPick" data-shop-selected="'+esc(sel.key||'')+'">'+
       '<div class="shopPickName" data-shop-pick-name>'+esc(sel.name||'')+'</div>'+
-      rows.map(r=>'<div class="sc-row" data-shop-row="'+esc(r[0])+'"><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>').join('')+
+      pickRows.map(r=>'<div class="sc-row" data-shop-row="'+esc(r[0])+'"><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>').join('')+
       '<div class="shopPickHint">Одинарный клик — описание, двойной — действие</div></div>';
     return;
   }
-  const rows=shopCategories.filter(c=>c.rows>0&&(!shopCategory||c.category===shopCategory));
-  el.innerHTML='<h3>Разделы лавки</h3>'+(rows.length?rows.map(c=>
-    '<div class="sc-row"><span>'+esc(c.title)+'</span><b>'+c.rows+'</b></div>').join(''):
-    '<div class="sc-row"><span>Товаров нет</span><b>0</b></div>')+
+  el.innerHTML='<h3>Разделы лавки</h3>'+catsHtml+
     '<div class="sc-row sc-total"><span>Итого</span><b>'+rows.reduce((s,c)=>s+c.rows,0)+'</b></div>';
 }
 /* Продажа у всех лавок одна: сетка 15×10, плитка с ценой и статом,
@@ -7843,11 +7957,13 @@ function renderShop(){
       const select=document.createElement('select'); select.dataset.liq='';
       select.innerHTML=LIQUIDS.map(l=>'<option value="'+l.id+'">'+esc(l.name)+'</option>').join('');
       const ok=q>=1&&(it.reforges||0)<5&&game.gold>=cost&&crystals>0&&haveLiq;
+      const why=q<1?'Ржавое оружие нельзя зачаровать':(it.reforges||0)>=5?'Достигнут предел перековок (5)':
+        crystals<=0?'Нет кристалла':!haveLiq?'Нет жидкости':game.gold<cost?'Не хватает золота':'Недоступно';
       shopRow('💍',it.name,'Зачарование кристаллом · стоимость '+cost+' монет · кристалл 1 · жидкость 1',
         [shopButton('Зачаровать',()=>{
           const liqId=select.value;
-          if(buy(cost,()=>{ enchantItem(it.uid,liqId,true); })) renderShop();
-        },!ok,'magic')],'УСЛУГА',itemCardModel(it,h),{controls:select,item:it,action:true});
+          if(buy(cost,()=>enchantItem(it.uid,liqId,true,true))) renderShop();
+        },!ok,'magic',why)],'УСЛУГА',itemCardModel(it,h),{controls:select,item:it,action:true});
     });
   }
 
@@ -7949,11 +8065,12 @@ function forgeItem(uid){
   if((it.reforges||0)>=5){ shopNotice('Достигнут предел перековок (5).'); return false; }
   if(!game.shopOpen||game.gold<cost){ shopNotice('Не хватает золота.'); return false; }
   game.gold-=cost; it.reforges=(it.reforges||0)+1;
-  it.dmg+=Math.max(1,Math.ceil(it.baseDmg/5));
-  shopNotice('Перековка: '+it.name+' +'+Math.max(1,Math.ceil(it.baseDmg/5))+' урона');
+  const inc=Math.max(1,Math.ceil((it.baseDmg||1)/5));
+  it.dmg+=inc;
+  shopNotice('Перековано: '+it.name+' +'+inc+' урона');
   sfx('coins'); updateParty(); return true;
 }
-function enchantItem(uid,liquidId,withCrystal){
+function enchantItem(uid,liquidId,withCrystal,prepaid){
   const it=game.bag.find(i=>i.uid===uid); if(!it||it.type!=='weapon') return false;
   const liq=liquid(liquidId); if(!liq) return false;
   if((QUALITY[it.quality]||QUALITY[0]).id<1||(it.reforges||0)>=5||!game.shopOpen){ shopNotice('Оружие нельзя зачаровать.'); return false; }
@@ -7962,8 +8079,11 @@ function enchantItem(uid,liquidId,withCrystal){
   const cost=forgeCost(it)+(withCrystal?2:4);
   const cr=game.bag.find(i=>i.type==='crystal');
   if(withCrystal&&!cr){ shopNotice('Нет кристалла.'); return false; }
-  if(game.gold<cost){ shopNotice('Не хватает золота.'); return false; }
-  game.gold-=cost; liqItem.count=(liqItem.count||1)-1;
+  if(!prepaid){
+    if(game.gold<cost){ shopNotice('Не хватает золота.'); return false; }
+    game.gold-=cost;
+  }
+  liqItem.count=(liqItem.count||1)-1;
   if(liqItem.count<=0) game.bag.splice(game.bag.indexOf(liqItem),1);
   if(withCrystal){ forgeItemFree(it); cr.count=(cr.count||1)-1; if(cr.count<=0) game.bag.splice(game.bag.indexOf(cr),1); }
   it.enchant={id:liq.id,stat:liq.stat,value:liq.value,color:liq.color};
@@ -8816,9 +8936,11 @@ function itemMainStats(it){
   const effect=itemEffectText(it);
   if(effect) stats.push({label:'Эффект',value:effect});
   
-  // Если у кольца/амулета есть защита или урон, показываем их
+  // Если у кольца/амулета есть защита, атака или урон, показываем их
   if((isRingItem(it)||isAmuletItem(it))){
+    if(it.atk) stats.push({label:'Атака',value:'+'+it.atk});
     if(it.armorDef) stats.push({label:'Защита',value:'+'+it.armorDef});
+    else if(it.def) stats.push({label:'Защита',value:'+'+it.def});
     if(it.dmg) stats.push({label:'Урон',value:'+'+it.dmg});
     if(it.mp) stats.push({label:'Мана',value:'+'+it.mp});
     if(it.hp) stats.push({label:'Здоровье',value:'+'+it.hp});
@@ -9420,11 +9542,14 @@ function mannequinStage(){
   '</svg>';
   // Надетые вещи повторно используют те же SVG, что и ячейки: новые файлы не нужны.
   const renderedPairs=new Set();
+  // Предметы, уже нарисованные слоем на кукле: слот не дублирует их иконкой.
+  const wornUids=new Set();
   const worn=MANNEQUIN_SLOTS.map(slot=>{
     const it=heroSlotItem(hero,slot.id);
     if(!it||isOffhandMarker(hero,slot.id)) return '';
     const layers=itemLayerSpecs(it);
     if(!layers.length) return '';
+    wornUids.add(it.uid);
     // Стартовое тряпьё рисуется длинной робой от шеи до ступней и уходит под броню.
     if(slot.id==='body'&&isStartingRags(it)){
       const hidden=layers.map(l=>'<img '+layerAttrs(l)+' style="display:none" aria-hidden="true">').join('');
@@ -9459,10 +9584,14 @@ function mannequinStage(){
     const it=heroSlotItem(hero,slot.id);
     const busy=isOffhandMarker(hero,slot.id);
     const sprite=it&&!busy?itemSpritePath(it):null;
+    const wornDrawn=!!it&&!busy&&wornUids.has(it.uid);
     const selected=invSlot===slot.id?' sel':'';
     let inner;
     if(busy){
       inner='<span class="mq-grip">'+slotGlyph(slot.id)+'</span>';
+    }else if(it&&wornDrawn){
+      // Иконка уже нарисована слоем .mq-worn — слот остаётся только кнопкой-рамкой.
+      inner='';
     }else if(it&&sprite){
       const kind=it.type==='weapon'?(it.wkind||weaponKind(it.name||'')):'';
       const rot=kind==='spear'?' rot-spear':kind==='bow'?' rot-bow':'';
@@ -12064,6 +12193,43 @@ function spriteCoverageReport(){
   return {ok:manifestTypes.length>0&&without.length>0,manifestTypes,total:terrain.length,
     spriteLessTypes:without,spriteLessCount:without.length,terrain};
 }
+/* Состояние витрины для отчётов: сколько товаров всего, сколько на текущей
+   странице и доступны ли остальные через пейджер и кнопки покупки. */
+function shopGoodsReport(){
+  const listEl=$('shopList');
+  // Списочные лавки (таверна, гостиница, церковь, ратуша): товары — видимые
+  // строки .rowItem, сетки и пейджера там нет.
+  if(shopLayout!=='grid'){
+    const visible=listEl?[...listEl.querySelectorAll('.rowItem')].filter(r=>r.offsetParent!==null):[];
+    const enabled=visible.filter(r=>[...r.querySelectorAll('button.act')]
+      .some(b=>!b.disabled&&typeof b.onclick==='function')).length;
+    return {totalGoods:visible.length,shownGoods:visible.length,overflowGoods:0,
+      enabledBuyGoods:enabled,pages:1,page:1,pagerUsable:false,pager:null,overflowAccessible:true};
+  }
+  const entries=shopPending.filter(e=>!e.emptyText&&!e.action&&!e.groupTitle&&
+    (!shopCategory||e.category===shopCategory));
+  let totalGoods=0, enabledBuy=0;
+  entries.forEach(e=>{
+    const units=e.stockMode?Math.max(0,Math.floor(Number(e.stockLeft)||0)):1;
+    totalGoods+=units;
+    if(units>0&&(e.buttons||[]).some(b=>b&&!b.disabled&&typeof b.onclick==='function')) enabledBuy+=units;
+  });
+  const pagerEl=listEl?listEl.querySelector('.shopPager'):null;
+  const shownGoods=listEl?listEl.querySelectorAll('.shopCell').length:0;
+  const pages=pagerEl?Math.max(1,Number(pagerEl.dataset.shopPages)||1):1;
+  const page=pagerEl?Math.max(1,Number(pagerEl.dataset.shopPage)||1):1;
+  const buttons=pagerEl?[...pagerEl.querySelectorAll('button[data-shop-page]')].map(b=>({
+    dir:b.dataset.shopPage,disabled:b.disabled,text:b.textContent.trim()})):[];
+  const pagerUsable=pages>1&&buttons.some(b=>!b.disabled);
+  const overflowGoods=Math.max(0,totalGoods-shownGoods);
+  return {
+    totalGoods,shownGoods,overflowGoods,enabledBuyGoods:enabledBuy,
+    pages,page,pagerUsable,
+    pager:pagerEl?{pages,page,
+      info:(pagerEl.querySelector('.shopPagerInfo')||{}).textContent||'',buttons}:null,
+    overflowAccessible:overflowGoods===0||(pagerUsable&&enabledBuy>=totalGoods)
+  };
+}
 function shopReport(){
   const errors=[];
   const def=(game&&SHOP_TYPES.find(s=>s.id===game.shopType))||SHOP_TYPES.find(s=>s.id==='market')||SHOP_TYPES[0];
@@ -12119,9 +12285,11 @@ function shopReport(){
   if(opened&&def.id==='forge'&&!/Перековка · кузница/.test(shopText)) errors.push('В кузнице нет раздела перековки');
   if(opened&&def.id==='armor'&&!/Усиление доспехов/.test(shopText)) errors.push('В броннице нет раздела усиления брони');
   if(opened&&def.id==='armor'&&/Перековка/.test(shopText)) errors.push('В броннице продаётся перековка');
+  const goodsState=shopGoodsReport();
   return {
     ok:!errors.length, errors, open:opened, shop:def.id, title:def.title, displayedTitle:titleText,
     layout:shopLayout, gridCells:$('shopList')?$('shopList').querySelectorAll('.shopCell').length:0,
+    ...goodsState,
     categories:shopCategories.slice(), saleTab:!!saleTab, saleOnly:shopSaleOnly,
     category:shopCategory, tabs:headerTabs?[...headerTabs.querySelectorAll('button[data-shop-tab]')].map(b=>({
       id:b.dataset.shopTab,label:b.textContent.trim(),selected:b.classList.contains('sel'),disabled:b.disabled})):[],
@@ -12323,7 +12491,7 @@ function shopStockReport(){
   });
   const names=ITEM_DB.map(i=>i.name);
   const rotation=stockRotationState();
-  return {ok:!rows.length?false:true,rows,heads,weightSeries,names,
+  return {ok:!rows.length?false:true,rows,heads,weightSeries,names,...shopGoodsReport(),
     bagNames:(game&&game.bag||[]).map(i=>i.name),
     stockLeft:Object.assign({},(game&&game.stockLeft)||{}),
     period:stockPeriod(),rotation:rotation.count,rotationCount:rotation.count,
@@ -12569,7 +12737,7 @@ window.__mm6Debug={
   forceShop:(type)=>{
     if(!game||!SHOP_TYPES.some(s=>s.id===type)) return null;
     game.shopType=type; game.shopOpen=true; game.shopKinds=[type]; game.shopCell=null;
-    shopCategory=defaultShopCategory(SHOP_TYPES.find(s=>s.id===type)); shopSaleOnly=false; shopSelection=null;
+    shopCategory=defaultShopCategory(SHOP_TYPES.find(s=>s.id===type)); shopSaleOnly=false; shopSelection=null; shopPage=0;
     $('shop').classList.remove('hidden'); renderShop(); return shopReport();
   },
   toggleShopSale:()=>{
@@ -12916,7 +13084,8 @@ window.__mm6Debug={
     focus:{has:!!enemyPlateFocus.e,held:enemyPlateFocus.held,hoverMs:MAP_PLATE_HOVER_MS,
       name:enemyPlateFocus.e?(enemyPlateFocus.e.name||'Враг'):null},
     hero:{x:W/2,y:344},hud:{x:10,y:10,w:214,h:56}}),
-  statsReport:()=>party().map(h=>({hero:h.def.name,attack:heroAtk(h),defense:heroDef(h)})),
+  statsReport:()=>party().map(h=>({hero:h.def.name,attack:heroAtk(h),defense:heroDef(h),
+    attackBreakdown:attackBreakdown(h),defenseBreakdown:defenseBreakdown(h)})),
   handsReport:()=>{
     const hero=party()[0], w=hero&&equippedWeapon(hero), two=!!w&&isTwoHanded(w);
     const marker=!!hero&&isOffhandMarker(hero,OFFHAND_SLOT);
@@ -13100,6 +13269,9 @@ window.__mm6Debug={
       return {name:h.def.name,slot:h.slot,hp:h.hp,mp:h.mp,maxMp:h.maxMp,
         magic:magicText(h),speed:heroSpeedValue(h),strength:heroStrength(h.def),
         capacity:li.capacity,wornWeight:li.weight,loadPercent:li.percent,loadLevel:li.level,magicFailChance:li.failChance,
+        attack:heroAtk(h),defense:heroDef(h),
+        attackBreakdown:attackBreakdown(h),defenseBreakdown:defenseBreakdown(h),
+        attackText:attackBreakdownText(h),defenseText:defenseBreakdownText(h),
         weapon:equippedWeapon(h)?equippedWeapon(h).name:FIST_ATTACK[h.def.set]||2};
     }),
     gear:game?game.bag.filter(i=>i.type==='weapon'||i.type==='armor').map(i=>({

@@ -116,6 +116,53 @@ runCdp('ITEM CARD PART 2', async api => {
     JSON.stringify(armorCard && armorCard.note));
   await click(armorUid);
 
+  // Кольцо и амулет: в полной карточке видны атака, защита и урон; надевание меняет итог.
+  const ringUid = await api.ev(`window.__mm6Debug.addItemBySpec({type:'weapon',name:'Карточное кольцо силы',
+    icon:'◯',dmg:1,baseDmg:1,atk:1,cost:12,sell:6,wkind:'ring',set:'any',quality:1,reforges:0,
+    enchant:null,weight:0.1})`);
+  const amuletUid = await api.ev(`window.__mm6Debug.addItemBySpec({type:'weapon',name:'Карточный амулет',
+    icon:'◈',dmg:2,baseDmg:2,atk:2,def:1,cost:24,sell:12,wkind:'amulet',set:'any',quality:2,reforges:0,
+    enchant:null,weight:0.1})`);
+  await api.ev(`window.__mm6Debug.toggleInventory(true); true`);
+  await api.sleep(150);
+  await click(ringUid);
+  const ringCard = await card();
+  api.check('карточка кольца показывает и атаку, и урон',
+    !!ringCard && ['Урон', 'Атака'].every(k => ringCard.stats.includes(k)) &&
+    ringCard.values[ringCard.stats.indexOf('Урон')] === '+1' &&
+    ringCard.values[ringCard.stats.indexOf('Атака')] === '+1',
+    JSON.stringify(ringCard && { stats: ringCard.stats, values: ringCard.values }));
+  await click(ringUid);
+  await click(amuletUid);
+  const amuletCard = await card();
+  api.check('карточка амулета показывает урон, атаку и защиту',
+    !!amuletCard && ['Урон', 'Атака', 'Защита'].every(k => amuletCard.stats.includes(k)) &&
+    amuletCard.values[amuletCard.stats.indexOf('Урон')] === '+2' &&
+    amuletCard.values[amuletCard.stats.indexOf('Атака')] === '+2' &&
+    amuletCard.values[amuletCard.stats.indexOf('Защита')] === '+1',
+    JSON.stringify(amuletCard && { stats: amuletCard.stats, values: amuletCard.values }));
+  await click(amuletUid);
+  const beforeJewelry = await api.ev(`window.__mm6Debug.statsReport()[0]`);
+  await click(ringUid);
+  await api.ev(`document.querySelector('#invDetail [data-card-action="Надеть"]').click()`);
+  await api.sleep(160);
+  const afterRing = await api.ev(`(()=>{const g=window.__mm6State(),s=window.__mm6Debug.statsReport()[0];
+    return {ring:g.party[0].equip.ring,attack:s.attack,jewelry:s.attackBreakdown.jewelry,
+      defense:s.defense};})()`);
+  const afterAmulet = await api.ev(`(()=>{const d=window.__mm6Debug;
+    const ok=d.equipByUid(${JSON.stringify(amuletUid)},'amulet');
+    const s=d.statsReport()[0];
+    return {ok,amulet:window.__mm6State().party[0].equip.amulet,attack:s.attack,defense:s.defense,
+      jewelryAtk:s.attackBreakdown.jewelry,jewelryDef:s.defenseBreakdown.jewelry};})()`);
+  api.check('надетые кольцо и амулет прибавляют к итогу атаку/урон и защиту по разбивке',
+    afterRing.ring === ringUid && afterRing.jewelry === beforeJewelry.attackBreakdown.jewelry + 2 &&
+    afterRing.attack === beforeJewelry.attack + 2 && afterRing.defense === beforeJewelry.defense &&
+    afterAmulet.ok && afterAmulet.amulet === amuletUid &&
+    afterAmulet.jewelryAtk === afterRing.jewelry + 4 &&
+    afterAmulet.attack === afterRing.attack + 4 &&
+    afterAmulet.jewelryDef === 1 && afterAmulet.defense === afterRing.defense + 1,
+    JSON.stringify({ before: beforeJewelry.attackBreakdown, afterRing, afterAmulet }));
+
   // Использование травы закрывает карточку и убирает предмет.
   const herbUid = await api.ev(`window.__mm6Debug.addItemBySpec({type:'herb',name:'Карточная трава',
     icon:'🌿',effect:'hp',value:5,count:1,cost:0,sell:0})`);

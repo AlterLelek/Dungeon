@@ -222,6 +222,23 @@ try {
     pairedLegs.sides.includes('left') && pairedLegs.sides.includes('right'),
     JSON.stringify({legsUid,pairedLegs}));
 
+  const dollSingle = await ev(`(()=>{
+    const stage=document.querySelector('#mannequin .mq-stage');
+    const filled=[...stage.querySelectorAll('.mq-slot.filled')].map(s=>({slot:s.dataset.slot,
+      imgs:s.querySelectorAll('img').length,ph:s.querySelectorAll('.mq-ph').length}));
+    const wornSlots=[...new Set([...stage.querySelectorAll('.mq-worn')].map(w=>w.dataset.wornSlot))];
+    const legLayers=[...stage.querySelectorAll('.mq-worn[data-worn-slot="legs"]')]
+      .map(w=>({side:w.dataset.wornSide||null,imgs:w.querySelectorAll('img').length}));
+    return {filled,wornSlots,legLayers};
+  })()`);
+  check('на кукле одна иконка на слот: в заполненных слотах нет маленьких дублей, парные — по слою на конечность',
+    dollSingle.filled.length >= 2 &&
+    dollSingle.filled.every(s => s.imgs === 0) &&
+    dollSingle.wornSlots.includes('body') &&
+    dollSingle.legLayers.length === 2 &&
+    dollSingle.legLayers.every(l => l.imgs >= 1),
+    JSON.stringify({legsUid,dollSingle}));
+
   const beltUid = await ev(`window.__mm6Debug.addCatalogItem('belt_plain')`);
   const pouchUid = await ev(`window.__mm6Debug.addCatalogItem('purse_plain')`);
   await ev(`(()=>{
