@@ -165,6 +165,40 @@ runCdp('ITEMS ICONS', async api => {
     JSON.stringify(shopGeom));
   api.check('в инвентаре нет двойной обёртки .ic > .itemStack', !shopGeom.doubleWrapped, JSON.stringify(shopGeom.doubleWrapped));
 
+  // Регрессия: молот рисуется иконкой молота (широкая головка mace.svg), а не копья.
+  const maceIcon = await api.ev(`(async()=>{
+    const d=window.__mm6Debug;
+    const maces=d.allItemLayers().filter(e=>/^mace_/.test(e.id));
+    const bases=maces.map(e=>({id:e.id,base:(e.layers.find(l=>l.role==='base')||{}).src||''}));
+    const uid=d.addCatalogItem('mace_rusty',{});
+    d.toggleInventory(true);
+    const eq=d.equipByUid(uid,'weapon');
+    await new Promise(r=>setTimeout(r,120));
+    const worn=[...document.querySelectorAll('.mq-worn[data-worn-slot="weapon"] img')].map(i=>i.getAttribute('src')||'');
+    const layers=d.renderedItemLayers(uid).map(l=>l.src);
+    const measure=async src=>{
+      const img=new Image(); img.src=src; await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;});
+      const c=document.createElement('canvas'); c.width=64; c.height=64;
+      const ctx=c.getContext('2d'); ctx.drawImage(img,0,0,64,64);
+      const data=ctx.getImageData(0,0,64,64).data;
+      let minX=64,maxX=-1,minY=64,maxY=-1;
+      for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+        if(data[(y*64+x)*4+3]>128){ if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; }
+      }
+      return {w:maxX-minX+1,h:maxY-minY+1,minX,maxX,minY,maxY};};
+    const mace=await measure('../../assets/items/weapons/mace.svg');
+    const spear=await measure('../../assets/items/weapons/spear.svg');
+    return {count:maces.length,uid,eq,bases,worn,layers,mace,spear};})()`);
+  api.check('молот рисуется иконкой молота: база mace.svg, широкая головка, в слоте weapon молот',
+    maceIcon.count === 10 && maceIcon.uid && maceIcon.eq &&
+    maceIcon.bases.every(b=>/\/weapons\/mace\.svg$/.test(b.base)&&!/spear/i.test(b.base)) &&
+    maceIcon.worn.length >= 1 && maceIcon.worn.some(s=>/\/weapons\/mace\.svg$/.test(s)) &&
+    !maceIcon.worn.some(s=>/spear/i.test(s)) &&
+    maceIcon.layers.some(s=>/\/weapons\/mace\.svg$/.test(s)) &&
+    maceIcon.mace.w >= 38 && maceIcon.mace.w >= maceIcon.spear.w * 1.6 &&
+    maceIcon.mace.maxY >= 55 && maceIcon.mace.h >= 50,
+    JSON.stringify(maceIcon));
+
   // Образцы по каждому качеству и каждой школе сохраняются скриншотами только во временную папку.
   const fxSamples = await api.ev(`(()=>{const all=window.__mm6Debug.allItemLayers();
     const find=p=>(all.find(p)||{}).id||null;

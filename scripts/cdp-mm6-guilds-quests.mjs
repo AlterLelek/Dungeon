@@ -180,6 +180,16 @@ try {
     return {accepted:q.accepted,done:q.done,journal:r.journal,report:r.ok};})()`);
   check('приём задания пишется в журнал', accepted.accepted && !accepted.done &&
     accepted.journal.active === 1 && accepted.journal.entries.includes('q_mouse_market'), JSON.stringify(accepted));
+  const journalCompass = await ev(`(()=>{const d=window.__mm6Debug;
+    d.toggleQuestJournal(true);
+    document.querySelector('#questJournalTabs button[data-qtab="active"]').click();
+    const list=document.getElementById('questJournalList').textContent;
+    const q=d.questReport().quests.find(x=>x.id==='q_mouse_market');
+    d.toggleQuestJournal(false);
+    return {list,hint:q.hint,hasCompass:list.includes('🧭 '+q.hint),
+      direction:/🧭 к (востоку|западу|северу|югу|северо|юго)/.test(list)};})()`);
+  check('журнал заданий показывает направление 🧭 до логовища', journalCompass.hasCompass &&
+    journalCompass.direction, JSON.stringify(journalCompass));
   await ev('window.__mm6Debug.forceQuestKill("mouse_nest")');
   const ready = await ev(`(()=>{const q=window.__mm6Debug.questReport().quests.find(x=>x.id==='q_mouse_market');
     return {ready:q.progress.ready,target:q.progress.target,kills:q.progress.kills};})()`);

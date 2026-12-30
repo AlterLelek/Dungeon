@@ -708,7 +708,7 @@ runCdp('SHOP PART 6', async api => {
     const d=window.__mm6Debug;
     d.forceShop('jeweler');
     document.querySelector('#shopTabs [data-shop-tab="services"]').click();
-    // Зачарованный меч после зачарования называется «Тестовый здоровья» — ищем по имени.
+    // Зачарованный меч после зачарования называется «Тестовый меч здоровья» — ищем по имени.
     const row=[...document.querySelectorAll('#shopList .shopActionRow')]
       .filter(r=>/^Тестовый/.test(r.dataset.name||''))
       .find(r=>/^Зачарование кристаллом/.test(r.dataset.sub||''));
@@ -723,4 +723,120 @@ runCdp('SHOP PART 6', async api => {
     enchantBlocked.found && enchantBlocked.disabled === true &&
     enchantBlocked.title === 'Нет кристалла' && enchantBlocked.goldSame === true,
     JSON.stringify(enchantBlocked));
+
+  // Регрессия: ржавый молот из оружейной зачаровывается, а в списке жидкостей
+  // только реально имеющиеся в сумке (иначе клик брал отсутствующую жидкость).
+  const rustyMace = await api.ev(`(()=>{
+    const d=window.__mm6Debug;
+    d.forceShop('weapons');
+    d.setPartyGold(2000);
+    const maceUid=d.addCatalogItem('mace_rusty',{});
+    d.addItemBySpec({type:'crystal',id:'crystal',name:'Кристалл',icon:'💎',cost:9,sell:4});
+    d.addItemBySpec({type:'liquid',id:'liquid_mp',name:'Жидкость маны',icon:'🧴',
+      stat:'mp',value:4,color:'#60a5fa',cost:11,sell:5});
+    d.equipByUid(maceUid,'weapon');
+    d.forceShop('jeweler');
+    document.querySelector('#shopTabs [data-shop-tab="services"]').click();
+    const row=[...document.querySelectorAll('#shopList .shopActionRow')]
+      .find(r=>/молот/i.test(r.dataset.name||'')&&/^Зачарование кристаллом/.test(r.dataset.sub||''));
+    const btn=row?[...row.querySelectorAll('button.act')].find(b=>/зачаровать/i.test(b.textContent)):null;
+    const sel=row?row.querySelector('select[data-liq]'):null;
+    const options=sel?[...sel.options].map(o=>o.value):[];
+    if(!btn||btn.disabled) return {ok:false,why:'кнопка недоступна',disabled:btn?btn.disabled:null,
+      title:btn?btn.title:null,sub:row?row.dataset.sub:null,options};
+    const sub=row.dataset.sub||'', price=Number((sub.match(/стоимость (\\d+) монет/)||[])[1])||0;
+    const g=window.__mm6State();
+    const before={gold:g.gold,stats:d.statsReport()[0],
+      crystals:g.bag.filter(i=>i.type==='crystal').length,
+      liquids:g.bag.filter(i=>i.type==='liquid').length};
+    const preDmg=g.bag.find(i=>i.uid===maceUid).dmg;
+    btn.click();
+    const g2=window.__mm6State();
+    const it=g2.bag.find(i=>i.uid===maceUid);
+    const s2=d.statsReport()[0];
+    return {ok:true,price,options,selected:sel?sel.value:null,before,preDmg,
+      after:{gold:g2.gold,stats:s2,
+        crystals:g2.bag.filter(i=>i.type==='crystal').length,
+        liquids:g2.bag.filter(i=>i.type==='liquid').length,
+        item:{name:it&&it.name,dmg:it&&it.dmg,reforges:it&&it.reforges,
+          enchant:it&&it.enchant?Object.assign({},it.enchant):null}},
+      log:(g2.log||[]).slice(-8).map(e=>e.text)};})()`);
+  api.check('ювелир: ржавый молот зачаровывается, в списке только имеющаяся жидкость, статы и ресурсы меняются',
+    rustyMace.ok && rustyMace.price > 0 &&
+    JSON.stringify(rustyMace.options) === JSON.stringify(['liquid_mp']) && rustyMace.selected === 'liquid_mp' &&
+    rustyMace.after.gold === rustyMace.before.gold - rustyMace.price &&
+    rustyMace.before.crystals === 1 && rustyMace.after.crystals === 0 &&
+    rustyMace.before.liquids === 1 && rustyMace.after.liquids === 0 &&
+    rustyMace.after.item.enchant && rustyMace.after.item.enchant.id === 'liquid_mp' &&
+    Number.isFinite(rustyMace.after.item.dmg) && rustyMace.after.item.dmg > rustyMace.preDmg &&
+    rustyMace.after.item.reforges === 1 &&
+    rustyMace.after.stats.attackBreakdown.weapon === rustyMace.before.stats.attackBreakdown.weapon +
+      (rustyMace.after.item.dmg - rustyMace.preDmg) &&
+    rustyMace.after.stats.attack === rustyMace.before.stats.attack +
+      (rustyMace.after.item.dmg - rustyMace.preDmg) &&
+    rustyMace.log.some(t => /^Зачарование: /.test(t)),
+    JSON.stringify(rustyMace));
+
+  // Регрессия: кольцо и посох тоже зачаровываются — ресурсы списываются, стат растёт.
+  const ringStaff = await api.ev(`(()=>{
+    const d=window.__mm6Debug;
+    d.forceShop('weapons');
+    d.setPartyGold(2000);
+    const ringUid=d.addItemBySpec({type:'weapon',name:'Кольцо (1 ур.)',icon:'◯',dmg:1,baseDmg:1,cost:12,sell:6,
+      level:1,wkind:'ring',set:'any',quality:1,reforges:0,enchant:null});
+    const staffUid=d.addCatalogItem('staff_sharp',{});
+    const eq={ring:d.equipByUid(ringUid,'ring'),staff:d.equipByUid(staffUid,'weapon')};
+    const staffName=(window.__mm6State().bag.find(i=>i.uid===staffUid)||{}).name;
+    d.addItemBySpec({type:'crystal',id:'crystal',name:'Кристалл',icon:'💎',cost:9,sell:4});
+    d.addItemBySpec({type:'crystal',id:'crystal',name:'Кристалл',icon:'💎',cost:9,sell:4});
+    d.addItemBySpec({type:'liquid',id:'liquid_atk',name:'Жидкость ярости',icon:'🧴',
+      stat:'atk',value:3,color:'#fb923c',cost:11,sell:5});
+    d.addItemBySpec({type:'liquid',id:'liquid_hp',name:'Жидкость здоровья',icon:'🧴',
+      stat:'hp',value:8,color:'#f87171',cost:11,sell:5});
+    d.forceShop('jeweler');
+    document.querySelector('#shopTabs [data-shop-tab="services"]').click();
+    const enchant=(uid,wantName)=>{
+      const row=[...document.querySelectorAll('#shopList .shopActionRow')]
+        .find(r=>r.dataset.name===wantName&&/^Зачарование кристаллом/.test(r.dataset.sub||''));
+      if(!row) return {ok:false,why:'нет строки'};
+      const btn=[...row.querySelectorAll('button.act')].find(b=>/зачаровать/i.test(b.textContent));
+      const sel=row.querySelector('select[data-liq]');
+      if(!btn||btn.disabled||!sel) return {ok:false,why:'кнопка недоступна',disabled:btn?btn.disabled:null,
+        title:btn?btn.title:null,name:row.dataset.name};
+      const optCount=sel.options.length;
+      // Выбираем нужную жидкость из имеющихся (порядок LIQUIDS: hp раньше atk).
+      const want=uid===ringUid?'liquid_atk':'liquid_hp';
+      if([...sel.options].some(o=>o.value===want)) sel.value=want;
+      const chosen=sel.value;
+      const price=Number(((row.dataset.sub||'').match(/стоимость (\\d+) монет/)||[])[1])||0;
+      const g=window.__mm6State(), s=d.statsReport()[0];
+      const before={gold:g.gold,attack:s.attack,weapon:s.attackBreakdown.weapon,
+        crystals:g.bag.filter(i=>i.type==='crystal').length,
+        liquids:g.bag.filter(i=>i.type==='liquid').length};
+      btn.click();
+      const g2=window.__mm6State(), s2=d.statsReport()[0], it=g2.bag.find(i=>i.uid===uid);
+      return {ok:true,rowName:row.dataset.name,name:it&&it.name,chosen,optCount,price,before,
+        after:{gold:g2.gold,attack:s2.attack,weapon:s2.attackBreakdown.weapon,
+          crystals:g2.bag.filter(i=>i.type==='crystal').length,
+          liquids:g2.bag.filter(i=>i.type==='liquid').length,
+          enchant:it&&it.enchant?Object.assign({},it.enchant):null,dmg:it&&it.dmg}};
+    };
+    const ring=enchant(ringUid,'Кольцо (1 ур.)');
+    const staff=enchant(staffUid,staffName);
+    return {eq,staffName,ring,staff};})()`);
+  const enchOk = (x,stat,value) => x && x.ok && x.price > 0 &&
+    x.after.gold === x.before.gold - x.price &&
+    x.after.crystals === x.before.crystals - 1 &&
+    x.after.liquids === x.before.liquids - 1 &&
+    !!x.after.enchant && x.after.enchant.stat === stat && x.after.enchant.value === value &&
+    x.after.attack > x.before.attack;
+  api.check('ювелир: кольцо и посох зачаровываются, золото/кристалл/жидкость списаны, атака выросла',
+    ringStaff.eq.ring && ringStaff.eq.staff &&
+    enchOk(ringStaff.ring,'atk',3) && enchOk(ringStaff.staff,'hp',8) &&
+    ringStaff.ring.chosen === 'liquid_atk' && ringStaff.staff.chosen === 'liquid_hp' &&
+    ringStaff.ring.name === 'Кольцо (1 ур.) ярости' &&
+    ringStaff.staff.name === ringStaff.staffName + ' здоровья' &&
+    ringStaff.ring.after.attack === ringStaff.ring.before.attack + 4 &&
+    ringStaff.staff.after.attack > ringStaff.staff.before.attack,
+    JSON.stringify(ringStaff));
 });

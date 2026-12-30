@@ -41,6 +41,42 @@ runCdp('NPC DIALOGUE PART 5', async api => {
   api.check('внутри лавки спрайт сцены скрыт',
     tavern.world.visible === false, JSON.stringify(tavern.world));
 
+  // Регрессия: после плавающего диалога на карте (инлайновый right:230px) слух в таверне
+  // не должен сдвигаться влево и обрезаться окном лавки.
+  const tavernRumor = await api.ev(`(()=>{
+    const d=window.__mm6Debug;
+    d.toggleShop(false);
+    d.npcSay('Дверь закрыта: здесь живут, а не торгуют.','Хозяин дома','house');
+    d.forceShop('tavern');
+    const tab=document.querySelector('#shopTabs [data-shop-tab="rumors"]'); if(tab) tab.click();
+    const b=[...document.querySelectorAll('#shopList button')].find(x=>/Слушать/i.test(x.textContent));
+    if(b) b.click();
+    const el=document.getElementById('npcDialogue'), box=document.querySelector('#shop .box');
+    const t=document.getElementById('dlgText'), hero=document.getElementById('dlgHero');
+    const r=e=>{const q=e.getBoundingClientRect();return {x:+q.x.toFixed(1),y:+q.y.toFixed(1),
+      w:+q.width.toFixed(1),h:+q.height.toFixed(1),right:+q.right.toFixed(1),bottom:+q.bottom.toFixed(1)};};
+    const rg=document.createRange(); rg.selectNodeContents(t);
+    const rects=[...rg.getClientRects()].map(q=>({x:+q.x.toFixed(1),y:+q.y.toFixed(1),
+      w:+q.width.toFixed(1),h:+q.height.toFixed(1),right:+q.right.toFixed(1)}));
+    const er=r(el), br=r(box), tr=r(t), hr=r(hero);
+    const g=window.__mm6State();
+    const logged=[...(g.log||[])].reverse().find(e=>e.type==='npc'&&/^Слух: /.test(e.text||''));
+    return {clicked:!!b,cls:el.className,inlineRight:el.style.right,inShop:el.classList.contains('in-shop'),
+      speaker:document.getElementById('dlgSpeaker').textContent,text:t.textContent,
+      loggedText:logged?logged.text:null,
+      fullText:!!logged&&t.textContent===logged.text&&t.textContent.length>20,
+      er,br,tr,hr,rects:rects.length,
+      insideLeft:er.x>=br.x-1&&tr.x>=br.x&&rects.every(q=>q.x>=br.x-1),
+      insideRight:er.right<=br.right+1&&rects.every(q=>q.right<=br.right+1),
+      textStartsAfterHero:tr.x>=hr.x+hr.w&&rects.every(q=>q.x>=hr.x+hr.w-1),
+      noTextOverflow:t.scrollWidth<=t.clientWidth+1&&box.scrollLeft===0};})()`);
+  api.check('слух в таверне после диалога на карте не сдвигается влево и виден целиком',
+    tavernRumor.clicked && tavernRumor.inShop && tavernRumor.inlineRight === '' &&
+    tavernRumor.speaker === 'Хозяин таверны' && tavernRumor.fullText &&
+    tavernRumor.rects > 0 && tavernRumor.insideLeft && tavernRumor.insideRight &&
+    tavernRumor.textStartsAfterHero && tavernRumor.noTextOverflow,
+    JSON.stringify(tavernRumor));
+
   const gestures = await api.ev(`Object.fromEntries(${JSON.stringify(KINDS)}
     .map(k => [k, window.__mm6Debug.npcGestureFor(k)]))`);
   api.check('каждый говорящий NPC получает собственный жест',

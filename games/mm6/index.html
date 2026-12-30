@@ -642,7 +642,7 @@ body.enemy-plate #toast{display:none}
   pointer-events:none;border:1px solid rgba(251,191,36,.55);border-radius:12px;
   background:rgba(10,13,28,.96);box-shadow:0 10px 30px rgba(0,0,0,.45);color:#ffe9b0;
   --npc-cloak:#3b6ea5;--npc-trim:#93c5fd;--npc-hat:#b93a2b}
-.npcDialogue.in-shop{position:relative;right:auto;bottom:auto;width:100%;min-height:104px;margin:4px 0 8px;z-index:1}
+.npcDialogue.in-shop{position:relative;right:auto!important;bottom:auto!important;left:auto!important;width:100%;min-height:104px;margin:4px 0 8px;z-index:1}
 .dlgHero{position:absolute;left:5px;bottom:5px;width:52px;height:52px;flex:0 0 52px;border-radius:50%;
   overflow:hidden;border:2px solid rgba(251,191,36,.75);background:#241a14}
 .dlgHero img{width:100%;height:100%;object-fit:cover;display:block}
@@ -1476,7 +1476,13 @@ function playNpcGesture(gesture,kind,inShop){
 }
 function syncDialoguePlacement(){
   const el=$('npcDialogue');
-  if(!el||el.classList.contains('hidden')||el.classList.contains('in-shop')) return;
+  if(!el||el.classList.contains('hidden')) return;
+  if(el.classList.contains('in-shop')){
+    // В окне лавки карточка стоит в потоке: инлайновые right/bottom от плавающего
+    // диалога на карте сдвигали бы её влево (position:relative + right:230px).
+    el.style.right=''; el.style.bottom=''; el.style.left=''; el.style.removeProperty('--dlg-bottom');
+    return;
+  }
   const cr=cv.getBoundingClientRect(), scale=Math.min(cr.width/W,cr.height/H);
   const canvasTop=cr.top+(cr.height-H*scale)/2;
   const inBattle=!!(game&&game.battle);
@@ -1498,6 +1504,9 @@ function showNpcDialogue(text,speaker,kind,duration){
     else host.appendChild(el);
   }
   el.classList.toggle('in-shop',inShop);
+  // После плавающего диалога на карте остаётся инлайновый right:230px. В окне лавки
+  // он обрезал карточку слуха слева, поэтому сбрасываем позиционирование.
+  if(inShop){ el.style.right=''; el.style.bottom=''; el.style.left=''; el.style.removeProperty('--dlg-bottom'); }
   const who=String(speaker||npcSpeakerFor(kind));
   const raw=String(text==null?'':text);
   const shown=raw.startsWith(who+': ')?raw.slice(who.length+2):raw;
@@ -2443,7 +2452,7 @@ function coinHtml(n,cls){
 function itemLayerSpecs(it){
   if(!it) return [];
   const def=itemById(it.id)||null;
-  const base=(it.type==='armor'?armorSprite(it):null)||it.sprite||(def&&def.sprite)||itemSpritePath(it);
+  const base=maceSpriteGuard(it,(it.type==='armor'?armorSprite(it):null)||it.sprite||(def&&def.sprite)||itemSpritePath(it));
   if(!base) return [];
   const layers=elementLayers(def||it).map(l=>({src:l.src,role:'backdrop',element:l.id}));
   layers.push({src:base,role:'base'});
@@ -7247,8 +7256,13 @@ function renderQuestJournal(){
     (t==='active'?'Активные':'Завершённые')+' ('+((game.journal[t]||[]).length)+')</button>').join('');
   tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>{ questJournalTab=b.dataset.qtab; renderQuestJournal(); });
   const rows=(game.journal[questJournalTab]||[]).slice().reverse();
-  list.innerHTML=rows.length?rows.map(e=>'<div class="rowItem"><div class="info"><b>'+esc(e.title)+'</b><small>'+
-    esc(e.text)+(e.map!==undefined?' · карта '+(e.map+1):'')+'</small></div></div>').join('')
+  list.innerHTML=rows.length?rows.map(e=>{
+    // Направление до логовища прямо в строке журнала: то же «🧭», что и в заказах ратуши.
+    const quest=questDef(e.id);
+    const compass=quest?' · 🧭 '+esc(questHint(quest)):'';
+    return '<div class="rowItem"><div class="info"><b>'+esc(e.title)+'</b><small>'+
+      esc(e.text)+compass+(e.map!==undefined?' · карта '+(e.map+1):'')+'</small></div></div>';
+  }).join('')
     :'<div class="legendItem">'+(questJournalTab==='active'?'Нет активных заданий. Заказы выдают в ратуше.':'Завершённых заданий пока нет.')+'</div>';
 }
 function toggleQuestJournal(open){
@@ -7952,12 +7966,16 @@ function renderShop(){
     shopSec('Зачарование кристаллом','services');
     const crystals=crystalCount();
     game.bag.filter(i=>i.type==='weapon'&&!equipBlockReason(h,i)).forEach(it=>{
-      const q=(QUALITY[it.quality]||QUALITY[0]).id, cost=forgeCost(it)+2;
-      const haveLiq=LIQUIDS.some(l=>game.bag.some(i=>i.type==='liquid'&&i.id===l.id));
-      const select=document.createElement('select'); select.dataset.liq='';
-      select.innerHTML=LIQUIDS.map(l=>'<option value="'+l.id+'">'+esc(l.name)+'</option>').join('');
-      const ok=q>=1&&(it.reforges||0)<5&&game.gold>=cost&&crystals>0&&haveLiq;
-      const why=q<1?'Ржавое оружие нельзя зачаровать':(it.reforges||0)>=5?'Достигнут предел перековок (5)':
+      const cost=forgeCost(it)+2;
+      // Зачаровать можно любое оружие, включая ржавое: качество влияет только на цену.
+      // В выпадающем списке — только жидкости, которые реально есть в сумке,
+      // иначе выбор отсутствующей жидкости ломал зачарование при наличии другой.
+      const ownedLiq=LIQUIDS.filter(l=>game.bag.some(i=>i.type==='liquid'&&i.id===l.id&&(i.count||1)>0));
+      const haveLiq=ownedLiq.length>0;
+      const select=document.createElement('select'); select.dataset.liq=''; select.disabled=!haveLiq;
+      select.innerHTML=ownedLiq.map(l=>'<option value="'+l.id+'">'+esc(l.name)+'</option>').join('');
+      const ok=(it.reforges||0)<5&&game.gold>=cost&&crystals>0&&haveLiq;
+      const why=(it.reforges||0)>=5?'Достигнут предел перековок (5)':
         crystals<=0?'Нет кристалла':!haveLiq?'Нет жидкости':game.gold<cost?'Не хватает золота':'Недоступно';
       shopRow('💍',it.name,'Зачарование кристаллом · стоимость '+cost+' монет · кристалл 1 · жидкость 1',
         [shopButton('Зачаровать',()=>{
@@ -8073,7 +8091,7 @@ function forgeItem(uid){
 function enchantItem(uid,liquidId,withCrystal,prepaid){
   const it=game.bag.find(i=>i.uid===uid); if(!it||it.type!=='weapon') return false;
   const liq=liquid(liquidId); if(!liq) return false;
-  if((QUALITY[it.quality]||QUALITY[0]).id<1||(it.reforges||0)>=5||!game.shopOpen){ shopNotice('Оружие нельзя зачаровать.'); return false; }
+  if((it.reforges||0)>=5||!game.shopOpen){ shopNotice('Оружие нельзя зачаровать.'); return false; }
   const liqItem=game.bag.find(i=>i.type==='liquid'&&i.id===liquidId);
   if(!liqItem){ shopNotice('Нет жидкости: '+liq.name); return false; }
   const cost=forgeCost(it)+(withCrystal?2:4);
@@ -8087,13 +8105,15 @@ function enchantItem(uid,liquidId,withCrystal,prepaid){
   if(liqItem.count<=0) game.bag.splice(game.bag.indexOf(liqItem),1);
   if(withCrystal){ forgeItemFree(it); cr.count=(cr.count||1)-1; if(cr.count<=0) game.bag.splice(game.bag.indexOf(cr),1); }
   it.enchant={id:liq.id,stat:liq.stat,value:liq.value,color:liq.color};
-  const base=it.baseName||it.name.replace(/ [^ ]+$/,'');
-  it.baseName=base; it.name=base+' '+(LIQUID_NAME[liq.id]||liq.stat);
+  // Исходное имя запоминаем один раз: повторное зачарование заменяет suffix,
+  // а не отрезает последнее слово (иначе «Кольцо (1 ур.)» превращалось в «Кольцо (1»).
+  if(!it.baseName) it.baseName=it.name;
+  it.name=it.baseName+' '+(LIQUID_NAME[liq.id]||liq.stat);
   shopNotice('Зачарование: '+it.name); sfx('ui'); updateParty(); return true;
 }
 function forgeItemFree(it){
   if((it.reforges||0)>=5) return;
-  it.reforges=(it.reforges||0)+1; it.dmg+=Math.max(1,Math.ceil(it.baseDmg/5));
+  it.reforges=(it.reforges||0)+1; it.dmg+=Math.max(1,Math.ceil((it.baseDmg||it.dmg||1)/5));
 }
 // Продажа доступна только в открытой лавке, только для неэкипированных и не стартовых предметов.
 function sellBagItem(uid,silent){
@@ -8687,9 +8707,17 @@ const SLOT_GLYPHS={
 function slotGlyph(id){
   return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">'+(SLOT_GLYPHS[id]||SLOT_GLYPHS.body)+'</svg>';
 }
+/* Молот никогда не должен показываться иконкой копья, даже если в данных
+   предмета закрался чужой sprite: тогда возвращаем спрайт молота. */
+function maceSpriteGuard(it,src){
+  if(!it||!src) return src;
+  const kind=it.wkind||(it.type==='weapon'?weaponKind(it.name||''):'');
+  if(kind==='mace'&&/spear/i.test(String(src))) return '../../assets/items/weapons/mace.svg';
+  return src;
+}
 function weaponSprite(it){
   if(!it) return null;
-  if(it.sprite) return it.sprite;
+  if(it.sprite) return maceSpriteGuard(it,it.sprite);
   const n=(it.name||'').toLowerCase();
   if(isRingItem(it)||n.includes('амулет')||/стрел|колчан|болт/.test(n)) return null;
   const kind=it.wkind||weaponKind(it.name||'');
@@ -8739,7 +8767,7 @@ function itemSpritePath(it){
     const armor=armorSprite(it);
     if(armor) return armor;
   }
-  if(it.sprite) return it.sprite;
+  if(it.sprite) return maceSpriteGuard(it,it.sprite);
   if(it.type==='weapon') return weaponSprite(it);
   if(it.type==='herb') return ITEM_SPRITE_BASE+'herb_'+spriteVariant(it,20)+'.svg';
   if(it.type==='crystal') return null;
