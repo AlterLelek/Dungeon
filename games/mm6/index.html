@@ -617,6 +617,14 @@ body.no-npc-gestures #shopSeller g{animation:none!important;transition:none!impo
 .keysHelp{font-size:10px;color:#9aa4c2;line-height:1.6}
 .keyCap{display:inline-block;border:1px solid rgba(251,191,36,.4);border-radius:5px;padding:1px 5px;margin-right:4px;color:#ffe9b0}
 .legendItem{font-size:10px;color:#b9bfd6;padding:3px 0;line-height:1.35}
+/* Карточка задания в журнале и окна «Готово к сдаче» / «Задание сдано». */
+.questCard{align-items:flex-start;border-color:rgba(251,191,36,.24);background:rgba(251,191,36,.045)}
+.questCard .info small{margin-top:2px}
+.questDoneTitle{margin:10px 0 2px;font-size:14px;font-weight:800;color:#ffe9b0}
+.questRewardList{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+.questRewardLine{padding:6px 9px;border:1px solid rgba(255,255,255,.1);border-radius:8px;background:rgba(255,255,255,.035);font-size:12px;color:#e8eeff;overflow-wrap:anywhere}
+.questRec{padding:6px 9px;margin:4px 0;border:1px solid rgba(251,191,36,.28);border-radius:8px;background:rgba(251,191,36,.06);font-size:11px;line-height:1.4;color:#ffe9b0;overflow-wrap:anywhere}
+.questRec::before{content:'• ';color:#fbbf24;font-weight:800}
 /* Журнал событий компактный: 3–4 строки с прокруткой внутри, а не на пол-экрана. */
 #logList{height:97px;max-height:97px;overflow:auto;margin:8px 0;border:1px solid rgba(255,255,255,.12);border-radius:9px;background:rgba(0,0,0,.3)}
 .logLine{padding:4px 8px;border-bottom:1px solid rgba(255,255,255,.06);font-size:11px;line-height:1.35;color:#c8cfe4;overflow-wrap:anywhere}
@@ -999,6 +1007,18 @@ body:has(#party.in-battle) #controls .leftDock{top:auto;bottom:120px}
   <div class="head"><h2>🏛 Журнал заданий</h2><button class="link" id="questJournalClose">Закрыть [J/Esc]</button></div>
   <div class="tabs" id="questJournalTabs"></div>
   <div id="questJournalList"></div>
+</div></div>
+
+<div id="questReadyOverlay" class="overlay hidden"><div class="box" style="width:min(594px,96vw)">
+  <div class="head"><h2>🔔 ЗАДАНИЕ ГОТОВО К СДАЧЕ</h2></div>
+  <div id="questReadyBody"></div>
+  <div class="row" style="justify-content:flex-end"><button class="play" id="questReadyContinue">Продолжить</button></div>
+</div></div>
+
+<div id="questDoneOverlay" class="overlay hidden"><div class="box" style="width:min(594px,96vw)">
+  <div class="head"><h2>🏛 ЗАДАНИЕ СДАНО</h2></div>
+  <div id="questDoneBody"></div>
+  <div class="row" style="justify-content:flex-end"><button class="play" id="questDoneClose">Закрыть</button></div>
 </div></div>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -1665,6 +1685,32 @@ function playDefeatSound(){
   [261.63,311.13,392.00].forEach(f=>battleTone(ac,f,now+0.8,1.05,'triangle',vol*0.45));
   [196.00,164.81,130.81].forEach((f,i)=>battleTone(ac,f,now+1.55+i*0.32,0.85,'sine',vol*0.3));
   return true;
+}
+/* Гонг заданий: низкий тон 110–160 Гц с длинным затуханием (1.5–2 с) и обертонами.
+   Готовность к сдаче — полный гонг, сдача в ратуше — короткий гонг-колокольчик.
+   delay позволяет поставить гонг в очередь после victory, не перебивая фанфары. */
+const QUEST_GONG_LOG=[];
+function playQuestGongSound(opts){
+  const o=opts&&typeof opts==='object'?opts:{};
+  const kind=o.kind==='turnin'?'turnin':'ready';
+  const base=kind==='turnin'?146.83:130.81;
+  const decay=kind==='turnin'?0.75:1.85;
+  const overtones=kind==='turnin'?[293.66,440.00]:[261.63,392.00,523.25];
+  const delay=Math.max(0.02,Number(o.delay)||0.02);
+  const entry={kind,base,decay,overtones:overtones.slice(),delay,at:Date.now(),played:false};
+  const ac=battleSoundCtx();
+  if(ac){
+    const vol=0.14*battleSoundVolume();
+    if(vol>0.0001){
+      const now=ac.currentTime+delay;
+      battleTone(ac,base,now,decay,kind==='turnin'?'sine':'triangle',vol);
+      overtones.forEach((f,i)=>battleTone(ac,f,now,decay*(i===0?0.75:0.5),'sine',vol*(i===0?0.42:0.24)));
+      entry.played=true;
+    }
+  }
+  QUEST_GONG_LOG.push(entry);
+  if(QUEST_GONG_LOG.length>40) QUEST_GONG_LOG.shift();
+  return entry.played;
 }
 /* Звуковые события часть 8: WebAudio-синтез, 64 голоса с запасом, вспышки и тряска. */
 const AUDIO_EVENT_LOG=[];
@@ -3042,6 +3088,8 @@ function freshGameShell(diffId){
 function startGame(diffId,a,b){
   const d=DIFFICULTY.find(x=>x.id===(diffId||selDiff))||DIFFICULTY[1];
   clearBattleEndOverlay();
+  questReadyOpen=false; questDoneOpen=false;
+  ['questReadyOverlay','questDoneOverlay'].forEach(id=>{ const el=$(id); if(el) el.classList.add('hidden'); });
   fadeState.alpha=0; fadeState.dir=0; fadeState.speed=1/BATTLE_FADE_MS;
   fadeAfterBlack=null; fadeAfterClear=null;
   selHero=normalizeHeroList(a,b); selDiff=d.id;
@@ -6550,6 +6598,10 @@ function finishBattle(win){
   b.pendingLoot=[]; game.pendingLoot=[];
   b.enemies.forEach(e=>{ if(!e.isBoss) e.alive=false; });
   playVictorySound();
+  // Очередь звуков: victory → гонг (после фанфар) → окно «Задание готово к сдаче».
+  const gongPending=!!game.questGongPending||questsReadyToAnnounce().length>0;
+  game.questGongPending=false;
+  if(gongPending) playQuestGongSound({kind:'ready',delay:1.05});
   if(b.boss&&b.map){
     recordAnnounce('boss_mm6',unlockRecord('boss_mm6'));
     const m=b.map; m.boss.dead=true;
@@ -6573,7 +6625,10 @@ function finishBattle(win){
           game.battle=null; resetBattleGrid(); updateParty(); updateControls();
           toast('Победа! '+totalGold+' монет');
         }
-        fadeFromBlack();
+        fadeFromBlack(()=>{
+          const ready=questsReadyToAnnounce();
+          if(ready.length) showQuestReadyOverlay(ready);
+        });
       });
     });
   }
@@ -6613,6 +6668,7 @@ function chooseReward(id){
   toast('Награда получена: '+b.name);
   openBossChest(); updateParty(); updateControls();
   game.msg=b.name+' · награда отряда получена.';
+  if(!final){ const ready=questsReadyToAnnounce(); if(ready.length) showQuestReadyOverlay(ready); }
   if(final) setTimeout(()=>finishRun(true),900);
 }
 function finishRun(win){
@@ -6621,7 +6677,8 @@ function finishRun(win){
   else toast(record('kill_zombie_mm6')||'Отряд пал. Попробуйте снова.');
   phase='start'; game=null;
   $('controls').classList.add('hidden'); $('party').classList.add('hidden');
-  ['shop','inventory','reward','spellMenu','eventLog'].forEach(id=>$(id).classList.add('hidden'));
+  ['shop','inventory','reward','spellMenu','eventLog','questJournal','questReadyOverlay','questDoneOverlay'].forEach(id=>$(id).classList.add('hidden'));
+  questReadyOpen=false; questDoneOpen=false;
   $('start').classList.remove('hidden'); renderStart();
   if (window.UnifiedLaunch) window.UnifiedLaunch.show();
 }
@@ -7149,7 +7206,8 @@ let questJournalTab='active';
 function defaultQuestProgress(){ return {kills:0,target:false,ready:false}; }
 function journalAdd(kind,quest,text){
   if(!game||!game.journal) return false;
-  const entry={id:quest.id,title:quest.title,text,map:currentMap()&&currentMap().index,at:game.clockMinutes};
+  const day=Math.max(1,Math.floor((Number(game.gameMinutes)||8*60)/(24*60))+1);
+  const entry={id:quest.id,title:quest.title,text,map:currentMap()&&currentMap().index,at:game.clockMinutes,day};
   game.journal[kind]=game.journal[kind]||[];
   game.journal[kind].push(entry);
   saveWorldState();
@@ -7166,13 +7224,20 @@ function trackQuestKills(e){
   SHOP_QUESTS.forEach(q=>{
     if(q.lair!==e.lairId||!game.quests.accepted[q.id]||game.quests.done[q.id]) return;
     const p=game.quests.progress[q.id]||defaultQuestProgress();
+    const wasReady=!!p.ready;
     p.kills=(p.kills||0)+1;
     if(questIsTarget(q,e)) p.target=true;
     const map=(game.world.maps||[]).find(m=>m.lair&&m.lair.id===q.lair);
     const left=map?map.monsters.filter(x=>x.lairId===q.lair&&x.alive).length:0;
     p.ready=!!p.target&&left===0;
+    if(p.ready&&!wasReady) p.notified=false;
     game.quests.progress[q.id]=p;
-    if(p.ready) toast('Задание «'+q.title+'» готово к сдаче в ратуше.');
+    if(p.ready&&!wasReady){
+      // В бою гонг ставится в очередь после victory (см. finishBattle); вне боя звучит сразу.
+      if(game.battle) game.questGongPending=true;
+      else playQuestGongSound({kind:'ready'});
+      toast('Задание «'+q.title+'» готово к сдаче в ратуше.');
+    }
   });
 }
 function acceptQuest(qid){
@@ -7200,21 +7265,107 @@ function completeQuest(qid){
     }
   });
   const tierId=r.containerTier;
+  let containerTarget=null;
   if(tierId){
     const id=containerAvailable('bag')?'bag':(CARRY_ORDER.filter(x=>containerAvailable(x)).pop()||'pockets');
     grantContainerTier(id,tierId);
+    const def=containerDef(id);
+    containerTarget={id,name:(def&&def.name)||id,tier:tierId,tierName:containerTier(tierId).name};
   }
   game.journal.active=(game.journal.active||[]).filter(x=>x.id!==qid);
-  journalAdd('done',q,'Сдано в ратуше: '+(r.gold||0)+' монет, очков гильдии '+(r.points||0)+
-    (r.containerTier?', ёмкость «'+containerTier(r.containerTier).name+'»':'')+'.');
-  toast('Задание сдано: '+q.title+'!'); sfx('coins'); updateParty(); renderShop(); return true;
+  const doneInfo={gold:Math.max(0,Math.floor(r.gold||0)),xp:Math.max(0,Math.floor(r.xp||0)),
+    points:Math.max(0,Math.floor(r.points||0)),rank:Math.max(0,Math.floor(r.rank||0)),container:containerTarget};
+  journalAdd('done',q,'Сдано в ратуше: '+doneInfo.gold+' монет, XP '+doneInfo.xp+', очков гильдии '+doneInfo.points+
+    (doneInfo.rank?', +'+doneInfo.rank+' ранг гильдии':'')+
+    (containerTarget?', ёмкость «'+containerTarget.tierName+'» → '+containerTarget.name:'')+'.');
+  if(game.shopOpen) toggleShop(false);
+  updateParty();
+  sfx('coins'); playQuestGongSound({kind:'turnin'});
+  showQuestDoneOverlay(q,doneInfo);
+  updateControls();
+  return true;
 }
-function questStatusText(q){
-  if(game.quests.done[q.id]) return 'Выполнено · сдано в ратуше';
-  if(!game.quests.accepted[q.id]) return 'Не принято · доступно в ратуше';
+function questStatusLabel(q,kind){
+  if(kind==='done'||(q&&game&&game.quests.done[q.id])) return 'Выполнено';
+  if(!q||!game||!game.quests.accepted[q.id]) return 'Не принято';
   const p=game.quests.progress[q.id]||defaultQuestProgress();
-  return 'В работе · победителей логовища: '+p.kills+
-    ' · цель: '+(p.target?'да':'нет')+' · '+(p.ready?'готово к сдаче':'логовище ещё не зачищено');
+  return p.ready?'Готово к сдаче':'В работе';
+}
+function questStatusText(q,kind,entry){
+  const label=questStatusLabel(q,kind);
+  if(label==='Выполнено'){
+    const date=entry&&entry.at!==undefined?('день '+Math.max(1,Math.floor(Number(entry.day)||1))+', '+gameClockText(entry.at)):null;
+    return 'Выполнено'+(date?' · сдано '+date:' · сдано в ратуше');
+  }
+  if(label==='Не принято') return 'Не принято · доступно в ратуше';
+  if(label==='Готово к сдаче') return 'Готово к сдаче · вернитесь в ратушу';
+  const p=game.quests.progress[q.id]||defaultQuestProgress();
+  return 'В работе · убито '+(p.kills||0)+' · цель '+(p.target?'побеждена':'не побеждена');
+}
+function gameClockText(minutes){
+  const m=((Math.floor(Number(minutes)||0)%1440)+1440)%1440;
+  return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+}
+function questRewardParts(reward){
+  const r=reward||{};
+  const parts=[];
+  if(r.gold) parts.push('🪙 '+r.gold);
+  if(r.xp) parts.push('✨ '+r.xp+' XP');
+  if(r.points) parts.push('🏅 '+r.points+' очков гильдии');
+  if(r.rank) parts.push('⭐ +'+r.rank+' ранг гильдии');
+  if(r.containerTier) parts.push('🎒 ёмкость «'+containerTier(r.containerTier).name+'»');
+  return parts;
+}
+function questRewardPreview(reward){
+  const parts=questRewardParts(reward);
+  return parts.length?parts.join(' · '):'без награды';
+}
+function questHasUpgradeableGear(){
+  if(!game) return false;
+  return (game.bag||[]).some(it=>{
+    if(!it||!['weapon','armor'].includes(it.type)||isStartingRags(it)) return false;
+    if(it.type==='armor'){
+      const q=Number(it.quality===undefined?1:it.quality);
+      return q>=1&&(it.upgrades||0)<5;
+    }
+    const q=(QUALITY[it.quality]||QUALITY[0]).id;
+    return q>=1&&(it.reforges||0)<5;
+  });
+}
+function questPartyOverloaded(){
+  if(!game) return false;
+  return party().some(h=>{
+    if(!h||h.hp<=0) return false;
+    const li=loadInfo(h);
+    return li.ratio>1||li.percent>100;
+  });
+}
+function questHasNewSpells(){
+  if(!game) return false;
+  const stock=SHOP_STOCK.magic||{};
+  const priceFor=s=>Math.max(2,Math.round((7+SPELLS.indexOf(s)*2)*(Number(stock.price)||1)*(stock.spellDiscount||1)));
+  const gold=Number(game.gold)||0;
+  return party().some(h=>{
+    if(!h||h.hp<=0||!canCast(h)) return false;
+    const have=(h.promotion&&h.promotion.spells)||'novice';
+    return SPELLS.some(s=>spellHasEffect(s)&&!(h.spells||[]).includes(s.id)&&
+      guildAtLeast(have,spellTierRank(s))&&gold>=priceFor(s));
+  });
+}
+function questRecommendations(){
+  const out=[];
+  if(!game||!game.quests) return out;
+  const next=SHOP_QUESTS.find(q=>!game.quests.accepted[q.id]&&!game.quests.done[q.id]);
+  if(next){
+    const guide=guideForLair(next.lair);
+    const where='Ратуша'+(guide&&guide.settlementName?' · '+guide.settlementName:'');
+    out.push('Следующее: '+next.title+' · '+where);
+  }
+  const extra=[];
+  if(questHasUpgradeableGear()) extra.push('Загляните в кузницу или бронницу — снаряжение можно усилить');
+  if(questPartyOverloaded()) extra.push('Отряд перегружен — продайте лишнее на рынке');
+  if(questHasNewSpells()) extra.push('Загляните в гильдию магии — доступны новые заклинания');
+  return out.concat(extra).slice(0,2);
 }
 function guideForLair(lairId){
   if(!game||!game.world) return null;
@@ -7248,6 +7399,29 @@ function renderQuestOffers(){
       ' · награда: '+reward,[btn],'ЗАКАЗ');
   });
 }
+function questCardHtml(quest,entry,kind){
+  const e=entry||{};
+  if(!quest) return '<div class="rowItem questCard"><div class="info"><b>📜 '+esc(e.title||'Задание')+
+    '</b><small>'+esc(e.text||'')+'</small></div></div>';
+  const giver=SHOP_TYPES.find(s=>s.id===quest.giver)||{icon:'🏛',title:quest.giver||'Заказчик'};
+  const guide=guideForLair(quest.lair);
+  const takeSettlement=e.map!==undefined&&e.map!==null?settlementOf(e.map).name:'';
+  const hallSettlement=(guide&&guide.settlementName)||takeSettlement||'Ратуша';
+  const chapter=esc(giver.icon+' '+giver.title+' · '+(takeSettlement||hallSettlement))+' → 🏛 '+esc('Ратуша · '+hallSettlement);
+  const p=game.quests.progress[quest.id]||defaultQuestProgress();
+  const status=questStatusLabel(quest,kind);
+  const targetText=p.target?'цель побеждена':'цель не побеждена';
+  const stageText=status==='Выполнено'?'сдано':status==='Готово к сдаче'?'готово к сдаче':status==='В работе'?'в работе':'не принято';
+  return '<div class="rowItem questCard" data-qid="'+esc(quest.id)+'" data-qstatus="'+esc(status)+'"><div class="info">'+
+    '<b>📜 '+esc(quest.title)+'</b>'+
+    '<small>🏛 Глава: '+chapter+'</small>'+
+    '<small>🎯 Цель: '+esc(quest.goal||'')+'</small>'+
+    '<small>🧭 Направление: '+esc(questHint(quest))+'</small>'+
+    '<small>📊 Прогресс: убито '+(p.kills||0)+' · '+targetText+' · '+stageText+'</small>'+
+    '<small>🎁 Награда: '+esc(questRewardPreview(quest.reward))+'</small>'+
+    '<small>Статус: '+esc(questStatusText(quest,kind,e))+'</small>'+
+    '</div></div>';
+}
 function renderQuestJournal(){
   if(!game||!game.journal) return;
   const tabs=$('questJournalTabs'), list=$('questJournalList');
@@ -7256,14 +7430,76 @@ function renderQuestJournal(){
     (t==='active'?'Активные':'Завершённые')+' ('+((game.journal[t]||[]).length)+')</button>').join('');
   tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>{ questJournalTab=b.dataset.qtab; renderQuestJournal(); });
   const rows=(game.journal[questJournalTab]||[]).slice().reverse();
-  list.innerHTML=rows.length?rows.map(e=>{
-    // Направление до логовища прямо в строке журнала: то же «🧭», что и в заказах ратуши.
-    const quest=questDef(e.id);
-    const compass=quest?' · 🧭 '+esc(questHint(quest)):'';
-    return '<div class="rowItem"><div class="info"><b>'+esc(e.title)+'</b><small>'+
-      esc(e.text)+compass+(e.map!==undefined?' · карта '+(e.map+1):'')+'</small></div></div>';
-  }).join('')
+  list.innerHTML=rows.length?rows.map(e=>questCardHtml(questDef(e.id),e,questJournalTab)).join('')
     :'<div class="legendItem">'+(questJournalTab==='active'?'Нет активных заданий. Заказы выдают в ратуше.':'Завершённых заданий пока нет.')+'</div>';
+}
+/* Окна «Задание готово к сдаче» и «Задание сдано»: по одному поверх карты/лавки,
+   чтобы не перекрывать друг друга и заставку победы. */
+let questReadyOpen=false, questDoneOpen=false, questDoneInfo=null;
+function questsReadyToAnnounce(){
+  if(!game||!game.quests) return [];
+  return SHOP_QUESTS.filter(q=>{
+    if(!game.quests.accepted[q.id]||game.quests.done[q.id]) return false;
+    const p=game.quests.progress[q.id]||defaultQuestProgress();
+    return !!(p&&p.ready&&!p.notified);
+  });
+}
+function hideQuestReadyOverlay(){
+  questReadyOpen=false;
+  const el=$('questReadyOverlay'); if(el) el.classList.add('hidden');
+  if(game&&phase==='play') updateControls();
+  return false;
+}
+function hideQuestDoneOverlay(){
+  questDoneOpen=false;
+  const el=$('questDoneOverlay'); if(el) el.classList.add('hidden');
+  if(game&&phase==='play') updateControls();
+  return false;
+}
+function showQuestReadyOverlay(list){
+  if(!game) return false;
+  const qs=(Array.isArray(list)?list:questsReadyToAnnounce()).filter(Boolean);
+  if(!qs.length) return false;
+  const body=$('questReadyBody'); if(!body) return false;
+  hideQuestDoneOverlay();
+  body.innerHTML=qs.map(q=>{
+    const guide=guideForLair(q.lair)||{};
+    const settlement=guide.settlementName||'ближайшая ратуша';
+    const compass=guide.word||'к логовищу';
+    return '<div class="rowItem questCard" data-qid="'+esc(q.id)+'"><span class="ic">📜</span><div class="info">'+
+      '<b>'+esc(q.title)+'</b>'+
+      '<small>🏛 Вернитесь в ратушу: '+esc(settlement)+' · 🧭 '+esc(compass)+'</small>'+
+      '<small>🎁 Награда: '+esc(questRewardPreview(q.reward))+'</small>'+
+      '</div></div>';
+  }).join('');
+  qs.forEach(q=>{ const p=game.quests.progress[q.id]; if(p) p.notified=true; });
+  const el=$('questReadyOverlay'); if(el) el.classList.remove('hidden');
+  questReadyOpen=true;
+  updateControls();
+  return true;
+}
+function showQuestDoneOverlay(q,info){
+  if(!game||!q) return false;
+  const body=$('questDoneBody'); if(!body) return false;
+  const d=info||{};
+  const rewards=[];
+  if(d.gold) rewards.push('+'+d.gold+' 🪙');
+  if(d.xp) rewards.push('+'+d.xp+' XP ✨');
+  if(d.points) rewards.push('+'+d.points+' очков гильдии 🏅');
+  if(d.rank) rewards.push('+'+d.rank+' ранг гильдии ⭐');
+  if(d.container) rewards.push('🎒 ёмкость «'+d.container.tierName+'» → '+d.container.name);
+  const recs=questRecommendations();
+  const recHtml=recs.length?recs.map(t=>'<div class="questRec">'+esc(t)+'</div>').join(''):
+    '<div class="legendItem">Все доступные задания выполнены — можно исследовать мир.</div>';
+  body.innerHTML='<div class="questDoneTitle">📜 '+esc(q.title)+'</div>'+
+    '<h3>Награды</h3><div class="questRewardList">'+rewards.map(t=>'<div class="questRewardLine">'+esc(t)+'</div>').join('')+'</div>'+
+    '<h3>Рекомендация</h3>'+recHtml;
+  questDoneInfo={id:q.id,title:q.title,rewards,recommendations:recs};
+  hideQuestReadyOverlay();
+  const el=$('questDoneOverlay'); if(el) el.classList.remove('hidden');
+  questDoneOpen=true;
+  updateControls();
+  return true;
 }
 function toggleQuestJournal(open){
   if(!game) return false;
@@ -7323,8 +7559,9 @@ function questReport(){
     const guide=guideForLair(q.lair);
     if(!guide||!/к (востоку|западу|северу|югу|северо|юго)/.test(guide.text))
       errors.push('Нет направления до логовища '+q.lair);
-    return {id:q.id,title:q.title,lair:q.lair,target:q.target,hint:guide&&guide.text,
-      compass:guide&&guide.compass,distance:guide&&guide.distance,
+    return {id:q.id,title:q.title,lair:q.lair,target:q.target,goal:q.goal,giver:q.giver,hint:guide&&guide.text,
+      compass:guide&&guide.compass,word:guide&&guide.word,settlement:guide&&guide.settlementName,
+      distance:guide&&guide.distance,
       accepted:!!game.quests.accepted[q.id],done:!!game.quests.done[q.id],
       progress:game.quests.progress[q.id]||defaultQuestProgress(),reward:q.reward};
   });
@@ -11688,6 +11925,8 @@ $('logClose').onclick=()=>toggleEventLog(false);
 $('btnLog').onclick=()=>toggleEventLog();
 $('questJournalClose').onclick=()=>toggleQuestJournal(false);
 $('btnQuests').onclick=()=>toggleQuestJournal();
+$('questReadyContinue').onclick=()=>hideQuestReadyOverlay();
+$('questDoneClose').onclick=()=>hideQuestDoneOverlay();
 $('logPrev').onclick=()=>scrollEventLog(-120);
 $('logNext').onclick=()=>scrollEventLog(120);
 $('turnLeft').onclick=()=>turnPlayer(-1); $('turnRight').onclick=()=>turnPlayer(1);
@@ -11773,6 +12012,15 @@ function keyAllowed(k){
 }
 document.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
+  // Окна заданий закрываются по Esc/Enter/пробелу и не пропускают управление дальше.
+  if(questReadyOpen||questDoneOpen){
+    e.preventDefault();
+    if(e.key==='Escape'||e.key==='Enter'||k===' '||e.key===' '){
+      if(questReadyOpen) hideQuestReadyOverlay();
+      if(questDoneOpen) hideQuestDoneOverlay();
+    }
+    return;
+  }
   // Пока журнал открыт, все клавиши доминируют над управлением героем и другими панелями.
   if(game&&game.logOpen){
     e.preventDefault();
@@ -12830,6 +13078,16 @@ window.__mm6Debug={
     return {ok:true,report:questReport()};
   },
   toggleQuestJournal:(open)=>toggleQuestJournal(open),
+  questOverlayReport:()=>({readyOpen:questReadyOpen,doneOpen:questDoneOpen,
+    readyText:($('questReadyOverlay')&&!$('questReadyOverlay').classList.contains('hidden')?$('questReadyBody').textContent:null),
+    done:questDoneInfo?Object.assign({},questDoneInfo):null,
+    doneText:($('questDoneOverlay')&&!$('questDoneOverlay').classList.contains('hidden')?$('questDoneBody').textContent:null),
+    gong:QUEST_GONG_LOG.slice(-6).map(x=>Object.assign({},x)),
+    recommendations:questRecommendations()}),
+  questRecommendations:()=>questRecommendations(),
+  hideQuestReadyOverlay:()=>hideQuestReadyOverlay(),
+  hideQuestDoneOverlay:()=>hideQuestDoneOverlay(),
+  fireQuestGong:(kind,delay)=>playQuestGongSound({kind:kind||'ready',delay}),
   monsterReport:()=>monsterReport(),
   spawnVariant:(id,variant)=>{
     const def=MONSTERS.find(m=>m.id===id)||MONSTERS[0];
@@ -13276,7 +13534,8 @@ window.__mm6Debug={
       speech:{...SPEECH_STATE,flag:settings.speech===true,
         hasApi:typeof SpeechSynthesisUtterance==='function'&&!!window.speechSynthesis},
       volumes:{sound:settings.sound,sfx:settings.sfx,amb:settings.amb,music:settings.music},
-      speechControl:!!$('setSpeech')
+      speechControl:!!$('setSpeech'),
+      gong:{count:QUEST_GONG_LOG.length,last:QUEST_GONG_LOG.length?Object.assign({},QUEST_GONG_LOG[QUEST_GONG_LOG.length-1]):null}
     };
   },
   fireSfx:(event,element)=>sfx(event,element),
@@ -13284,7 +13543,7 @@ window.__mm6Debug={
   fireShake:()=>shakeScreen(),
   fireSpeech:(text)=>speakEvent(text),
   resetAudioFx:()=>{
-    AUDIO_EVENT_LOG.length=0;
+    AUDIO_EVENT_LOG.length=0; QUEST_GONG_LOG.length=0;
     FX_STATE.flashes=0; FX_STATE.shakes=0; FX_STATE.lastFlash=null; FX_STATE.lastShakeAt=0;
     SPEECH_STATE.requested=0; SPEECH_STATE.spoken=0; SPEECH_STATE.fallback=0; SPEECH_STATE.last=null;
     const edge=$('fxEdge'); if(edge){ edge.classList.remove('on'); clearTimeout(edge._fxTimer); }

@@ -88,6 +88,33 @@ runCdp('AUDIO PART 8', async api => {
     JSON.stringify({ ok: battle.ok, recent: battle.report.recent }));
   await api.ev(`window.__mm6Debug.closeBattle()`);
 
+  const gong = await api.ev(`(()=>{const d=window.__mm6Debug;d.resetAudioFx();
+    d.fireQuestGong('ready');return d.audioPart8Report().gong;})()`);
+  api.check('гонг готовности: 110–160 Гц, затухание 1.5–2 с, обертоны',
+    gong.last && gong.last.kind === 'ready' && gong.last.base >= 110 && gong.last.base <= 160 &&
+    gong.last.decay >= 1.5 && gong.last.decay <= 2 && gong.last.overtones.length >= 1 &&
+    gong.last.played === true, JSON.stringify(gong.last));
+  const bell = await api.ev(`(()=>{const d=window.__mm6Debug;d.resetAudioFx();
+    d.fireQuestGong('turnin');return d.audioPart8Report().gong;})()`);
+  api.check('короткий гонг-колокольчик при сдаче задания',
+    bell.last && bell.last.kind === 'turnin' && bell.last.base >= 110 && bell.last.base <= 160 &&
+    bell.last.decay > 0 && bell.last.decay < 1 && bell.last.overtones.length >= 1 &&
+    bell.last.played === true, JSON.stringify(bell.last));
+  const questFlow = await api.ev(`(()=>{const d=window.__mm6Debug;d.resetAudioFx();
+    d.acceptQuest('q_mouse_market');
+    d.forceQuestKill('mouse_nest');
+    const afterReady=d.audioPart8Report().gong.last;
+    const okDone=d.completeQuest('q_mouse_market');
+    const afterDone=d.audioPart8Report().gong.last;
+    const overlay=d.questOverlayReport();
+    const res={readyKind:afterReady&&afterReady.kind,doneKind:afterDone&&afterDone.kind,okDone,
+      doneOpen:overlay.doneOpen,recent:d.audioPart8Report().recent.slice(-6)};
+    d.hideQuestDoneOverlay();
+    return res;})()`);
+  api.check('гонг звучит при готовности и при сдаче, окно «Задание сдано» открыто',
+    questFlow.readyKind === 'ready' && questFlow.doneKind === 'turnin' && questFlow.okDone === true &&
+    questFlow.doneOpen === true && questFlow.recent.includes('coins'), JSON.stringify(questFlow));
+
   const final = await api.ev(`window.__mm6Debug.audioPart8Report()`);
   api.check('журнал звуков сохраняет вызовы без ошибок',
     final.recent.length > 0 && final.engine.playedVoices > 0 &&

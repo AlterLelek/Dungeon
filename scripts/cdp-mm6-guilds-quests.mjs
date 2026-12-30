@@ -180,40 +180,163 @@ try {
     return {accepted:q.accepted,done:q.done,journal:r.journal,report:r.ok};})()`);
   check('приём задания пишется в журнал', accepted.accepted && !accepted.done &&
     accepted.journal.active === 1 && accepted.journal.entries.includes('q_mouse_market'), JSON.stringify(accepted));
-  const journalCompass = await ev(`(()=>{const d=window.__mm6Debug;
+  const journalActive = await ev(`(()=>{const d=window.__mm6Debug;
     d.toggleQuestJournal(true);
     document.querySelector('#questJournalTabs button[data-qtab="active"]').click();
     const list=document.getElementById('questJournalList').textContent;
     const q=d.questReport().quests.find(x=>x.id==='q_mouse_market');
     d.toggleQuestJournal(false);
-    return {list,hint:q.hint,hasCompass:list.includes('🧭 '+q.hint),
-      direction:/🧭 к (востоку|западу|северу|югу|северо|юго)/.test(list)};})()`);
-  check('журнал заданий показывает направление 🧭 до логовища', journalCompass.hasCompass &&
-    journalCompass.direction, JSON.stringify(journalCompass));
-  await ev('window.__mm6Debug.forceQuestKill("mouse_nest")');
-  const ready = await ev(`(()=>{const q=window.__mm6Debug.questReport().quests.find(x=>x.id==='q_mouse_market');
-    return {ready:q.progress.ready,target:q.progress.target,kills:q.progress.kills};})()`);
+    return {list,hint:q.hint,goal:q.goal,
+      title:list.includes('📜 Мыши у амбара'),
+      chapter:list.includes('🏛 Глава:')&&list.includes('Рынок · ')&&list.includes('Ратуша · '),
+      goalOk:list.includes('🎯 Цель: '+q.goal),
+      compass:list.includes('🧭 Направление: '+q.hint),
+      direction:/🧭 (?:Направление: )?к (востоку|западу|северу|югу|северо|юго)/.test(list),
+      progress:list.includes('📊 Прогресс: убито')&&list.includes('цель не побеждена')&&list.includes('в работе'),
+      reward:list.includes('🎁 Награда:')&&list.includes('🪙 45')&&list.includes('✨ 40 XP')&&
+        list.includes('🏅 30 очков гильдии')&&list.includes('🎒 ёмкость «Усиленный»'),
+      status:list.includes('Статус: В работе')};})()`);
+  check('карточка активного задания в журнале: глава, цель, направление, прогресс, награда, статус',
+    journalActive.title && journalActive.chapter && journalActive.goalOk && journalActive.compass &&
+    journalActive.direction && journalActive.progress && journalActive.reward && journalActive.status,
+    JSON.stringify(journalActive));
+  const ready = await ev(`(()=>{const d=window.__mm6Debug;d.resetAudioFx();
+    d.forceQuestKill("mouse_nest");
+    const q=d.questReport().quests.find(x=>x.id==='q_mouse_market');
+    const gong=d.audioPart8Report().gong;
+    return {ready:q.progress.ready,target:q.progress.target,kills:q.progress.kills,
+      gongKind:gong.last&&gong.last.kind,gongBase:gong.last&&gong.last.base,
+      overlayShown:!document.getElementById('questReadyOverlay').classList.contains('hidden')};})()`);
   check('зачистка логовища и цель отслеживаются', ready.ready && ready.target && ready.kills > 0, JSON.stringify(ready));
+  check('готовность задания включает гонг 110–160 Гц', ready.gongKind === 'ready' &&
+    ready.gongBase >= 110 && ready.gongBase <= 160 && !ready.overlayShown, JSON.stringify(ready));
+
+  // Победа в бою: заставка победы → (по клавише) → окно «Задание готово к сдаче».
+  const victory = await ev(`(()=>{const d=window.__mm6Debug,g=window.__mm6State();
+    d.resetAudioFx();
+    if(g.shopOpen) document.getElementById('shopClose').click();
+    d.startBattle([{name:'Тестовый враг',alive:true,hp:1,maxHp:1,atk:0,defVal:0,speed:1,def:{},gold:[0,0]}]);
+    const b=g.battle; if(!b) return {started:false};
+    b.battleMode='duel'; b.duel={heroIdx:0,enemyIdx:0,initiator:'hero'};
+    b.turn='hero'; b.heroIdx=0; b.busy=false; b.targetIdx=0;
+    b.enemies[0].hp=1; b.enemies[0].defVal=0;
+    const hit=d.heroAttack();
+    const overlay=document.getElementById('battleEndOverlay');
+    const gong=d.audioPart8Report().gong.last;
+    return {started:true,hit,end:b.end,overlay:!!overlay,
+      overlayText:overlay?overlay.textContent:'',
+      readyShown:!document.getElementById('questReadyOverlay').classList.contains('hidden'),
+      gongKind:gong&&gong.kind,gongDelay:gong&&gong.delay,gongBase:gong&&gong.base};})()`);
+  check('победа в бою ставит гонг в очередь после victory и не показывает окно поверх заставки',
+    victory.started && victory.hit && victory.end === 'win' && victory.overlay &&
+    victory.overlayText === 'ПОБЕДА!' && !victory.readyShown &&
+    victory.gongKind === 'ready' && victory.gongDelay >= 1 && victory.gongBase >= 110 && victory.gongBase <= 160,
+    JSON.stringify(victory));
+  await ev(`(()=>{document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));return true;})()`);
+  await waitFor(`!document.getElementById('questReadyOverlay').classList.contains('hidden')`, 6000);
+  const readyUi = await ev(`(()=>{const el=document.getElementById('questReadyOverlay');
+    const list=document.getElementById('questReadyBody').textContent;
+    const q=window.__mm6Debug.questReport().quests.find(x=>x.id==='q_mouse_market');
+    const win=window.__mm6Debug.overlapReport();
+    return {visible:!el.classList.contains('hidden'),list,word:q.word,settlement:q.settlement,
+      battleOverlay:!!document.getElementById('battleEndOverlay'),
+      heading:el.textContent.includes('ЗАДАНИЕ ГОТОВО К СДАЧЕ'),
+      title:list.includes('Мыши у амбара'),
+      returnLine:list.includes('🏛 Вернитесь в ратушу: '+q.settlement+' · 🧭 '+q.word),
+      direction:/🧭 к (востоку|западу|северу|югу|северо|юго)/.test(list),
+      reward:list.includes('🎁 Награда:')&&list.includes('🪙 45')&&list.includes('✨ 40 XP')&&
+        list.includes('🏅 30 очков гильдии')&&list.includes('🎒 ёмкость «Усиленный»'),
+      modal:win.modal,overlaps:win.overlaps.length};})()`);
+  check('окно «Задание готово к сдаче» показывается после победы с компасом и наградой и не перекрывает',
+    readyUi.visible && readyUi.heading && readyUi.title && readyUi.returnLine && readyUi.direction &&
+    readyUi.reward && !readyUi.battleOverlay && readyUi.modal === 1 && readyUi.overlaps === 0,
+    JSON.stringify(readyUi));
+  const readyClosed = await ev(`(()=>{document.getElementById('questReadyContinue').click();
+    const el=document.getElementById('questReadyOverlay');
+    const win=window.__mm6Debug.overlapReport();
+    return {hidden:el.classList.contains('hidden'),modal:win.modal,battle:!!window.__mm6State().battle};})()`);
+  check('кнопка «Продолжить» закрывает окно готовности и не блокирует игру',
+    readyClosed.hidden && readyClosed.modal === 0 && !readyClosed.battle, JSON.stringify(readyClosed));
+
   const turnedIn = await ev(`(()=>{const g=window.__mm6State(),gold=g.gold,pts=g.party[0].guildPoints||0;
     const cap=g.containers.bag.capacity;
-    const ok=window.__mm6Debug.completeQuest('q_mouse_market');
-    const r=window.__mm6Debug.questReport(),q=r.quests.find(x=>x.id==='q_mouse_market');
+    const d=window.__mm6Debug; d.resetAudioFx();
+    const ok=d.completeQuest('q_mouse_market');
+    const r=d.questReport(),q=r.quests.find(x=>x.id==='q_mouse_market');
+    const el=document.getElementById('questDoneOverlay');
+    const body=document.getElementById('questDoneBody').textContent;
+    const gong=d.audioPart8Report().gong.last;
+    const win=d.overlapReport();
     return {ok,done:q.done,goldGain:g.gold-gold,pointsGain:(g.party[0].guildPoints||0)-pts,
-      capGain:g.containers.bag.capacity-cap,tier:g.containers.bag.tier,journal:r.journal};})()`);
+      capGain:g.containers.bag.capacity-cap,tier:g.containers.bag.tier,journal:r.journal,
+      overlay:!el.classList.contains('hidden'),heading:el.textContent.includes('ЗАДАНИЕ СДАНО'),
+      body,recs:[...document.querySelectorAll('#questDoneBody .questRec')].map(x=>x.textContent),
+      gongKind:gong&&gong.kind,gongBase:gong&&gong.base,modal:win.modal,overlaps:win.overlaps.length};})()`);
   check('сдача даёт золото, очки гильдии и усиленную ёмкость', turnedIn.ok && turnedIn.done &&
     turnedIn.goldGain === 45 && turnedIn.pointsGain === 30 && turnedIn.capGain >= 4 &&
     turnedIn.tier === 'reinforced', JSON.stringify(turnedIn));
   check('сдача переносит запись из активных в завершённые', turnedIn.journal.active === 0 &&
     turnedIn.journal.done === 1, JSON.stringify(turnedIn.journal));
+  check('окно «Задание сдано»: награды с иконками, ёмкость → куда, рекомендация и короткий гонг',
+    turnedIn.overlay && turnedIn.heading && turnedIn.body.includes('Мыши у амбара') &&
+    turnedIn.body.includes('+45 🪙') && turnedIn.body.includes('+40 XP') &&
+    turnedIn.body.includes('+30 очков гильдии') && /ёмкость «Усиленный» → Мешок/.test(turnedIn.body) &&
+    turnedIn.recs.length >= 1 && turnedIn.recs.length <= 2 &&
+    /^Следующее: Паутина у таверны · Ратуша · /.test(turnedIn.recs[0]) &&
+    turnedIn.gongKind === 'turnin' && turnedIn.gongBase >= 110 && turnedIn.gongBase <= 160 &&
+    turnedIn.modal === 1 && turnedIn.overlaps === 0, JSON.stringify(turnedIn));
+  const recPriority = await ev(`(()=>{const d=window.__mm6Debug,g=window.__mm6State();
+    const origBag=g.bag,origGold=g.gold,origEquip=g.party.map(h=>Object.assign({},h.equip));
+    const origSpells=g.party.map(h=>h.spells.slice()),origPromo=g.party.map(h=>Object.assign({},h.promotion));
+    const base=d.questRecommendations();
+    g.bag=[]; const clean=d.questRecommendations();
+    const heavy={uid:900001,type:'armor',name:'Ржавый тяжёлый панцирь',slot:'body',quality:0,armorDef:2,weight:999,upgrades:5,starting:false};
+    g.bag=[heavy]; g.party[0].equip.helmet=heavy.uid;
+    const over=d.questRecommendations();
+    g.bag=[heavy,{uid:900002,type:'weapon',name:'Острый меч',wkind:'sword',quality:1,dmg:5,baseDmg:5,weight:1,reforges:0}];
+    const gear=d.questRecommendations();
+    g.party.forEach((h,i)=>{ h.equip=Object.assign({},origEquip[i]); });
+    g.bag=[]; g.gold=10000; g.party[0].spells=[]; g.party[0].promotion={guild:'novice',spells:'novice'};
+    const magic=d.questRecommendations();
+    g.bag=origBag; g.gold=origGold;
+    g.party.forEach((h,i)=>{ h.equip=Object.assign({},origEquip[i]); h.spells=origSpells[i]; h.promotion=origPromo[i]; });
+    return {base,clean,over,gear,magic};})()`);
+  check('рекомендации идут по приоритету: следующее → усиление → перегруз → гильдия магии',
+    recPriority.base.length >= 1 && recPriority.base.length <= 2 &&
+    recPriority.base[0].startsWith('Следующее: Паутина у таверны · Ратуша') &&
+    recPriority.clean.length <= 2 && recPriority.clean[0].startsWith('Следующее: ') &&
+    recPriority.clean.slice(1).every(x => x === 'Загляните в гильдию магии — доступны новые заклинания') &&
+    recPriority.over.length === 2 && recPriority.over[1] === 'Отряд перегружен — продайте лишнее на рынке' &&
+    recPriority.gear.length === 2 && recPriority.gear[1] === 'Загляните в кузницу или бронницу — снаряжение можно усилить' &&
+    recPriority.magic.length === 2 && recPriority.magic[1] === 'Загляните в гильдию магии — доступны новые заклинания',
+    JSON.stringify(recPriority));
+  const doneClosed = await ev(`(()=>{document.getElementById('questDoneClose').click();
+    const el=document.getElementById('questDoneOverlay');
+    const win=window.__mm6Debug.overlapReport();
+    return {hidden:el.classList.contains('hidden'),modal:win.modal,recs:window.__mm6Debug.questOverlayReport().done};})()`);
+  check('кнопка «Закрыть» скрывает окно «Задание сдано»', doneClosed.hidden && doneClosed.modal === 0 &&
+    doneClosed.recs && doneClosed.recs.rewards.length >= 3, JSON.stringify({ hidden: doneClosed.hidden, modal: doneClosed.modal }));
 
-  // Отдельный экран журнала заданий.
+  // Отдельный экран журнала заданий: карточка завершённого задания с датой сдачи.
   const journalUi = await ev(`(()=>{window.__mm6Debug.toggleQuestJournal(true);
     document.querySelector('#questJournalTabs button[data-qtab="done"]').click();
     const el=document.getElementById('questJournal');
+    const list=document.getElementById('questJournalList').textContent;
+    const q=window.__mm6Debug.questReport().quests.find(x=>x.id==='q_mouse_market');
     return {visible:!el.classList.contains('hidden'),tabs:[...document.querySelectorAll('#questJournalTabs button')].map(b=>b.textContent),
-      list:document.getElementById('questJournalList').textContent};})()`);
+      list,title:list.includes('📜 Мыши у амбара'),
+      chapter:list.includes('🏛 Глава:')&&list.includes('Рынок · ')&&list.includes('Ратуша · '),
+      goal:list.includes('🎯 Цель: '+q.goal),
+      compass:list.includes('🧭 Направление: '+q.hint),
+      progress:list.includes('📊 Прогресс: убито')&&list.includes('цель побеждена')&&list.includes('сдано'),
+      reward:list.includes('🎁 Награда:')&&list.includes('🪙 45')&&list.includes('🏅 30 очков гильдии')&&
+        list.includes('🎒 ёмкость «Усиленный»'),
+      status:list.includes('Статус: Выполнено')&&/день \\d+, \\d{2}:\\d{2}/.test(list)};})()`);
   check('журнал заданий открывается отдельным экраном', journalUi.visible && journalUi.tabs.length === 2 &&
     journalUi.list.includes('Мыши у амбара'), JSON.stringify(journalUi));
+  check('карточка завершённого задания: глава, цель, направление, прогресс, награда, статус с датой',
+    journalUi.title && journalUi.chapter && journalUi.goal && journalUi.compass && journalUi.progress &&
+    journalUi.reward && journalUi.status, JSON.stringify(journalUi));
   await ev('window.__mm6Debug.toggleQuestJournal(false)');
 
   // Тиры: миграция старых ёмкостей, magic-поле и крафт зачарованной сумки.
